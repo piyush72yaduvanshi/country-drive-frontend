@@ -1,0 +1,34 @@
+# Vendor has its own separate repository
+Vendor/
+
+# Dependencies
+node_modules/
+*/node_modules/
+*/*/node_modules/
+
+# Production & Build outputs
+dist/
+*/dist/
+build/
+*/build/
+.next/
+*/.next/
+out/
+*/out/
+
+# Environment local files
+.env.local
+.env.*.local
+*.local
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
