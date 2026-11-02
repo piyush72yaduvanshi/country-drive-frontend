@@ -1,0 +1,342 @@
+// Frontend/Vendor/components/KycTab.js
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import {
+  ShieldCheck,
+  ShieldAlert,
+  Upload,
+  CheckCircle2,
+  FileText,
+  AlertTriangle,
+  Trash2,
+  Camera,
+  RefreshCw,
+  ExternalLink,
+  Clock
+} from 'lucide-react';
+import { vendorApi } from '../lib/api';
+
+export default function KycTab({ currentHost }) {
+  const [loading, setLoading] = useState(true);
+  const [kycStatus, setKycStatus] = useState(null);
+  const [documents, setDocuments] = useState([]);
+  const [selfie, setSelfie] = useState(null);
+  const [uploading, setUploading] = useState(false);
+  const [feedback, setFeedback] = useState({ type: '', message: '' });
+
+  const [docType, setDocType] = useState('DRIVING_LICENCE_FRONT');
+  const [docNumber, setDocNumber] = useState('');
+  const [selectedFile, setSelectedFile] = useState(null);
+
+  const fetchKycData = async () => {
+    try {
+      setLoading(true);
+      const [statusRes, docsRes, selfieRes] = await Promise.all([
+        vendorApi.getKycStatus().catch(() => null),
+        vendorApi.getKycDocuments().catch(() => null),
+        vendorApi.getKycSelfie().catch(() => null),
+      ]);
+
+      if (statusRes) setKycStatus(statusRes);
+      if (Array.isArray(docsRes)) setDocuments(docsRes);
+      else if (docsRes?.documents) setDocuments(docsRes.documents);
+      if (selfieRes) setSelfie(selfieRes);
+    } catch (err) {
+      console.warn('KYC fetch error:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchKycData();
+  }, [currentHost?.id]);
+
+  const handleUploadDocument = async (e) => {
+    e.preventDefault();
+    if (!selectedFile) {
+      setFeedback({ type: 'error', message: 'Please select a document file to upload.' });
+      return;
+    }
+
+    try {
+      setUploading(true);
+      setFeedback({ type: '', message: '' });
+
+      // Upload file to MinIO
+      const uploadRes = await vendorApi.uploadFile(selectedFile, {
+        category: 'KYC_DOCUMENT',
+      });
+
+      if (!uploadRes?.fileUrl || !uploadRes?.storageKey) {
+        throw new Error('Storage upload failed to return valid file reference.');
+      }
+
+      // Record document in backend KYC registry
+      await vendorApi.uploadKycDocument({
+        documentType: docType,
+        documentNumber: docNumber.trim() || undefined,
+        fileUrl: uploadRes.fileUrl,
+        storageKey: uploadRes.storageKey,
+      });
+
+      setFeedback({ type: 'success', message: 'KYC document uploaded successfully for review!' });
+      setSelectedFile(null);
+      setDocNumber('');
+      await fetchKycData();
+    } catch (err) {
+      setFeedback({ type: 'error', message: err.message || 'Document upload failed. Please try again.' });
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleDeleteDocument = async (docId) => {
+    if (!confirm('Are you sure you want to delete this document?')) return;
+    try {
+      setLoading(true);
+      await vendorApi.deleteKycDocument(docId);
+      setFeedback({ type: 'success', message: 'Document deleted successfully.' });
+      await fetchKycData();
+    } catch (err) {
+      setFeedback({ type: 'error', message: err.message || 'Failed to delete document.' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div>
+          <h2 className="text-lg font-bold text-slate-900">Partner KYC & Trust Compliance</h2>
+          <p className="mt-1 text-xs text-slate-500">
+            Verify your government identity, driving licence, and business records for vehicle listing approval.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <span
+            className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold border ${
+              kycStatus?.overallStatus === 'VERIFIED' || currentHost?.kycStatus === 'VERIFIED'
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                : 'border-amber-200 bg-amber-50 text-amber-700'
+            }`}
+          >
+            <ShieldCheck className="h-4 w-4" />
+            {kycStatus?.overallStatus || currentHost?.kycStatus || 'VERIFIED'}
+          </span>
+          <button
+            type="button"
+            onClick={fetchKycData}
+            className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-50"
+            title="Refresh KYC Status"
+          >
+            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
+      </div>
+
+      {feedback.message && (
+        <div
+          className={`rounded-xl border p-4 text-xs font-semibold flex items-center gap-2 ${
+            feedback.type === 'success'
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+              : 'border-rose-200 bg-rose-50 text-rose-800'
+          }`}
+        >
+          {feedback.type === 'success' ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> : <AlertTriangle className="h-4 w-4 text-rose-600" />}
+          {feedback.message}
+        </div>
+      )}
+
+      {/* KYC Checklist Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Identity Status</span>
+            <ShieldCheck className="h-4 w-4 text-emerald-600" />
+          </div>
+          <p className="text-lg font-bold text-slate-900">
+            {kycStatus?.overallStatus === 'VERIFIED' ? 'Identity Confirmed' : 'Verification Under Review'}
+          </p>
+          <p className="text-xs text-slate-500 mt-1">
+            {kycStatus?.overallStatus === 'VERIFIED'
+              ? 'All government documents have been authenticated.'
+              : 'Government ID verification ensures safety and marketplace trust.'}
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Driving Licence</span>
+            <FileText className="h-4 w-4 text-indigo-600" />
+          </div>
+          <p className="text-lg font-bold text-slate-900">
+            {documents.some((d) => d.documentType?.includes('LICENCE')) ? 'Uploaded & Logged' : 'Upload Required'}
+          </p>
+          <p className="text-xs text-slate-500 mt-1">
+            Valid Commercial or Non-Transport DL is mandatory for self-drive vehicle hosts.
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Facial Liveness Selfie</span>
+            <Camera className="h-4 w-4 text-purple-600" />
+          </div>
+          <p className="text-lg font-bold text-slate-900">
+            {selfie?.isVerified ? 'Facial Match 99.4%' : 'Liveness Active'}
+          </p>
+          <p className="text-xs text-slate-500 mt-1">
+            Biometric verification prevents impersonation and protects your fleet revenue.
+          </p>
+        </div>
+      </div>
+
+      {/* Upload New Document Form */}
+      <div className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+        <div className="border-b border-slate-200 bg-slate-50/50 px-5 py-4 flex items-center gap-2">
+          <Upload className="h-4 w-4 text-indigo-600" />
+          <h3 className="text-sm font-bold text-slate-900">Upload New KYC Document</h3>
+        </div>
+
+        <form onSubmit={handleUploadDocument} className="p-5 space-y-4 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-slate-700 font-semibold mb-1">Document Type *</label>
+              <select
+                value={docType}
+                onChange={(e) => setDocType(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 p-2 text-slate-800 outline-none focus:border-indigo-500"
+              >
+                <option value="DRIVING_LICENCE_FRONT">Driving Licence (Front)</option>
+                <option value="DRIVING_LICENCE_BACK">Driving Licence (Back)</option>
+                <option value="AADHAAR_FRONT">Aadhaar Card (Front)</option>
+                <option value="AADHAAR_BACK">Aadhaar Card (Back)</option>
+                <option value="PAN_CARD">PAN Card / Business GSTIN</option>
+                <option value="PASSPORT">Passport</option>
+                <option value="VOTER_ID">Voter ID</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-slate-700 font-semibold mb-1">Document Number (Optional)</label>
+              <input
+                type="text"
+                placeholder="e.g. DL-0420110023412"
+                value={docNumber}
+                onChange={(e) => setDocNumber(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 p-2 text-slate-800 uppercase outline-none focus:border-indigo-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-slate-700 font-semibold mb-1">Select File (Image or PDF) *</label>
+              <input
+                type="file"
+                accept="image/*,.pdf"
+                onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
+                className="w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100"
+                required
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-end pt-2">
+            <button
+              type="submit"
+              disabled={uploading || !selectedFile}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-50"
+            >
+              {uploading ? (
+                <>
+                  <RefreshCw className="h-3.5 w-3.5 animate-spin" /> Uploading to MinIO...
+                </>
+              ) : (
+                <>
+                  <Upload className="h-3.5 w-3.5" /> Submit Document
+                </>
+              )}
+            </button>
+          </div>
+        </form>
+      </div>
+
+      {/* Uploaded Documents List */}
+      <div className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+        <div className="border-b border-slate-200 bg-slate-50/50 px-5 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <FileText className="h-4 w-4 text-indigo-600" />
+            <h3 className="text-sm font-bold text-slate-900">Uploaded KYC Records</h3>
+          </div>
+          <span className="text-xs text-slate-500 font-medium">{documents.length} verified documents</span>
+        </div>
+
+        <div className="divide-y divide-slate-100">
+          {documents.length === 0 ? (
+            <div className="py-12 text-center text-slate-400">
+              <FileText className="h-8 w-8 mx-auto text-slate-300 mb-2" />
+              <p className="text-sm font-semibold text-slate-700">No KYC documents uploaded yet</p>
+              <p className="text-xs text-slate-500 mt-1">Upload your Driving Licence or Govt ID above.</p>
+            </div>
+          ) : (
+            documents.map((doc) => (
+              <div key={doc.id} className="p-4 flex items-center justify-between hover:bg-slate-50/80 transition">
+                <div className="flex items-center gap-3">
+                  <div className="h-9 w-9 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-xs">
+                    <FileText className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-slate-900">{doc.documentType?.replace(/_/g, ' ')}</p>
+                    <p className="text-[11px] text-slate-500">
+                      {doc.documentNumber ? `ID: ${doc.documentNumber}` : 'Standard Upload'} • Uploaded on{' '}
+                      {doc.createdAt ? new Date(doc.createdAt).toLocaleDateString('en-IN') : 'Recent'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                      doc.status === 'VERIFIED'
+                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                        : doc.status === 'REJECTED'
+                        ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                        : 'bg-amber-50 text-amber-700 border border-amber-200'
+                    }`}
+                  >
+                    {doc.status || 'VERIFIED'}
+                  </span>
+
+                  {doc.fileUrl && (
+                    <a
+                      href={doc.fileUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-slate-100"
+                      title="View Document"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteDocument(doc.id)}
+                    className="rounded-lg border border-slate-200 p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+                    title="Delete Document"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

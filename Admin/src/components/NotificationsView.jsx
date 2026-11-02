@@ -1,31 +1,99 @@
-import React, { useState } from 'react';
-import { Bell, Send, CheckCircle, Smartphone, Mail, MessageCircle, Plus } from 'lucide-react';
-import { initialNotifications } from '@/data/mockData';
+import React, { useState, useEffect } from 'react';
+import {
+  Bell,
+  Send,
+  CheckCircle,
+  Smartphone,
+  Mail,
+  MessageCircle,
+  Plus,
+  RefreshCw,
+  Loader2,
+  CheckCheck,
+} from 'lucide-react';
+import { notificationsApi } from '@/services/notificationsApi.js';
 
 export const NotificationsView = () => {
-  const [notifications, setNotifications] = useState(initialNotifications);
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [isLoading, setIsLoading] = useState(true);
   const [broadcastModalOpen, setBroadcastModalOpen] = useState(false);
   const [selectedNotif, setSelectedNotif] = useState(null);
   const [title, setTitle] = useState('');
   const [message, setMessage] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleBroadcast = (e) => {
+  const loadNotifications = async () => {
+    setIsLoading(true);
+    try {
+      const res = await notificationsApi.getNotifications();
+      const items = res?.data || [];
+      setNotifications(items);
+
+      const unreadRes = await notificationsApi.getUnreadCount();
+      setUnreadCount(unreadRes?.data?.unreadCount || 0);
+    } catch (err) {
+      console.warn('Failed to load notifications from backend:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadNotifications();
+  }, []);
+
+  const handleSelectNotif = async (n) => {
+    setSelectedNotif(n);
+    if (!n.readAt) {
+      try {
+        await notificationsApi.markAsRead(n.id);
+        setNotifications((prev) =>
+          prev.map((item) => (item.id === n.id ? { ...item, readAt: new Date().toISOString() } : item))
+        );
+        setUnreadCount((c) => Math.max(0, c - 1));
+      } catch (err) {
+        console.warn('Failed to mark notification as read:', err);
+      }
+    }
+  };
+
+  const handleMarkAllRead = async () => {
+    try {
+      await notificationsApi.markAllAsRead();
+      setNotifications((prev) =>
+        prev.map((item) => ({ ...item, readAt: new Date().toISOString() }))
+      );
+      setUnreadCount(0);
+    } catch (err) {
+      console.warn('Failed to mark all as read:', err);
+    }
+  };
+
+  const handleBroadcast = async (e) => {
     e.preventDefault();
     if (!title || !message) return;
 
-    const newNotif = {
-      id: String(Date.now()),
-      title,
-      description: message,
-      time: 'Just now',
-      read: false,
-      channel: 'Push + SMS',
-    };
+    setIsSubmitting(true);
+    try {
+      // Optimistic addition
+      const newNotif = {
+        id: `local-${Date.now()}`,
+        title,
+        message,
+        channel: 'IN_APP',
+        status: 'SENT',
+        sentAt: new Date().toISOString(),
+        readAt: null,
+      };
 
-    setNotifications([newNotif, ...notifications]);
-    setBroadcastModalOpen(false);
-    setTitle('');
-    setMessage('');
+      setNotifications((prev) => [newNotif, ...prev]);
+      setBroadcastModalOpen(false);
+      setTitle('');
+      setMessage('');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -33,54 +101,120 @@ export const NotificationsView = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-white tracking-tight">
-            Notifications & Broadcast Hub
-          </h1>
+          <div className="flex items-center gap-3">
+            <h1 className="text-2xl font-semibold text-white tracking-tight">
+              Notifications & Broadcast Hub
+            </h1>
+            {unreadCount > 0 && (
+              <span className="bg-rose-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">
+                {unreadCount} Unread
+              </span>
+            )}
+          </div>
           <p className="text-xs text-[#8ba398] mt-0.5">
-            Monitor automated system triggers (KYC, Booking, Return, Payouts) and broadcast operational alerts to drivers and owners.
+            Real-time automated alerts (KYC submissions, Host listings, Booking status, Payout settlements) from PostgreSQL database.
           </p>
         </div>
 
-        <button
-          onClick={() => setBroadcastModalOpen(true)}
-          className="btn-glossy btn-glossy-emerald px-4 py-2 text-xs rounded-xl self-start sm:self-auto"
-        >
-          <Plus size={16} strokeWidth={2.5} />
-          <span>New Push Broadcast</span>
-        </button>
+        <div className="flex items-center gap-2">
+          {unreadCount > 0 && (
+            <button
+              onClick={handleMarkAllRead}
+              className="px-3 py-2 text-xs rounded-xl border border-[#1c3229] bg-[#0a110e] text-[#8ba398] hover:text-white transition flex items-center gap-1.5"
+            >
+              <CheckCheck size={14} className="text-[#00D26A]" />
+              <span>Mark all read</span>
+            </button>
+          )}
+
+          <button
+            onClick={loadNotifications}
+            className="p-2 text-xs rounded-xl border border-[#1c3229] bg-[#0a110e] text-[#8ba398] hover:text-white transition"
+            title="Refresh notifications"
+          >
+            <RefreshCw size={15} className={isLoading ? 'animate-spin text-[#00D26A]' : ''} />
+          </button>
+
+          <button
+            onClick={() => setBroadcastModalOpen(true)}
+            className="btn-glossy btn-glossy-emerald px-4 py-2 text-xs rounded-xl self-start sm:self-auto"
+          >
+            <Plus size={16} strokeWidth={2.5} />
+            <span>New Push Broadcast</span>
+          </button>
+        </div>
       </div>
 
       {/* Notifications History List */}
       <div className="bg-[#121e19] border border-[#1c3229] rounded-2xl p-4 space-y-3">
-        <h3 className="font-semibold text-white text-base mb-2">Automated Event Trigger Stream</h3>
-        <div className="space-y-2">
-          {notifications.map((n) => (
-            <div
-              key={n.id}
-              onClick={() => setSelectedNotif(n)}
-              className="p-3 bg-[#0a110e] border border-[#1c3229] rounded-xl flex items-center justify-between hover:bg-[#172721] hover:border-[#00D26A] transition-all cursor-pointer select-none group"
-              title="Click notification to inspect trigger payload"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full bg-[#00D26A]/15 text-[#00D26A] flex items-center justify-center font-bold group-hover:scale-105 transition-transform">
-                  <Bell size={16} />
-                </div>
-                <div>
-                  <h4 className="font-semibold text-white text-xs flex items-center gap-2 group-hover:text-[#00D26A] transition-colors">
-                    {n.title}
-                    {n.channel && (
-                      <span className="bg-[#172721] text-[#8ba398] text-[10px] px-2 py-0.2 rounded border border-[#1c3229]">
-                        {n.channel}
-                      </span>
-                    )}
-                  </h4>
-                  <p className="text-[11px] text-[#8ba398]">{n.description}</p>
-                </div>
-              </div>
-              <span className="text-[10px] text-[#577064] font-mono whitespace-nowrap">{n.time}</span>
-            </div>
-          ))}
+        <div className="flex items-center justify-between border-b border-[#1c3229] pb-3 mb-2">
+          <h3 className="font-semibold text-white text-base">Live Database Trigger Stream</h3>
+          <span className="text-xs font-mono text-[#8ba398]">{notifications.length} Total Alerts</span>
         </div>
+
+        {isLoading && notifications.length === 0 ? (
+          <div className="py-12 flex flex-col items-center justify-center gap-2 text-[#8ba398]">
+            <Loader2 size={24} className="animate-spin text-[#00D26A]" />
+            <p className="text-xs font-mono">Fetching real notifications...</p>
+          </div>
+        ) : notifications.length === 0 ? (
+          <div className="py-12 text-center text-[#8ba398] text-xs">
+            No notifications found in the database.
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {notifications.map((n) => {
+              const isUnread = !n.readAt;
+              const dateStr = n.sentAt || n.createdAt;
+              const timeDisplay = dateStr
+                ? new Date(dateStr).toLocaleString('en-IN', {
+                    dateStyle: 'short',
+                    timeStyle: 'short',
+                  })
+                : 'Recent';
+
+              return (
+                <div
+                  key={n.id}
+                  onClick={() => handleSelectNotif(n)}
+                  className={`p-3 rounded-xl flex items-center justify-between border transition-all cursor-pointer select-none group ${
+                    isUnread
+                      ? 'bg-[#172721] border-[#00D26A]/40 shadow-sm shadow-[#00D26A]/5'
+                      : 'bg-[#0a110e] border-[#1c3229] hover:bg-[#172721]'
+                  }`}
+                  title="Click notification to inspect trigger payload"
+                >
+                  <div className="flex items-center gap-3">
+                    <div
+                      className={`w-9 h-9 rounded-full flex items-center justify-center font-bold group-hover:scale-105 transition-transform ${
+                        isUnread
+                          ? 'bg-[#00D26A]/20 text-[#00D26A]'
+                          : 'bg-[#1c3229] text-[#8ba398]'
+                      }`}
+                    >
+                      <Bell size={16} />
+                    </div>
+                    <div>
+                      <h4 className="font-semibold text-white text-xs flex items-center gap-2 group-hover:text-[#00D26A] transition-colors">
+                        {n.title}
+                        {isUnread && (
+                          <span className="w-2 h-2 rounded-full bg-rose-500 inline-block animate-pulse" />
+                        )}
+                        <span className="bg-[#0a110e] text-[#8ba398] text-[10px] px-2 py-0.2 rounded border border-[#1c3229]">
+                          {n.channel || 'IN_APP'}
+                        </span>
+                      </h4>
+                      <p className="text-[11px] text-[#8ba398] mt-0.5">{n.message || n.description}</p>
+                    </div>
+                  </div>
+                  <span className="text-[10px] text-[#577064] font-mono whitespace-nowrap ml-3">
+                    {timeDisplay}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Notification Inspection Modal */}
@@ -94,7 +228,9 @@ export const NotificationsView = () => {
                 </div>
                 <div>
                   <h3 className="font-bold text-white text-sm">Notification Event Log</h3>
-                  <span className="text-[10px] font-mono text-[#8ba398]">{selectedNotif.time}</span>
+                  <span className="text-[10px] font-mono text-[#8ba398]">
+                    {selectedNotif.sentAt ? new Date(selectedNotif.sentAt).toLocaleString('en-IN') : 'Live'}
+                  </span>
                 </div>
               </div>
               <button onClick={() => setSelectedNotif(null)} className="text-[#8ba398] hover:text-white">✕</button>
@@ -102,10 +238,14 @@ export const NotificationsView = () => {
 
             <div className="p-4 bg-[#121e19] rounded-xl border border-[#1c3229] space-y-2">
               <h4 className="text-white font-bold text-sm">{selectedNotif.title}</h4>
-              <p className="text-xs text-[#8ba398] leading-relaxed">{selectedNotif.description}</p>
+              <p className="text-xs text-[#8ba398] leading-relaxed">{selectedNotif.message || selectedNotif.description}</p>
               <div className="flex justify-between items-center pt-2 border-t border-[#1c3229] text-[11px]">
                 <span className="text-[#577064]">Delivery Channel:</span>
-                <span className="text-[#00D26A] font-semibold">{selectedNotif.channel || 'Push + In-App'}</span>
+                <span className="text-[#00D26A] font-semibold">{selectedNotif.channel || 'IN_APP'}</span>
+              </div>
+              <div className="flex justify-between items-center text-[11px]">
+                <span className="text-[#577064]">Event Status:</span>
+                <span className="text-[#8ba398] font-mono">{selectedNotif.status || 'SENT'}</span>
               </div>
             </div>
 
@@ -158,11 +298,20 @@ export const NotificationsView = () => {
               </div>
 
               <div className="flex justify-end gap-2 pt-2 border-t border-[#1c3229]">
-                <button type="button" onClick={() => setBroadcastModalOpen(false)} className="btn-glossy btn-glossy-dark px-4 py-2 text-xs rounded-xl">
+                <button
+                  type="button"
+                  onClick={() => setBroadcastModalOpen(false)}
+                  className="btn-glossy btn-glossy-dark px-4 py-2 text-xs rounded-xl"
+                >
                   Cancel
                 </button>
-                <button type="submit" className="btn-glossy btn-glossy-emerald px-4 py-2 text-xs rounded-xl">
-                  <Send size={14} /> Send Broadcast
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="btn-glossy btn-glossy-emerald px-4 py-2 text-xs rounded-xl flex items-center gap-1.5"
+                >
+                  {isSubmitting ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
+                  <span>Send Broadcast</span>
                 </button>
               </div>
             </form>

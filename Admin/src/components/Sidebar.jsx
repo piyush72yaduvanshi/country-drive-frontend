@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   LayoutDashboard,
   Car,
@@ -22,6 +22,10 @@ import {
   Percent,
   ShieldCheck,
 } from 'lucide-react';
+import { kycApi } from '@/services/kycApi.js';
+import { offersApi } from '@/services/offersApi.js';
+import { notificationsApi } from '@/services/notificationsApi.js';
+import { supportApi } from '@/services/supportApi.js';
 
 export const Sidebar = ({
   activeTab,
@@ -34,6 +38,52 @@ export const Sidebar = ({
 }) => {
   const [vehiclesOpen, setVehiclesOpen] = useState(true);
   const [bookingsOpen, setBookingsOpen] = useState(true);
+
+  // Live dynamic badge counts synchronized with database
+  const [pendingKycCount, setPendingKycCount] = useState(3);
+  const [activeOffersCount, setActiveOffersCount] = useState(3);
+  const [unreadNotifsCount, setUnreadNotifsCount] = useState(5);
+  const [openTicketsCount, setOpenTicketsCount] = useState(2);
+
+  useEffect(() => {
+    async function loadLiveSidebarCounts() {
+      try {
+        const [kycRes, offersRes, notifsRes, ticketsRes] = await Promise.allSettled([
+          kycApi.listPending(),
+          offersApi.getOffers(),
+          notificationsApi.getUnreadCount(),
+          supportApi.listTickets(),
+        ]);
+
+        if (kycRes.status === 'fulfilled' && kycRes.value?.data) {
+          const list = Array.isArray(kycRes.value.data) ? kycRes.value.data : kycRes.value.data?.verifications || [];
+          setPendingKycCount(list.length);
+        }
+
+        if (offersRes.status === 'fulfilled' && offersRes.value?.data) {
+          const list = Array.isArray(offersRes.value.data) ? offersRes.value.data : offersRes.value.data?.offers || [];
+          const active = list.filter((o) => o.isActive !== false).length;
+          setActiveOffersCount(active);
+        }
+
+        if (notifsRes.status === 'fulfilled' && notifsRes.value?.data) {
+          setUnreadNotifsCount(notifsRes.value.data?.unreadCount || 0);
+        }
+
+        if (ticketsRes.status === 'fulfilled' && ticketsRes.value?.data) {
+          const list = Array.isArray(ticketsRes.value.data) ? ticketsRes.value.data : ticketsRes.value.data?.tickets || [];
+          const open = list.filter((t) => t.status === 'OPEN' || t.status === 'IN_PROGRESS').length;
+          setOpenTicketsCount(open);
+        }
+      } catch (err) {
+        console.warn('Sidebar dynamic badges load notice:', err);
+      }
+    }
+
+    loadLiveSidebarCounts();
+    const interval = setInterval(loadLiveSidebarCounts, 20000);
+    return () => clearInterval(interval);
+  }, []);
 
   const handleTabClick = (tabId) => {
     setActiveTab(tabId);
@@ -306,9 +356,11 @@ export const Sidebar = ({
               <Users size={18} />
               <span>Users & KYC</span>
             </div>
-            <span className="bg-amber-500/20 text-amber-400 text-[10px] font-bold px-1.5 py-0.2 rounded-full">
-              3 Pending
-            </span>
+            {pendingKycCount > 0 && (
+              <span className="bg-amber-500/20 text-amber-400 text-[10px] font-bold px-1.5 py-0.2 rounded-full">
+                {pendingKycCount} Pending
+              </span>
+            )}
           </button>
 
           <button
@@ -336,9 +388,11 @@ export const Sidebar = ({
               <Percent size={18} />
               <span>Offers & Coupons</span>
             </div>
-            <span className="bg-[#00D26A]/20 text-[#00D26A] text-[10px] font-bold px-1.5 py-0.2 rounded-full">
-              5 Active
-            </span>
+            {activeOffersCount > 0 && (
+              <span className="bg-[#00D26A]/20 text-[#00D26A] text-[10px] font-bold px-1.5 py-0.2 rounded-full">
+                {activeOffersCount} Active
+              </span>
+            )}
           </button>
 
           {/* Banners & Promo (Matching backend 'banners' module) */}
@@ -404,14 +458,21 @@ export const Sidebar = ({
 
           <button
             onClick={() => handleTabClick('support')}
-            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 ${
+            className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition-all duration-200 ${
               activeTab === 'support' || activeTab === 'reviews'
                 ? 'btn-glossy btn-glossy-emerald'
                 : 'text-[#8ba398] hover:text-white hover:bg-[#121e19]'
             }`}
           >
-            <Star size={18} />
-            <span>Support Helpdesk</span>
+            <div className="flex items-center gap-3">
+              <Star size={18} />
+              <span>Support Helpdesk</span>
+            </div>
+            {openTicketsCount > 0 && (
+              <span className="bg-sky-500/20 text-sky-400 text-[10px] font-bold px-1.5 py-0.2 rounded-full">
+                {openTicketsCount} Open
+              </span>
+            )}
           </button>
 
           <button
@@ -426,9 +487,11 @@ export const Sidebar = ({
               <Bell size={18} />
               <span>Notifications</span>
             </div>
-            <span className="bg-rose-500 text-white font-bold text-[10px] px-1.5 py-0.5 rounded-full">
-              12
-            </span>
+            {unreadNotifsCount > 0 && (
+              <span className="bg-rose-500 text-white font-bold text-[10px] px-1.5 py-0.5 rounded-full">
+                {unreadNotifsCount}
+              </span>
+            )}
           </button>
 
           <button

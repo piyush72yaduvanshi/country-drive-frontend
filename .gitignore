@@ -1,10 +1,17 @@
-# Vendor has its own separate repository
-Vendor/
-
 # Dependencies
 node_modules/
 */node_modules/
 */*/node_modules/
+
+# Ignore nested duplicate clones inside Vendor
+Vendor/admin-frontend/
+Vendor/frontend/
+Vendor/rental-vehicle-backend/
+Vendor/user-frontend/
+Vendor/vender/
+Vendor/Country-drive-temp/
+Vendor/app_backup/
+Vendor/components_backup/
 
 # Production & Build outputs
 dist/

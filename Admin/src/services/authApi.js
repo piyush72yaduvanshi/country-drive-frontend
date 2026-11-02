@@ -8,11 +8,7 @@ export const authApi = {
     let resolvedPhone = phone;
     if (!resolvedPhone && email) {
       if (email.includes('@')) {
-        if (email.toLowerCase().includes('countrydrive')) {
-          resolvedPhone = '+919999999999';
-        } else {
-          resolvedPhone = '+919876543210';
-        }
+        resolvedPhone = '+919876543210';
       } else {
         resolvedPhone = email.startsWith('+') ? email : `+91${email.replace(/\D/g, '')}`;
       }

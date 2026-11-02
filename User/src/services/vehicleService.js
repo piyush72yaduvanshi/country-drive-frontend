@@ -1,31 +1,21 @@
 import { apiClient } from './apiClient';
-import { vehiclesCatalog } from '../data/mockData';
 
 export const vehicleService = {
   /**
-   * Fetch list of available vehicles from backend /api/v1/vehicles
-   * with fallback to catalog data if backend server is unreachable.
+   * Fetch list of available vehicles strictly from backend /api/v1/vehicles
    */
   async getVehicles(filters = {}) {
     try {
       const res = await apiClient.get('/vehicles', filters);
-      if (Array.isArray(res.data) && res.data.length > 0) {
-        return {
-          vehicles: res.data.map(adaptBackendVehicle),
-          isLiveBackend: true,
-        };
-      }
-      // If backend returns empty array (e.g. freshly started DB without seeds),
-      // provide existing high-quality catalog data for display
+      const rawList = Array.isArray(res.data) ? res.data : Array.isArray(res) ? res : [];
       return {
-        vehicles: filterMockVehicles(vehiclesCatalog, filters),
+        vehicles: rawList.map(adaptBackendVehicle),
         isLiveBackend: true,
-        isEmptyBackend: true,
       };
     } catch (err) {
-      console.warn('Backend /vehicles request failed or server offline. Using local catalog fallback:', err.message);
+      console.warn('Backend /vehicles request failed:', err.message);
       return {
-        vehicles: filterMockVehicles(vehiclesCatalog, filters),
+        vehicles: [],
         isLiveBackend: false,
         error: err.message,
       };
@@ -36,29 +26,16 @@ export const vehicleService = {
    * Fetch single vehicle details by ID
    */
   async getVehicleById(id) {
-    try {
-      const res = await apiClient.get(`/vehicles/${id}`);
-      if (res.data) {
-        return {
-          vehicle: adaptBackendVehicle(res.data),
-          isLiveBackend: true,
-        };
-      }
-    } catch (err) {
-      console.warn(`Backend /vehicles/${id} failed, checking local catalog fallback:`, err.message);
-    }
-
-    // Look up in fallback catalog
-    const fallback = vehiclesCatalog.find((v) => String(v.id) === String(id));
-    if (fallback) {
+    const res = await apiClient.get(`/vehicles/${id}`);
+    if (res.data) {
       return {
-        vehicle: fallback,
-        isLiveBackend: false,
+        vehicle: adaptBackendVehicle(res.data),
+        isLiveBackend: true,
       };
     }
-
     throw new Error('Vehicle not found');
   },
+
 
   /**
    * PostGIS Nearby Geolocation Vehicle Search
@@ -98,7 +75,8 @@ export const vehicleService = {
  * Normalizes backend Prisma vehicle schema to frontend component format
  */
 function adaptBackendVehicle(bv) {
-  const mediaImg = bv.media?.find((m) => m.type === 'IMAGE')?.url ||
+  const mediaImg = bv.media?.[0]?.fileUrl ||
+    bv.media?.find((m) => m.type === 'IMAGE')?.fileUrl ||
     bv.media?.[0]?.url ||
     bv.coverImageUrl;
 

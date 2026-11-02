@@ -807,7 +807,7 @@ export default function ProfilePage() {
                       const vehicleName = vehicle.variant
                         ? `${vehicle.make} ${vehicle.model} ${vehicle.variant}`
                         : vehicle.make ? `${vehicle.make} ${vehicle.model}` : 'Reserved Vehicle';
-                      const image = vehicle.media?.[0]?.url || vehicle.coverImageUrl || '/uploads/cards/White Modern SUV Studio Render.png';
+                      const image = vehicle.media?.[0]?.fileUrl || vehicle.media?.[0]?.url || vehicle.coverImageUrl || '/uploads/cards/White Modern SUV Studio Render.png';
                       const st = (b.status || 'PENDING').toUpperCase();
 
                       return (

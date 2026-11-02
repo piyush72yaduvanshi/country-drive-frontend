@@ -19,7 +19,6 @@ import {
 
 import { bookingsApi } from '../services/bookingsApi.js';
 import { adaptBooking } from '../utils/adapters.js';
-import { initialBookings } from '../data/mockData.js';
 import { BookingDetailsModal } from './BookingDetailsModal.jsx';
 
 const statusTabs = ['All', 'Confirmed', 'Pending', 'Active', 'Completed', 'Cancelled'];
@@ -77,17 +76,12 @@ export const BookingsView = ({
       if (raw.length > 0) {
         const adapted = raw.map(adaptBooking).filter(Boolean);
         setBookings(adapted);
-      } else if (initialBookings && initialBookings.length > 0) {
-        // Graceful fallback to rich mock data if DB has no bookings
-        setBookings(initialBookings);
       } else {
         setBookings([]);
       }
     } catch (err) {
-      console.warn('Backend bookings fetch notice, using fallback data:', err);
-      if (initialBookings && initialBookings.length > 0) {
-        setBookings(initialBookings);
-      }
+      console.warn('Backend bookings fetch notice:', err);
+      setBookings([]);
     } finally {
       setIsLoading(false);
       setIsRefreshing(false);

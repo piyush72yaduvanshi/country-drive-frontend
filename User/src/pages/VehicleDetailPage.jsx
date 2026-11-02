@@ -118,7 +118,7 @@ export default function VehicleDetailPage() {
   };
 
   const images = vehicle.allMedia?.length > 0
-    ? vehicle.allMedia.map((m) => m.url)
+    ? vehicle.allMedia.map((m) => m.fileUrl || m.url || m.thumbnailUrl).filter(Boolean)
     : [vehicle.image];
 
   return (

@@ -50,17 +50,17 @@ export const DashboardView = ({ setActiveTab, openAddVehicleModal }) => {
   };
 
   const overview = metrics?.overview || {
-    totalVehicles: 10,
-    activeBookings: 2,
-    totalCustomers: 6,
-    totalOwners: 4,
-    pendingKyc: 1,
-    pendingVehicleVerifications: 1,
+    totalVehicles: 0,
+    activeBookings: 0,
+    totalCustomers: 0,
+    totalOwners: 0,
+    pendingKyc: 0,
+    pendingVehicleVerifications: 0,
   };
 
   const financials = metrics?.financials || {
-    totalRevenue: '9322',
-    platformCommission: '790',
+    totalRevenue: '0',
+    platformCommission: '0',
   };
 
   const recentBookings = metrics?.recentActivity?.recentBookings || [];

@@ -115,7 +115,7 @@ export default function MyBookingsPage() {
                 ? `${vehicle.make} ${vehicle.model} ${vehicle.variant}`
                 : vehicle.make ? `${vehicle.make} ${vehicle.model}` : 'Reserved Vehicle';
 
-              const image = vehicle.media?.[0]?.url || vehicle.coverImageUrl || '/uploads/cards/White Modern SUV Studio Render.png';
+              const image = vehicle.media?.[0]?.fileUrl || vehicle.media?.[0]?.url || vehicle.coverImageUrl || '/uploads/cards/White Modern SUV Studio Render.png';
 
               return (
                 <div className="booking-card-row" key={b.id}>

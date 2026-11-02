@@ -252,7 +252,7 @@ export default function BookingDetailPage() {
     ? `${vehicle.make} ${vehicle.model} ${vehicle.variant}`
     : vehicle.make ? `${vehicle.make} ${vehicle.model}` : 'Booked Vehicle';
 
-  const image = vehicle.media?.[0]?.url || vehicle.coverImageUrl || '/uploads/cards/White Modern SUV Studio Render.png';
+  const image = vehicle.media?.[0]?.fileUrl || vehicle.media?.[0]?.url || vehicle.coverImageUrl || '/uploads/cards/White Modern SUV Studio Render.png';
 
   const statuses = ['PAYMENT_PENDING', 'CONFIRMED', 'ACTIVE', 'COMPLETED'];
   const currentStatusIdx = statuses.indexOf(booking.status);

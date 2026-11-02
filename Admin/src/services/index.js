@@ -14,3 +14,4 @@ export * from './auditApi.js';
 export * from './reportsApi.js';
 export * from './healthApi.js';
 export * from './uploadApi.js';
+export * from './notificationsApi.js';

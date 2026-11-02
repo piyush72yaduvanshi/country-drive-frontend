@@ -139,6 +139,7 @@ export default function HomePage({ onOpenAppModal }) {
 
       {/* Top Picks Carousel */}
       <TopPicks
+        vehicles={vehicles}
         onBookVehicle={(v) => navigate(v.id ? `/booking/${v.id}` : '/vehicles')}
         onViewAll={handleViewAllVehicles}
       />

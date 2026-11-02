@@ -17,13 +17,12 @@ import {
   CheckCircle2,
   Lock,
 } from 'lucide-react';
-import { initialSupportTickets } from '@/data/mockData';
 import { supportApi } from '@/services/supportApi.js';
 import { adaptTicket } from '@/utils/adapters.js';
 
 export const SupportView = () => {
   const [activeTab, setActiveTab] = useState('tickets'); // 'tickets' | 'disputes'
-  const [tickets, setTickets] = useState(initialSupportTickets);
+  const [tickets, setTickets] = useState([]);
   const [disputes, setDisputes] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -47,10 +46,8 @@ export const SupportView = () => {
       ]);
 
       if (ticketsRes.status === 'fulfilled') {
-        const items = ticketsRes.value?.data?.tickets || (Array.isArray(ticketsRes.value?.data) ? ticketsRes.value.data : null);
-        if (items && items.length > 0) {
-          setTickets(items.map(adaptTicket));
-        }
+        const items = ticketsRes.value?.data?.tickets || (Array.isArray(ticketsRes.value?.data) ? ticketsRes.value.data : []);
+        setTickets(items.map(adaptTicket));
       }
 
       if (disputesRes.status === 'fulfilled') {

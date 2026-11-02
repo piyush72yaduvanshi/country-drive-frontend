@@ -170,6 +170,19 @@ export const AddVehicleModal = ({
         } catch (uploadErr) {
           console.warn('Direct MinIO photo upload notice:', uploadErr);
         }
+      } else if (vehicleId && finalImageUrl && finalImageUrl.startsWith('http')) {
+        try {
+          await uploadApi.attachVehiclePhotos(vehicleId, [
+            {
+              fileUrl: finalImageUrl,
+              storageKey: `manual-url-${Date.now()}`,
+              isPrimary: true,
+              sortOrder: 0,
+            },
+          ]);
+        } catch (urlAttachErr) {
+          console.warn('Failed to attach photo URL to vehicle:', urlAttachErr);
+        }
       }
 
       // 5. Auto-approve vehicle so it is immediately active in Admin fleet

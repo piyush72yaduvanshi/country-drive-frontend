@@ -2,7 +2,7 @@ import React, { useRef } from 'react';
 import { topPicks } from '../data/mockData';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 
-export default function TopPicks({ onBookVehicle, onViewAll }) {
+export default function TopPicks({ vehicles = [], onBookVehicle, onViewAll }) {
   const carouselRef = useRef(null);
 
   const scroll = (direction) => {
@@ -14,6 +14,11 @@ export default function TopPicks({ onBookVehicle, onViewAll }) {
       });
     }
   };
+
+  const displayList = Array.isArray(vehicles) && vehicles.length > 0 ? vehicles : topPicks;
+  if (!displayList || displayList.length === 0) {
+    return null;
+  }
 
   return (
     <section className="top-picks-section" id="top-picks">
@@ -55,54 +60,53 @@ export default function TopPicks({ onBookVehicle, onViewAll }) {
 
         <div className="top-picks-carousel" ref={carouselRef} aria-label="Top picks vehicle carousel">
           <div className="top-picks-track">
-            {topPicks.map((vehicle) => (
-              <article className="top-picks-card" key={vehicle.id}>
-                <div className="top-picks-card-media">
-                  {vehicle.badge && (
-                    <span className={`top-picks-badge ${vehicle.badgeClass}`}>
-                      {vehicle.badge}
-                    </span>
-                  )}
-                  <img
-                    src={vehicle.image}
-                    alt={vehicle.name}
-                    loading="lazy"
-                    className="top-picks-vehicle-image"
-                    onError={(e) => {
-                      e.target.onerror = null;
-                      e.target.src = '/uploads/cards/Pastel Blue Modern Scooter Product Shot.png';
-                    }}
-                  />
-                </div>
-                <div className="top-picks-card-body">
-                  <h3 className="top-picks-card-name">{vehicle.name}</h3>
-                  <div className="top-picks-price">{vehicle.price}</div>
-                  <ul className="top-picks-specs">
-                    {vehicle.specs.map((spec, i) => (
-                      <li className="top-picks-spec" key={i}>
-                        <span className="top-picks-spec-dot" aria-hidden="true"></span>
-                        <span>{spec}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <button
-                    type="button"
-                    className="top-picks-book-btn"
-                    onClick={() =>
-                      onBookVehicle({
-                        name: vehicle.name,
-                        price: vehicle.price.replace(/[^\d]/g, ''),
-                        priceUnit: 'hour',
-                        image: vehicle.image,
-                        type: vehicle.name
-                      })
-                    }
-                  >
-                    Book Now <span aria-hidden="true">→</span>
-                  </button>
-                </div>
-              </article>
-            ))}
+            {displayList.map((vehicle) => {
+              const priceText = typeof vehicle.price === 'number' ? `₹${vehicle.price}/hour` : vehicle.price;
+              const specs = Array.isArray(vehicle.specs)
+                ? vehicle.specs
+                : [vehicle.transmission || 'Manual', vehicle.fuel || 'Petrol', `${vehicle.seats || 5} Seater`];
+
+              return (
+                <article className="top-picks-card" key={vehicle.id}>
+                  <div className="top-picks-card-media">
+                    {vehicle.badge && (
+                      <span className={`top-picks-badge ${vehicle.badgeClass || ''}`}>
+                        {vehicle.badge}
+                      </span>
+                    )}
+                    <img
+                      src={vehicle.image || '/uploads/cards/White Modern SUV Studio Render.png'}
+                      alt={vehicle.name}
+                      loading="lazy"
+                      className="top-picks-vehicle-image"
+                      onError={(e) => {
+                        e.target.onerror = null;
+                        e.target.src = '/uploads/cards/White Modern SUV Studio Render.png';
+                      }}
+                    />
+                  </div>
+                  <div className="top-picks-card-body">
+                    <h3 className="top-picks-card-name">{vehicle.name}</h3>
+                    <div className="top-picks-price">{priceText}</div>
+                    <ul className="top-picks-specs">
+                      {specs.map((spec, i) => (
+                        <li className="top-picks-spec" key={i}>
+                          <span className="top-picks-spec-dot" aria-hidden="true"></span>
+                          <span>{spec}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <button
+                      type="button"
+                      className="top-picks-book-btn"
+                      onClick={() => onBookVehicle(vehicle)}
+                    >
+                      Book Now <span aria-hidden="true">→</span>
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         </div>
       </div>

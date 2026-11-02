@@ -1,18 +1,28 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Search, ArrowRight } from 'lucide-react';
-import { vehiclesCatalog } from '../data/mockData';
+import { vehicleService } from '../services/vehicleService';
 
 export default function SearchModal({ onClose, onSelectVehicle }) {
   const [query, setQuery] = useState('');
+  const [vehicles, setVehicles] = useState([]);
+
+  useEffect(() => {
+    vehicleService.getVehicles().then((res) => {
+      if (Array.isArray(res?.vehicles)) {
+        setVehicles(res.vehicles);
+      }
+    }).catch(() => setVehicles([]));
+  }, []);
 
   const matches = query.trim()
-    ? vehiclesCatalog.filter(
+    ? vehicles.filter(
         (v) =>
-          v.name.toLowerCase().includes(query.toLowerCase()) ||
-          v.type.toLowerCase().includes(query.toLowerCase()) ||
-          v.fuel.toLowerCase().includes(query.toLowerCase())
+          (v.name && v.name.toLowerCase().includes(query.toLowerCase())) ||
+          (v.type && v.type.toLowerCase().includes(query.toLowerCase())) ||
+          (v.fuel && v.fuel.toLowerCase().includes(query.toLowerCase())) ||
+          (v.city && v.city.toLowerCase().includes(query.toLowerCase()))
       )
-    : vehiclesCatalog.slice(0, 4);
+    : vehicles.slice(0, 4);
 
   return (
     <div className="modal-backdrop" onClick={onClose}>

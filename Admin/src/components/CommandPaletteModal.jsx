@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Car, Calendar, User, X, ArrowRight } from 'lucide-react';
-import { initialVehicles, initialBookings, initialCustomers } from '@/data/mockData';
+import { Search, Car, Calendar, User, X, ArrowRight, Loader2 } from 'lucide-react';
+import { vehiclesApi } from '@/services/vehiclesApi.js';
+import { bookingsApi } from '@/services/bookingsApi.js';
+import { adaptVehicle, adaptBooking } from '@/utils/adapters.js';
 
 export const CommandPaletteModal = ({
   isOpen,
@@ -9,6 +11,9 @@ export const CommandPaletteModal = ({
   setActiveTab,
 }) => {
   const [query, setQuery] = useState('');
+  const [liveVehicles, setLiveVehicles] = useState([]);
+  const [liveBookings, setLiveBookings] = useState([]);
+  const [loading, setLoading] = useState(false);
   const navigate = onNavigateTab || setActiveTab;
 
   useEffect(() => {
@@ -25,16 +30,58 @@ export const CommandPaletteModal = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const fetchSearchData = async () => {
+      setLoading(true);
+      try {
+        const [vRes, bRes] = await Promise.allSettled([
+          vehiclesApi.list({ limit: 50 }),
+          bookingsApi.getBookings({ limit: 50 }),
+        ]);
+
+        if (vRes.status === 'fulfilled' && vRes.value?.data) {
+          const rawV = Array.isArray(vRes.value.data) ? vRes.value.data : vRes.value.data?.vehicles || [];
+          setLiveVehicles(rawV.map(adaptVehicle).filter(Boolean));
+        }
+
+        if (bRes.status === 'fulfilled' && bRes.value?.data) {
+          const rawB = Array.isArray(bRes.value.data) ? bRes.value.data : bRes.value.data?.bookings || [];
+          setLiveBookings(rawB.map(adaptBooking).filter(Boolean));
+        }
+      } catch (err) {
+        console.warn('CommandPalette fetch error:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchSearchData();
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
-  const matchedVehicles = initialVehicles.filter((v) =>
-    v.name.toLowerCase().includes(query.toLowerCase())
-  );
-  const matchedBookings = initialBookings.filter(
-    (b) =>
-      b.id.toLowerCase().includes(query.toLowerCase()) ||
-      b.customerName.toLowerCase().includes(query.toLowerCase())
-  );
+  const qLower = query.toLowerCase().trim();
+
+  const matchedVehicles = qLower
+    ? liveVehicles.filter(
+        (v) =>
+          v.name?.toLowerCase().includes(qLower) ||
+          v.registrationNo?.toLowerCase().includes(qLower) ||
+          v.make?.toLowerCase().includes(qLower) ||
+          v.model?.toLowerCase().includes(qLower)
+      )
+    : [];
+
+  const matchedBookings = qLower
+    ? liveBookings.filter(
+        (b) =>
+          b.id?.toLowerCase().includes(qLower) ||
+          b.bookingNumber?.toLowerCase().includes(qLower) ||
+          b.customerName?.toLowerCase().includes(qLower) ||
+          b.vehicleName?.toLowerCase().includes(qLower)
+      )
+    : [];
 
   return (
     <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-start justify-center pt-20 px-4 animate-in fade-in duration-200">
@@ -44,12 +91,13 @@ export const CommandPaletteModal = ({
           <Search size={18} className="text-[#00D26A]" />
           <input
             type="text"
-            placeholder="Search vehicles, bookings, customers, or commands..."
+            placeholder="Search live vehicles, bookings, customers, or commands..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             autoFocus
             className="w-full bg-transparent text-sm text-white placeholder-[#8ba398] focus:outline-none"
           />
+          {loading && <Loader2 size={16} className="animate-spin text-[#00D26A]" />}
           <button
             onClick={onClose}
             className="p-1 text-[#8ba398] hover:text-white rounded-lg bg-[#0a110e]"
@@ -61,7 +109,7 @@ export const CommandPaletteModal = ({
         {/* Results List */}
         <div className="p-3 max-h-96 overflow-y-auto space-y-4">
           {/* Quick Pages */}
-          {!query && (
+          {!qLower && (
             <div>
               <p className="text-[10px] font-bold uppercase text-[#577064] px-2 mb-1.5">
                 Quick Navigation
@@ -71,13 +119,18 @@ export const CommandPaletteModal = ({
                   { name: 'Dashboard Overview', tab: 'dashboard' },
                   { name: 'Vehicles Inventory', tab: 'vehicles' },
                   { name: 'Bookings Directory', tab: 'bookings' },
-                  { name: 'Customer Directory', tab: 'customers' },
+                  { name: 'Users & KYC Reviews', tab: 'users' },
+                  { name: 'Fleet Hosts & Owners', tab: 'owners' },
                   { name: 'Offers & Coupons', tab: 'offers' },
                   { name: 'Banners & Hero', tab: 'banners' },
                   { name: 'Subscriptions Hub', tab: 'subscriptions' },
+                  { name: 'Pricing & Split Rules', tab: 'pricing' },
                   { name: 'Payment Transactions', tab: 'payments' },
+                  { name: 'Support Helpdesk', tab: 'support' },
+                  { name: 'Notifications Stream', tab: 'notifications' },
                   { name: 'Reports & Analytics', tab: 'reports' },
                   { name: 'Audit Security Logs', tab: 'audit' },
+                  { name: 'Platform Settings', tab: 'settings' },
                 ].map((item) => (
                   <button
                     key={item.tab}
@@ -115,10 +168,10 @@ export const CommandPaletteModal = ({
                       <Car size={15} className="text-[#00D26A]" />
                       <div>
                         <p className="font-semibold text-white">{v.name}</p>
-                        <p className="text-[10px] text-[#577064]">{v.registrationNo}</p>
+                        <p className="text-[10px] text-[#577064]">{v.registrationNo || v.registrationNumber}</p>
                       </div>
                     </div>
-                    <span className="text-[#00D26A] font-semibold">₹{v.pricePerDay}/day</span>
+                    <span className="text-[#00D26A] font-semibold">₹{v.pricePerDay || v.dailyRate}/day</span>
                   </button>
                 ))}
               </div>
@@ -145,15 +198,21 @@ export const CommandPaletteModal = ({
                       <Calendar size={15} className="text-amber-400" />
                       <div>
                         <p className="font-semibold text-white">
-                          {b.id} - {b.customerName}
+                          {b.bookingNumber || b.id} - {b.customerName}
                         </p>
                         <p className="text-[10px] text-[#577064]">{b.vehicleName}</p>
                       </div>
                     </div>
-                    <span className="text-white font-semibold">₹{b.amount}</span>
+                    <span className="text-white font-semibold">₹{b.totalAmount || b.amount || 0}</span>
                   </button>
                 ))}
               </div>
+            </div>
+          )}
+
+          {qLower && matchedVehicles.length === 0 && matchedBookings.length === 0 && !loading && (
+            <div className="py-8 text-center text-xs text-[#8ba398]">
+              No results found matching &quot;{query}&quot;. Try searching for vehicle make, model, registration no, or booking ID.
             </div>
           )}
         </div>
