@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useCallback } from 'react';
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
+import { friendlyError } from '../utils/errorMessages';
 
 const ToastContext = createContext(null);
 
@@ -7,7 +8,9 @@ export function ToastProvider({ children }) {
   const [toast, setToast] = useState(null);
 
   const showToast = useCallback((message, type = 'success') => {
-    setToast({ message, type, id: Date.now() });
+    // Sanitize error messages before showing to user
+    const safeMessage = type === 'error' ? friendlyError(message) : message;
+    setToast({ message: safeMessage, type, id: Date.now() });
     setTimeout(() => {
       setToast((prev) => (prev?.id ? null : prev));
     }, 4500);

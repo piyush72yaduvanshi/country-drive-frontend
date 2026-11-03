@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { bookingService } from '../services/bookingService';
+import { vehicleService } from '../services/vehicleService';
 import { reviewService } from '../services/reviewService';
 import { supportService } from '../services/supportService';
 import { paymentService } from '../services/paymentService';
@@ -34,6 +35,30 @@ export default function BookingDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [paying, setPaying] = useState(false);
+  const vehicle = booking?.vehicle || {};
+  const vehicleName = vehicle.variant
+    ? `${vehicle.make} ${vehicle.model} ${vehicle.variant}`
+    : vehicle.make ? `${vehicle.make} ${vehicle.model}` : 'Booked Vehicle';
+  const immediateImage =
+    vehicle?.media?.[0]?.fileUrl ||
+    vehicle?.media?.[0]?.url ||
+    vehicle?.media?.[0]?.thumbnailUrl ||
+    vehicle?.coverImageUrl ||
+    vehicle?.image ||
+    null;
+  const [image, setImage] = useState(immediateImage || '/uploads/cards/White Modern SUV Studio Render.png');
+
+  useEffect(() => {
+    if (immediateImage) { setImage(immediateImage); return; }
+    if (!vehicle?.id) return;
+    let cancelled = false;
+    vehicleService.getVehicleById(vehicle.id)
+      .then(({ vehicle: v }) => { if (!cancelled && v?.image) setImage(v.image); })
+      .catch((err) => {
+        if (!cancelled) console.error('Unable to load booking vehicle image:', err);
+      });
+    return () => { cancelled = true; };
+  }, [vehicle?.id, immediateImage]);
 
   // Cancellation state
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
@@ -246,13 +271,6 @@ export default function BookingDetailPage() {
       </div>
     );
   }
-
-  const vehicle = booking.vehicle || {};
-  const vehicleName = vehicle.variant
-    ? `${vehicle.make} ${vehicle.model} ${vehicle.variant}`
-    : vehicle.make ? `${vehicle.make} ${vehicle.model}` : 'Booked Vehicle';
-
-  const image = vehicle.media?.[0]?.fileUrl || vehicle.media?.[0]?.url || vehicle.coverImageUrl || '/uploads/cards/White Modern SUV Studio Render.png';
 
   const statuses = ['PAYMENT_PENDING', 'CONFIRMED', 'ACTIVE', 'COMPLETED'];
   const currentStatusIdx = statuses.indexOf(booking.status);

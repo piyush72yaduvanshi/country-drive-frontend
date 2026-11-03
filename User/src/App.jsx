@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import { WishlistProvider } from './context/WishlistContext';
+import PageLoader from './components/common/PageLoader';
 
 // Common Layout
 import Navbar from './components/common/Navbar';
@@ -42,6 +43,23 @@ function ScrollToTop() {
   return null;
 }
 
+/**
+ * Shows a brief page loader on every route change.
+ * Hides after 400ms - enough to prevent content flash without blocking UX.
+ */
+function RouteLoader() {
+  const { pathname } = useLocation();
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    setVisible(true);
+    const t = setTimeout(() => setVisible(false), 400);
+    return () => clearTimeout(t);
+  }, [pathname]);
+
+  return visible ? <PageLoader /> : null;
+}
+
 function MainLayout() {
   const { authModalOpen, closeAuthModal } = useAuth();
   const [searchModalOpen, setSearchModalOpen] = useState(false);
@@ -50,6 +68,7 @@ function MainLayout() {
   return (
     <div className="app-root">
       <ScrollToTop />
+      <RouteLoader />
 
       {/* Global Navigation Header */}
       <Navbar

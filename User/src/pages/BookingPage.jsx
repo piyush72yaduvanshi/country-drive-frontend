@@ -8,7 +8,6 @@ import { kycService } from '../services/kycService';
 import { paymentService } from '../services/paymentService';
 import { offerService } from '../services/offerService';
 import ModernDateTimePicker from '../components/common/ModernDateTimePicker';
-import ModernCityPicker from '../components/common/ModernCityPicker';
 import {
   Car,
   Calendar,
@@ -29,7 +28,8 @@ import {
   ExternalLink,
   Fuel,
   Settings,
-  Users
+  Users,
+  Navigation
 } from 'lucide-react';
 
 const STEPS = [
@@ -42,33 +42,20 @@ const STEPS = [
   { id: 7, label: 'Confirmed', icon: CheckCircle2 },
 ];
 
-const PICKUP_HUBS = {
-  Mumbai: [
-    { id: 'hub-mumbai-1', name: 'Chhatrapati Shivaji Airport (T2)', address: 'Terminal 2 Commercial Arrivals, Andheri East' },
-    { id: 'hub-mumbai-2', name: 'Bandra Kurla Complex (BKC) Hub', address: 'Near G-Block, BKC, Bandra East' },
-    { id: 'hub-mumbai-3', name: 'South Mumbai Heritage Hub', address: 'Colaba Causeway, Nariman Point' },
-  ],
-  Delhi: [
-    { id: 'hub-delhi-1', name: 'IGI Airport Terminal 3 Hub', address: 'Commercial Multi-Level Car Park, T3' },
-    { id: 'hub-delhi-2', name: 'Connaught Place Central Hub', address: 'Inner Circle, Block C, CP' },
-  ],
-  Bangalore: [
-    { id: 'hub-blr-1', name: 'Kempegowda Airport Hub', address: 'Ground Transportation Center, Devanahalli' },
-    { id: 'hub-blr-2', name: 'Indiranagar Metro Hub', address: '100ft Road, Stage 1, Indiranagar' },
-  ],
-  Pune: [
-    { id: 'hub-pune-1', name: 'Pune Airport / Viman Nagar Hub', address: 'Viman Nagar Main Road' },
-    { id: 'hub-pune-2', name: 'Koregaon Park Certified Hub', address: 'North Main Road, KP' },
-  ],
-  Goa: [
-    { id: 'hub-goa-1', name: 'Mopa International Airport Hub', address: 'North Goa Terminal' },
-    { id: 'hub-goa-2', name: 'Panaji City Center Hub', address: 'Dayanand Bandodkar Marg' },
-  ],
-  Hyderabad: [
-    { id: 'hub-hyd-1', name: 'Rajiv Gandhi Airport Hub', address: 'Passenger Pickup Zone, Shamshabad' },
-    { id: 'hub-hyd-2', name: 'Hitec City Metro Hub', address: 'Cyber Towers Quad, Madhapur' },
-  ],
-};
+/**
+ * Haversine formula - distance in km between two lat/lng points
+ */
+function haversineKm(lat1, lon1, lat2, lon2) {
+  const R = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
 
 const isValidUuid = (val) =>
   typeof val === 'string' &&
@@ -93,8 +80,9 @@ export default function BookingPage() {
   const [vehicleError, setVehicleError] = useState(null);
 
   // Step 2: Rental Dates & Location
-  const [selectedCity, setSelectedCity] = useState(initialCity);
-  const [selectedHub, setSelectedHub] = useState('');
+  // Hub is fixed to vehicle's city/location - user cannot change it
+  const [distanceKm, setDistanceKm] = useState(null);
+  const [userLocation, setUserLocation] = useState(null); // { lat, lng }
   const [startDateTime, setStartDateTime] = useState(() => {
     const raw = searchParams.get('start');
     if (raw) return raw;
@@ -133,13 +121,14 @@ export default function BookingPage() {
   const [paymentStatus, setPaymentStatus] = useState('UNPAID'); // UNPAID, PROCESSING, SUCCESS, FAILED
   const [paymentError, setPaymentError] = useState(null);
 
-  // Ensure selected hub matches city
+  // Get user's GPS location once for distance calculation
   useEffect(() => {
-    const hubs = PICKUP_HUBS[selectedCity] || PICKUP_HUBS.Mumbai;
-    if (hubs && hubs.length > 0) {
-      setSelectedHub(hubs[0].id);
-    }
-  }, [selectedCity]);
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      () => { /* permission denied or unavailable - silently skip */ }
+    );
+  }, []);
 
   // Load vehicle details
   useEffect(() => {
@@ -155,11 +144,6 @@ export default function BookingPage() {
         const data = await vehicleService.getVehicleById(vehicleId);
         if (data?.vehicle) {
           setVehicle(data.vehicle);
-          if (data.vehicle.city && PICKUP_HUBS[data.vehicle.city]) {
-            setSelectedCity(data.vehicle.city);
-          }
-        } else {
-          setVehicleError('Vehicle details could not be retrieved.');
         }
       } catch (err) {
         setVehicleError(err.message || 'Vehicle not found or inactive.');
@@ -169,6 +153,17 @@ export default function BookingPage() {
     }
     fetchVehicle();
   }, [vehicleId]);
+
+  // Calculate distance when both user location and vehicle location are available
+  useEffect(() => {
+    if (!userLocation || !vehicle) return;
+    const vLat = vehicle.latitude ?? vehicle.lat;
+    const vLng = vehicle.longitude ?? vehicle.lng;
+    if (vLat && vLng) {
+      const km = haversineKm(userLocation.lat, userLocation.lng, Number(vLat), Number(vLng));
+      setDistanceKm(km.toFixed(1));
+    }
+  }, [userLocation, vehicle]);
 
   // Calculated duration in hours
   const rentalHours = useMemo(() => {
@@ -355,7 +350,7 @@ export default function BookingPage() {
         endAt: new Date(endDateTime).toISOString(),
         planType: 'PAY_AS_YOU_GO',
         couponCode: appliedCoupon?.code,
-        pickupLocationId: isValidUuid(selectedHub) ? selectedHub : undefined,
+        pickupLocationId: undefined, // pickup location is vehicle's registered city
       };
 
       const res = await bookingService.createBooking(payload);
@@ -386,16 +381,23 @@ export default function BookingPage() {
       setPaymentError(null);
 
       const orderRes = await paymentService.createOrder(createdBooking.id);
+      // Backend returns { orderId, keyId, amount, amountInPaise, currency, ... }
+      // wrapped in successResponse so actual data may be nested under .data
       const order = orderRes.data || orderRes;
+      const razorpayOrderId = order.orderId || order.razorpayOrderId;
 
-      if (window.Razorpay && order?.razorpayOrderId) {
+      if (!window.Razorpay) {
+        throw new Error('Razorpay SDK not loaded. Please refresh the page and try again.');
+      }
+
+      if (razorpayOrderId) {
         const options = {
-          key: order.keyId || 'rzp_test_key',
-          amount: order.amount,
-          currency: 'INR',
+          key: order.keyId,
+          amount: order.amountInPaise || order.amount,
+          currency: order.currency || 'INR',
           name: 'CountryDrive Rental',
           description: `Booking #${createdBooking.bookingNumber || createdBooking.id}`,
-          order_id: order.razorpayOrderId,
+          order_id: razorpayOrderId,
           prefill: {
             name: user?.name || '',
             contact: user?.phone || '',
@@ -432,10 +434,10 @@ export default function BookingPage() {
         const rzp = new window.Razorpay(options);
         rzp.open();
       } else {
-        // Fallback or test mode
-        setPaymentStatus('UNPAID');
-        showToast('Payment gateway unavailable. Booking saved as Payment Pending.', 'info');
-        setCurrentStep(7);
+        // Razorpay order ID missing in response
+        setPaymentStatus('FAILED');
+        setPaymentError('Could not initialize payment gateway. Missing order reference from server. Please try again.');
+        showToast('Payment initialization failed. Please try again.', 'error');
       }
     } catch (err) {
       setPaymentStatus('FAILED');
@@ -517,10 +519,9 @@ export default function BookingPage() {
     );
   }
 
-  const selectedHubObj = (PICKUP_HUBS[selectedCity] || []).find((h) => h.id === selectedHub) || {
-    name: `${selectedCity} Certified Hub`,
-    address: 'City Center Hub',
-  };
+  // Vehicle's registered pickup location (set by vendor)
+  const pickupLocationName = vehicle.city ? `${vehicle.city}${vehicle.state ? ', ' + vehicle.state : ''}` : 'Vendor Location';
+  const pickupLocationAddress = vehicle.address || 'Contact vendor for exact address';
 
   return (
     <div className="booking-page-root">
@@ -642,7 +643,7 @@ export default function BookingPage() {
                 {vehicle.name}
               </div>
               <div style={{ fontSize: '11px', color: '#64748B' }}>
-                {vehicle.fuel} • {vehicle.transmission} • {selectedCity}
+                {vehicle.fuel} • {vehicle.transmission} • {vehicle.city || 'Location set by vendor'}
               </div>
             </div>
             <button
@@ -805,33 +806,40 @@ export default function BookingPage() {
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '20px', marginBottom: '24px' }}>
-                  <div style={{ background: '#F8FAFC', padding: '12px 16px', borderRadius: '14px', border: '1px solid #E2E8F0' }}>
-                    <ModernCityPicker
-                      value={selectedCity}
-                      onChange={(newCity) => {
-                        setSelectedCity(newCity);
-                        const hubs = PICKUP_HUBS[newCity] || [];
-                        if (hubs.length > 0) setSelectedHub(hubs[0].id);
-                      }}
-                      label="Pickup City"
-                    />
-                  </div>
-
-                  <div style={{ background: '#F8FAFC', padding: '12px 16px', borderRadius: '14px', border: '1px solid #E2E8F0' }}>
-                    <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', marginBottom: '4px', letterSpacing: '0.04em' }}>
-                      Pickup Hub / Station
+                  {/* Pickup location - fixed to vendor's registered city/address, not editable */}
+                  <div style={{ background: '#F0FDF4', padding: '16px', borderRadius: '14px', border: '1px solid #BBF7D0', gridColumn: 'span 2' }}>
+                    <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#059669', textTransform: 'uppercase', marginBottom: '8px', letterSpacing: '0.04em' }}>
+                      <MapPin size={13} style={{ display: 'inline', marginRight: '4px' }} />
+                      Pickup &amp; Drop Location (Set by Vehicle Owner)
                     </label>
-                    <select
-                      value={selectedHub}
-                      onChange={(e) => setSelectedHub(e.target.value)}
-                      style={{ width: '100%', padding: '6px 0', borderRadius: '6px', border: 'none', fontSize: '14px', fontWeight: 600, color: '#0F172A', background: 'transparent', outline: 'none', cursor: 'pointer' }}
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+                      <div>
+                        <div style={{ fontSize: '16px', fontWeight: 800, color: '#0F172A' }}>
+                          {vehicle.city}{vehicle.state ? `, ${vehicle.state}` : ''}
+                        </div>
+                        {vehicle.address && (
+                          <div style={{ fontSize: '13px', color: '#475569', marginTop: '2px' }}>{vehicle.address}</div>
+                        )}
+                        <div style={{ fontSize: '12px', color: '#64748B', marginTop: '4px' }}>
+                          You must pick up and return the vehicle at this location.
+                        </div>
+                      </div>
+                      {distanceKm && (
+                        <div style={{ background: '#FFF', border: '1px solid #BBF7D0', borderRadius: '10px', padding: '10px 16px', textAlign: 'center', flexShrink: 0 }}>
+                          <Navigation size={16} color="#059669" style={{ marginBottom: '2px' }} />
+                          <div style={{ fontSize: '18px', fontWeight: 800, color: '#059669' }}>{distanceKm} km</div>
+                          <div style={{ fontSize: '11px', color: '#64748B' }}>from your location</div>
+                        </div>
+                      )}
+                    </div>
+                    <a
+                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((vehicle.city || '') + ' ' + (vehicle.address || ''))}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', marginTop: '10px', fontSize: '12px', color: '#0369a1', fontWeight: 600, textDecoration: 'none' }}
                     >
-                      {(PICKUP_HUBS[selectedCity] || []).map((hub) => (
-                        <option key={hub.id} value={hub.id}>
-                          {hub.name}
-                        </option>
-                      ))}
-                    </select>
+                      <ExternalLink size={12} /> View on Google Maps
+                    </a>
                   </div>
                 </div>
 
@@ -1195,9 +1203,9 @@ export default function BookingPage() {
                       <strong style={{ fontSize: '15px', color: '#0F172A' }}>{vehicle.name}</strong>
                     </div>
                     <div>
-                      <span style={{ color: '#64748B', display: 'block', marginBottom: '2px' }}>PICKUP HUB</span>
-                      <strong style={{ fontSize: '15px', color: '#0F172A' }}>{selectedHubObj.name}</strong>
-                      <span style={{ fontSize: '11px', color: '#64748B', display: 'block' }}>{selectedHubObj.address}</span>
+                      <span style={{ color: '#64748B', display: 'block', marginBottom: '2px' }}>PICKUP LOCATION</span>
+                      <strong style={{ fontSize: '15px', color: '#0F172A' }}>{pickupLocationName}</strong>
+                      <span style={{ fontSize: '11px', color: '#64748B', display: 'block' }}>{pickupLocationAddress}</span>
                     </div>
                     <div>
                       <span style={{ color: '#64748B', display: 'block', marginBottom: '2px' }}>SCHEDULE</span>
@@ -1358,8 +1366,8 @@ export default function BookingPage() {
                     <strong>{vehicle.name}</strong>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-                    <span style={{ color: '#64748B' }}>Pickup Hub:</span>
-                    <strong>{selectedHubObj.name}</strong>
+                    <span style={{ color: '#64748B' }}>Pickup Location:</span>
+                    <strong>{pickupLocationName}</strong>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
                     <span style={{ color: '#64748B' }}>Pickup Time:</span>
@@ -1425,7 +1433,7 @@ export default function BookingPage() {
               <div style={{ fontSize: '12px', color: '#475569', marginBottom: '16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <MapPin size={14} color="var(--orange-primary)" />
-                  <span>{selectedHubObj.name}</span>
+                  <span>{pickupLocationName}</span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <Clock size={14} color="var(--orange-primary)" />
@@ -1550,8 +1558,8 @@ export default function BookingPage() {
                   <strong>{vehicle.name}</strong>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span>Pickup Station:</span>
-                  <strong>{selectedHubObj.name}</strong>
+                  <span>Pickup Location:</span>
+                  <strong>{pickupLocationName}</strong>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                   <span>Duration:</span>

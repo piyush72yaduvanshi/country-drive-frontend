@@ -5,6 +5,7 @@ import { bookingService } from '../services/bookingService';
 import { reviewService } from '../services/reviewService';
 import { useAuth } from '../context/AuthContext';
 import ModernDateTimePicker from '../components/common/ModernDateTimePicker';
+import { VehicleDetailSkeleton } from '../components/common/SkeletonCard';
 import {
   Users,
   Fuel,
@@ -77,12 +78,7 @@ export default function VehicleDetailPage() {
   }, [targetId]);
 
   if (loading) {
-    return (
-      <div className="detail-loading-container">
-        <div className="spinner"></div>
-        <p>Loading vehicle specifications &amp; availability...</p>
-      </div>
-    );
+    return <VehicleDetailSkeleton />;
   }
 
   if (error || !vehicle) {

@@ -20,11 +20,20 @@ export default function VehicleCard({ vehicle, onBookNow }) {
           )}
         </div>
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-          <div className="vehicle-rating-pill">
-            <Star size={13} fill="#FFB800" color="#FFB800" />
-            <span>{vehicle.rating || 4.8}</span>
-            <span className="reviews-count">({vehicle.reviews || 120})</span>
-          </div>
+          {vehicle.rating ? (
+            <div className="vehicle-rating-pill">
+              <Star size={13} fill="#FFB800" color="#FFB800" />
+              <span>{vehicle.rating.toFixed(1)}</span>
+              {vehicle.reviews > 0 && (
+                <span className="reviews-count">({vehicle.reviews})</span>
+              )}
+            </div>
+          ) : (
+            <div className="vehicle-rating-pill" style={{ background: '#F8FAFC', color: '#94A3B8' }}>
+              <Star size={13} fill="none" color="#CBD5E1" />
+              <span style={{ fontSize: '0.72rem' }}>No reviews yet</span>
+            </div>
+          )}
           <button
             type="button"
             className="wishlist-toggle-btn"

@@ -203,56 +203,61 @@ export default function CheckoutPage() {
       const bookingId = booking.id;
 
       // 2. Trigger Razorpay order creation
-      try {
-        const orderData = await paymentService.createOrder(bookingId);
-        const order = orderData.data || orderData;
-
-        if (order && window.Razorpay && order.razorpayOrderId) {
-          const options = {
-            key: order.keyId || 'rzp_test_key',
-            amount: order.amount,
-            currency: 'INR',
-            name: 'CountryDrive Car Rental',
-            description: `Trip Booking: ${vehicle.name}`,
-            order_id: order.razorpayOrderId,
-            prefill: {
-              name: user?.name || '',
-              contact: user?.phone || '',
-              email: user?.email || '',
-            },
-            handler: async (paymentResponse) => {
-              try {
-                await paymentService.verifyPayment({
-                  bookingId,
-                  razorpayOrderId: paymentResponse.razorpay_order_id,
-                  razorpayPaymentId: paymentResponse.razorpay_payment_id,
-                  razorpaySignature: paymentResponse.razorpay_signature,
-                });
-                showToast('Payment verified & booking confirmed!', 'success');
-                navigate(`/booking-success/${bookingId}`, {
-                  state: { booking, vehicle, quote, city, paymentVerified: true },
-                });
-              } catch (vErr) {
-                showToast(vErr.message || 'Payment verification failed', 'error');
-                navigate(`/my-bookings/${bookingId}`);
-              }
-            },
-            theme: { color: '#FF7A00' },
-          };
-
-          const rzp = new window.Razorpay(options);
-          rzp.open();
-          return;
-        }
-      } catch (orderErr) {
-        console.warn('Razorpay order initialization skipped/failed:', orderErr.message);
+      if (!window.Razorpay) {
+        throw new Error('Razorpay SDK not loaded. Please refresh the page and try again.');
       }
 
-      // If Razorpay is not configured or awaiting manual payment completion:
-      showToast(`Booking reserved (#${booking.bookingNumber || bookingId}). Please complete payment to confirm.`, 'info');
-      navigate(`/booking-success/${bookingId}`, {
-        state: { booking, vehicle, quote, city, paymentVerified: false },
-      });
+      const orderData = await paymentService.createOrder(bookingId);
+      // Backend returns { orderId, keyId, amountInPaise, amount, currency, ... }
+      // wrapped in successResponse so actual data may be nested under .data
+      const order = orderData.data || orderData;
+      const razorpayOrderId = order.orderId || order.razorpayOrderId;
+
+      if (!razorpayOrderId) {
+        throw new Error('Could not initialize payment gateway. Missing order reference from server. Please try again.');
+      }
+
+      const options = {
+        key: order.keyId,
+        amount: order.amountInPaise || order.amount,
+        currency: order.currency || 'INR',
+        name: 'CountryDrive Car Rental',
+        description: `Trip Booking: ${vehicle.name}`,
+        order_id: razorpayOrderId,
+        prefill: {
+          name: user?.name || '',
+          contact: user?.phone || '',
+          email: user?.email || '',
+        },
+        handler: async (paymentResponse) => {
+          try {
+            await paymentService.verifyPayment({
+              bookingId,
+              razorpayOrderId: paymentResponse.razorpay_order_id,
+              razorpayPaymentId: paymentResponse.razorpay_payment_id,
+              razorpaySignature: paymentResponse.razorpay_signature,
+            });
+            showToast('Payment verified & booking confirmed!', 'success');
+            navigate(`/booking-success/${bookingId}`, {
+              state: { booking, vehicle, quote, city, paymentVerified: true },
+            });
+          } catch (vErr) {
+            showToast(vErr.message || 'Payment verification failed', 'error');
+            navigate(`/my-bookings/${bookingId}`);
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            showToast('Payment window closed. You can complete payment from My Bookings.', 'info');
+            setSubmitting(false);
+          },
+        },
+        theme: { color: '#FF7A00' },
+      };
+
+      const rzp = new window.Razorpay(options);
+      rzp.open();
+      return;
     } catch (err) {
       showToast(err.message || 'Failed to complete booking. Please verify details.', 'error');
       if (err.message?.includes('KYC') || err.message?.includes('Licence') || err.code === 'KYC_OR_POLICY_REQUIREMENT_FAILED') {

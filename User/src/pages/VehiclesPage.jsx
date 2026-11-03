@@ -2,7 +2,9 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { vehicleService } from '../services/vehicleService';
 import VehicleCard from '../components/vehicle/VehicleCard';
+import { VehicleCardSkeleton } from '../components/common/SkeletonCard';
 import { useToast } from '../context/ToastContext';
+import { friendlyError } from '../utils/errorMessages';
 import { Search, Filter, SlidersHorizontal, RotateCcw, Car, MapPin } from 'lucide-react';
 
 export default function VehiclesPage() {
@@ -45,7 +47,7 @@ export default function VehiclesPage() {
       });
       setVehicles(res.vehicles);
     } catch (err) {
-      setError(err.message);
+      setError(friendlyError(err));
     } finally {
       setLoading(false);
     }
@@ -351,9 +353,10 @@ export default function VehiclesPage() {
           </div>
 
           {loading ? (
-            <div className="loading-state-box">
-              <div className="spinner"></div>
-              <p>Fetching vehicle catalog from live fleet...</p>
+            <div className="vehicles-grid">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <VehicleCardSkeleton key={i} />
+              ))}
             </div>
           ) : filteredVehicles.length === 0 ? (
             <div className="empty-results-box">

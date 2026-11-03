@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { bookingService } from '../services/bookingService';
+import { vehicleService } from '../services/vehicleService';
 import { useAuth } from '../context/AuthContext';
+import { BookingRowSkeleton } from '../components/common/SkeletonCard';
 import {
   Car,
   Calendar,
@@ -11,6 +13,52 @@ import {
   ShieldCheck,
   AlertCircle
 } from 'lucide-react';
+
+const PLACEHOLDER = '/uploads/cards/White Modern SUV Studio Render.png';
+
+/**
+ * Lazily resolves vehicle image.
+ * - First tries data already in booking response (media[].fileUrl, coverImageUrl)
+ * - If none found, fetches vehicle detail once and caches the image URL
+ */
+function VehicleImage({ vehicle, alt, className, style }) {
+  const immediateUrl =
+    vehicle?.media?.[0]?.fileUrl ||
+    vehicle?.media?.[0]?.url ||
+    vehicle?.media?.[0]?.thumbnailUrl ||
+    vehicle?.coverImageUrl ||
+    vehicle?.image ||
+    null;
+
+  const [src, setSrc] = useState(immediateUrl || PLACEHOLDER);
+
+  useEffect(() => {
+    // If we already have a real URL from booking data, skip the fetch
+    if (immediateUrl) {
+      setSrc(immediateUrl);
+      return;
+    }
+    // No image in booking data → fetch vehicle detail for its media
+    if (!vehicle?.id) return;
+    let cancelled = false;
+    vehicleService.getVehicleById(vehicle.id)
+      .then(({ vehicle: v }) => {
+        if (!cancelled && v?.image) setSrc(v.image);
+      })
+      .catch(() => {/* keep placeholder */});
+    return () => { cancelled = true; };
+  }, [vehicle?.id, immediateUrl]);
+
+  return (
+    <img
+      src={src}
+      alt={alt}
+      className={className}
+      style={style}
+      onError={(e) => { e.target.onerror = null; e.target.src = PLACEHOLDER; }}
+    />
+  );
+}
 
 export default function MyBookingsPage() {
   const { isAuthenticated, openAuthModal } = useAuth();
@@ -94,9 +142,10 @@ export default function MyBookingsPage() {
         </div>
 
         {loading ? (
-          <div className="loading-state-box">
-            <div className="spinner"></div>
-            <p>Fetching your reservations from CountryDrive servers...</p>
+          <div className="bookings-list-stack">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <BookingRowSkeleton key={i} />
+            ))}
           </div>
         ) : filteredBookings.length === 0 ? (
           <div className="empty-bookings-box">
@@ -115,19 +164,13 @@ export default function MyBookingsPage() {
                 ? `${vehicle.make} ${vehicle.model} ${vehicle.variant}`
                 : vehicle.make ? `${vehicle.make} ${vehicle.model}` : 'Reserved Vehicle';
 
-              const image = vehicle.media?.[0]?.fileUrl || vehicle.media?.[0]?.url || vehicle.coverImageUrl || '/uploads/cards/White Modern SUV Studio Render.png';
-
               return (
                 <div className="booking-card-row" key={b.id}>
                   <div className="booking-card-left">
-                    <img
-                      src={image}
+                    <VehicleImage
+                      vehicle={vehicle}
                       alt={vehicleName}
                       className="booking-card-vehicle-img"
-                      onError={(e) => {
-                        e.target.onerror = null;
-                        e.target.src = '/uploads/cards/White Modern SUV Studio Render.png';
-                      }}
                     />
                     <div className="booking-card-info">
                       <div className="booking-ref-badge-row">
