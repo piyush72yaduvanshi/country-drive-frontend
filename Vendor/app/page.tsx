@@ -817,7 +817,7 @@ export default function VendorDashboard() {
                     onOpenAddModal={() => setIsAddVehicleOpen(true)}
                     onSaveVehicle={handleSaveVehicle}
                     onDeleteVehicle={handleDeleteVehicle}
-                    onRefresh={() => loadBackendData(selectedHostPhone)}
+                   onRefresh={() => loadBackendData()}
                   />
                 )}
 
