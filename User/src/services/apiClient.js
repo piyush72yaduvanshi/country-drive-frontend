@@ -42,9 +42,10 @@ export const clearStoredAuth = () => {
   }
 };
 
-// Base URL resolution
+// Base URL resolution - Uses proxy in development
 export const BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/api/v1'
+  import.meta.env.VITE_API_BASE_URL || 
+  (typeof window !== 'undefined' ? '/api/v1' : 'http://localhost:4000/api/v1')
 ).replace(/\/+$/, '');
 
 export class ApiError extends Error {

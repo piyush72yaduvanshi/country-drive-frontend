@@ -1,7 +1,7 @@
 // Frontend/Vendor/lib/api.ts
 // Comprehensive Vendor API client connected to real Fastify backend endpoints
 
-const API_BASE = 'http://localhost:4000/api/v1';
+const API_BASE = '/api/v1';
 
 export function getStoredToken(): string | null {
   if (typeof window === 'undefined') return null;
