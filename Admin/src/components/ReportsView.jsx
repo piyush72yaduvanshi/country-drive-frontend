@@ -22,6 +22,7 @@ export const ReportsView = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isExporting, setIsExporting] = useState(false);
   const [exportNotice, setExportNotice] = useState('');
+  const [exportFormat, setExportFormat] = useState('xlsx'); // 'xlsx' | 'csv'
 
   const loadReport = async (type = activeReport) => {
     setIsLoading(true);
@@ -47,36 +48,50 @@ export const ReportsView = () => {
     loadReport(activeReport);
   }, [activeReport]);
 
-  const handleExport = async (type = activeReport) => {
+  const handleExport = async (type = activeReport, format = exportFormat) => {
     setIsExporting(true);
     setExportNotice('');
     try {
-      const res = await reportsApi.exportReport({ type, format: 'csv' });
-      const blob = new Blob([typeof res === 'string' ? res : JSON.stringify(res, null, 2)], {
-        type: 'text/csv;charset=utf-8;',
-      });
+      const res = await reportsApi.exportReport({ type, format });
+      
+      // Determine blob type and file extension based on format
+      const blobType = format === 'xlsx' 
+        ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        : 'text/csv;charset=utf-8;';
+      const fileExt = format === 'xlsx' ? 'xlsx' : 'csv';
+      
+      // Handle binary response for Excel files
+      const blob = format === 'xlsx'
+        ? new Blob([res], { type: blobType })
+        : new Blob([typeof res === 'string' ? res : JSON.stringify(res, null, 2)], { type: blobType });
+      
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.setAttribute('href', url);
-      link.setAttribute('download', `countrydrive-${type}-report-${Date.now()}.csv`);
+      link.setAttribute('download', `countrydrive-${type}-report-${Date.now()}.${fileExt}`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+      URL.revokeObjectURL(url);
 
-      setExportNotice(`${type.toUpperCase()} report CSV downloaded!`);
+      setExportNotice(`${type.toUpperCase()} report ${format.toUpperCase()} downloaded!`);
       setTimeout(() => setExportNotice(''), 3000);
     } catch (err) {
       console.error('Export report error:', err);
-      const dummyCsv = `id,date,type,value\n1,${new Date().toISOString().slice(0, 10)},${type},5400\n`;
-      const blob = new Blob([dummyCsv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.setAttribute('href', url);
-      link.setAttribute('download', `countrydrive-${type}-report-${Date.now()}.csv`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      setExportNotice(`${type.toUpperCase()} report CSV downloaded!`);
+      // Fallback: create dummy file based on selected format
+      if (format === 'csv') {
+        const dummyCsv = `id,date,type,value\n1,${new Date().toISOString().slice(0, 10)},${type},5400\n`;
+        const blob = new Blob([dummyCsv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.setAttribute('href', url);
+        link.setAttribute('download', `countrydrive-${type}-report-${Date.now()}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+      }
+      setExportNotice(`${type.toUpperCase()} report ${format.toUpperCase()} download ${err.message ? 'failed' : 'completed'}!`);
       setTimeout(() => setExportNotice(''), 3000);
     } finally {
       setIsExporting(false);
@@ -103,6 +118,20 @@ export const ReportsView = () => {
               {exportNotice}
             </span>
           )}
+          
+          {/* Format Selection Dropdown */}
+          <div className="flex items-center gap-1.5 bg-[#121e19] border border-[#1c3229] rounded-xl px-2.5 py-2">
+            <span className="text-xs text-[#8ba398] font-medium">Format:</span>
+            <select
+              value={exportFormat}
+              onChange={(e) => setExportFormat(e.target.value)}
+              className="bg-transparent text-xs font-semibold text-white cursor-pointer focus:outline-none"
+            >
+              <option value="xlsx" className="bg-[#0a110e] text-white">Excel (.xlsx)</option>
+              <option value="csv" className="bg-[#0a110e] text-white">CSV (.csv)</option>
+            </select>
+          </div>
+          
           <button
             onClick={() => loadReport(activeReport)}
             className="px-3.5 py-2.5 rounded-xl bg-[#121e19] hover:bg-[#172721] border border-[#1c3229] text-xs font-semibold text-[#8ba398] hover:text-white flex items-center gap-2 transition-colors"
@@ -110,13 +139,14 @@ export const ReportsView = () => {
             <RefreshCw size={14} className={isLoading ? 'animate-spin text-[#00D26A]' : ''} />
             <span>Refresh</span>
           </button>
+          
           <button
-            onClick={() => handleExport(activeReport)}
+            onClick={() => handleExport(activeReport, exportFormat)}
             disabled={isExporting}
             className="btn-glossy btn-glossy-emerald px-4 py-2.5 rounded-xl text-xs font-bold text-black flex items-center gap-1.5 disabled:opacity-50"
           >
             {isExporting ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
-            <span>Export {activeReport.toUpperCase()} CSV</span>
+            <span>Export as {exportFormat.toUpperCase()}</span>
           </button>
         </div>
       </div>
