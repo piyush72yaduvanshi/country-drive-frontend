@@ -44,28 +44,55 @@ export const vehicleService = {
   async getNearbyVehicles(params = {}) {
     const lat = Number(params.lat);
     const lng = Number(params.lng);
+    
+    console.log('[VehicleService] getNearbyVehicles called with:', params);
+    console.log('[VehicleService] Parsed coordinates:', { lat, lng });
+    
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+      console.warn('[VehicleService] Invalid coordinates, falling back to getVehicles');
       return this.getVehicles(params);
     }
 
     try {
-      const res = await apiClient.get('/vehicles/nearby', {
+      const queryParams = {
         lat,
         lng,
         radiusKm: params.radiusKm || 10,
         category: params.category && params.category !== 'all' ? params.category : undefined,
         fuelType: params.fuelType && params.fuelType !== 'all' ? params.fuelType : undefined,
         sortBy: params.sortBy || 'distance',
-      });
+      };
+      
+      console.log('[VehicleService] API query params:', queryParams);
+      
+      const res = await apiClient.get('/vehicles/nearby', queryParams);
+      
+      console.log('[VehicleService] API response:', res);
+      
       if (Array.isArray(res.data)) {
+        const vehicles = res.data.map(adaptBackendVehicle);
+        console.log('[VehicleService] Mapped vehicles:', vehicles.length);
         return {
-          vehicles: res.data.map(adaptBackendVehicle),
+          vehicles,
           isLiveBackend: true,
         };
       }
+      
+      // Handle wrapped response format
+      if (res.data && Array.isArray(res.data.vehicles)) {
+        const vehicles = res.data.vehicles.map(adaptBackendVehicle);
+        console.log('[VehicleService] Mapped vehicles from data.vehicles:', vehicles.length);
+        return {
+          vehicles,
+          isLiveBackend: true,
+        };
+      }
+      
+      console.warn('[VehicleService] Unexpected response format, falling back');
       return this.getVehicles(params);
     } catch (err) {
-      console.warn('Nearby search failed, falling back to standard list:', err.message);
+      console.error('[VehicleService] Nearby search failed:', err);
+      console.warn('Falling back to standard vehicle list');
       return this.getVehicles(params);
     }
   },

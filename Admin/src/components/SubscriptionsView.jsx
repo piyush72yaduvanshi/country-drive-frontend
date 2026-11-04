@@ -63,10 +63,20 @@ export const SubscriptionsView = () => {
       ]);
 
       if (subsRes.status === 'fulfilled') {
+        console.log('📊 Admin Subscriptions API Response:', subsRes.value);
+        
+        // Backend returns: { success: true, data: [...], meta: {...} }
         const rawSubs = Array.isArray(subsRes.value?.data)
           ? subsRes.value.data
           : subsRes.value?.data?.subscriptions || [];
-        setSubscriptions(rawSubs.map(adaptSubscription).filter(Boolean));
+        
+        console.log('📦 Raw subscriptions before adaptation:', rawSubs);
+        const adaptedSubs = rawSubs.map(adaptSubscription).filter(Boolean);
+        console.log('✨ Adapted subscriptions:', adaptedSubs);
+        
+        setSubscriptions(adaptedSubs);
+      } else {
+        console.error('❌ Failed to fetch subscriptions:', subsRes.reason);
       }
 
       if (plansRes.status === 'fulfilled') {

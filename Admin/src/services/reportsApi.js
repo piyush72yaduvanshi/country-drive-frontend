@@ -68,12 +68,19 @@ export const reportsApi = {
    * Handles both CSV (text) and Excel (binary) formats
    */
   async exportReport(params = {}) {
-    const { format = 'csv', ...rest } = params;
+    const { format = 'csv', type, ...rest } = params;
+    
+    // Map 'type' to 'reportType' for backend compatibility
+    const reportType = type;
+    
+    if (!reportType) {
+      throw new Error('Report type is required');
+    }
     
     // For Excel format, handle binary response directly
     if (format === 'xlsx') {
       const token = getStoredToken();
-      const url = `${BASE_URL}/admin/reports/export${buildQueryString({ format, ...rest })}`;
+      const url = `${BASE_URL}/admin/reports/export${buildQueryString({ format, reportType, ...rest })}`;
       
       const response = await fetch(url, {
         method: 'GET',
@@ -99,7 +106,7 @@ export const reportsApi = {
     }
     
     // For CSV format, use standard JSON/text parsing
-    return apiClient.get('/admin/reports/export', params);
+    return apiClient.get('/admin/reports/export', { format, reportType, ...rest });
   },
 
   // Backwards compatibility alias

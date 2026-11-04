@@ -6,6 +6,7 @@ import { authService } from '../services/authService';
 import { kycService } from '../services/kycService';
 import { bookingService } from '../services/bookingService';
 import { useWishlist } from '../context/WishlistContext';
+import MySubscriptionCard from '../components/MySubscriptionCard';
 import {
   User,
   Phone,
@@ -36,6 +37,7 @@ import {
 
 const PROFILE_TABS = [
   { id: 'personal', label: 'Personal Details', icon: User, subtitle: 'Name, email & personal info' },
+  { id: 'subscription', label: 'My Subscription', icon: Sparkles, subtitle: 'Active plan, benefits & usage', badgeKey: 'subscription' },
   { id: 'bookings', label: 'My Bookings', icon: Car, subtitle: 'Active, upcoming & past trips', badgeKey: 'bookings' },
   { id: 'saved', label: 'Saved Vehicles', icon: Heart, subtitle: 'Wishlist & shortlisted cars', badgeKey: 'saved' },
   { id: 'kyc', label: 'Driving License & KYC', icon: ShieldCheck, subtitle: 'DL number & vehicle permits', badgeKey: 'kyc' },
@@ -51,7 +53,7 @@ export default function ProfilePage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const validTabs = ['personal', 'bookings', 'saved', 'kyc', 'emergency', 'security', 'preferences', 'activity'];
+  const validTabs = ['personal', 'subscription', 'bookings', 'saved', 'kyc', 'emergency', 'security', 'preferences', 'activity'];
   const tabFromUrl = searchParams.get('tab');
   const [activeTab, setActiveTab] = useState(validTabs.includes(tabFromUrl) ? tabFromUrl : 'personal');
 
@@ -912,6 +914,24 @@ export default function ProfilePage() {
                     })}
                   </div>
                 )}
+              </div>
+            )}
+
+            {/* TAB 2.5: MY SUBSCRIPTION (Between Bookings and Saved) */}
+            {activeTab === 'subscription' && (
+              <div className="profile-main-card" style={{ background: '#FFFFFF', borderRadius: '20px', border: '1px solid #E2E8F0', padding: '32px', boxShadow: '0 2px 10px rgba(0,0,0,0.02)' }}>
+                <div style={{ marginBottom: '24px', borderBottom: '1px solid #F1F5F9', paddingBottom: '16px' }}>
+                  <h3 style={{ fontSize: '20px', fontWeight: 800, color: '#0F172A', margin: 0, display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <Sparkles size={22} color="var(--orange-primary)" />
+                    My Subscription Plan
+                  </h3>
+                  <p style={{ fontSize: '13px', color: '#64748B', margin: '4px 0 0 0' }}>
+                    View your active subscription plan, track usage hours & kilometers, and manage renewals.
+                  </p>
+                </div>
+
+                {/* MySubscriptionCard Component - Full Integration */}
+                <MySubscriptionCard />
               </div>
             )}
 

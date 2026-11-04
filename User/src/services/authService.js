@@ -5,8 +5,25 @@ export const authService = {
    * Register a new customer
    */
   async register({ phone, password, name, email, role = 'CUSTOMER' }) {
+    let normalizedPhone = phone?.trim();
+    
+    // Auto-add +91 if not present
+    if (normalizedPhone && !normalizedPhone.startsWith('+')) {
+      // Remove leading 0 if present
+      if (normalizedPhone.startsWith('0')) {
+        normalizedPhone = normalizedPhone.substring(1);
+      }
+      // Remove 91 prefix if already there without +
+      if (normalizedPhone.startsWith('91') && normalizedPhone.length === 12) {
+        normalizedPhone = '+' + normalizedPhone;
+      } else if (normalizedPhone.length === 10) {
+        // Standard 10-digit number
+        normalizedPhone = '+91' + normalizedPhone;
+      }
+    }
+    
     const res = await apiClient.post('/auth/register', {
-      phone,
+      phone: normalizedPhone,
       password,
       name: name || undefined,
       email: email || undefined,
@@ -22,7 +39,24 @@ export const authService = {
    * Login with phone and password
    */
   async login({ phone, password }) {
-    const res = await apiClient.post('/auth/login', { phone, password });
+    let normalizedPhone = phone?.trim();
+    
+    // Auto-add +91 if not present
+    if (normalizedPhone && !normalizedPhone.startsWith('+')) {
+      // Remove leading 0 if present
+      if (normalizedPhone.startsWith('0')) {
+        normalizedPhone = normalizedPhone.substring(1);
+      }
+      // Remove 91 prefix if already there without +
+      if (normalizedPhone.startsWith('91') && normalizedPhone.length === 12) {
+        normalizedPhone = '+' + normalizedPhone;
+      } else if (normalizedPhone.length === 10) {
+        // Standard 10-digit number
+        normalizedPhone = '+91' + normalizedPhone;
+      }
+    }
+    
+    const res = await apiClient.post('/auth/login', { phone: normalizedPhone, password });
     if (res.data?.token && res.data?.user) {
       setStoredAuth(res.data.token, res.data.user);
     }
@@ -87,7 +121,21 @@ export const authService = {
    * Send OTP to phone
    */
   async sendOtp(phone) {
-    const res = await apiClient.post('/auth/send-otp', { phone });
+    let normalizedPhone = phone?.trim();
+    
+    // Auto-add +91 if not present
+    if (normalizedPhone && !normalizedPhone.startsWith('+')) {
+      if (normalizedPhone.startsWith('0')) {
+        normalizedPhone = normalizedPhone.substring(1);
+      }
+      if (normalizedPhone.startsWith('91') && normalizedPhone.length === 12) {
+        normalizedPhone = '+' + normalizedPhone;
+      } else if (normalizedPhone.length === 10) {
+        normalizedPhone = '+91' + normalizedPhone;
+      }
+    }
+    
+    const res = await apiClient.post('/auth/send-otp', { phone: normalizedPhone });
     return res.data;
   },
 
@@ -95,7 +143,21 @@ export const authService = {
    * Verify OTP
    */
   async verifyOtp(phone, otp) {
-    const res = await apiClient.post('/auth/verify-otp', { phone, otp });
+    let normalizedPhone = phone?.trim();
+    
+    // Auto-add +91 if not present
+    if (normalizedPhone && !normalizedPhone.startsWith('+')) {
+      if (normalizedPhone.startsWith('0')) {
+        normalizedPhone = normalizedPhone.substring(1);
+      }
+      if (normalizedPhone.startsWith('91') && normalizedPhone.length === 12) {
+        normalizedPhone = '+' + normalizedPhone;
+      } else if (normalizedPhone.length === 10) {
+        normalizedPhone = '+91' + normalizedPhone;
+      }
+    }
+    
+    const res = await apiClient.post('/auth/verify-otp', { phone: normalizedPhone, otp });
     return res.data;
   },
 
@@ -103,7 +165,21 @@ export const authService = {
    * Forgot password request
    */
   async forgotPassword(phone) {
-    const res = await apiClient.post('/auth/forgot-password', { phone });
+    let normalizedPhone = phone?.trim();
+    
+    // Auto-add +91 if not present
+    if (normalizedPhone && !normalizedPhone.startsWith('+')) {
+      if (normalizedPhone.startsWith('0')) {
+        normalizedPhone = normalizedPhone.substring(1);
+      }
+      if (normalizedPhone.startsWith('91') && normalizedPhone.length === 12) {
+        normalizedPhone = '+' + normalizedPhone;
+      } else if (normalizedPhone.length === 10) {
+        normalizedPhone = '+91' + normalizedPhone;
+      }
+    }
+    
+    const res = await apiClient.post('/auth/forgot-password', { phone: normalizedPhone });
     return res.data;
   },
 
@@ -111,8 +187,22 @@ export const authService = {
    * Reset password with OTP
    */
   async resetPassword({ phone, otp, newPassword }) {
+    let normalizedPhone = phone?.trim();
+    
+    // Auto-add +91 if not present
+    if (normalizedPhone && !normalizedPhone.startsWith('+')) {
+      if (normalizedPhone.startsWith('0')) {
+        normalizedPhone = normalizedPhone.substring(1);
+      }
+      if (normalizedPhone.startsWith('91') && normalizedPhone.length === 12) {
+        normalizedPhone = '+' + normalizedPhone;
+      } else if (normalizedPhone.length === 10) {
+        normalizedPhone = '+91' + normalizedPhone;
+      }
+    }
+    
     const res = await apiClient.post('/auth/reset-password', {
-      phone,
+      phone: normalizedPhone,
       otp,
       newPassword,
     });

@@ -65,10 +65,14 @@ export default function VehiclesPage() {
       return;
     }
     setLocating(true);
+    console.log('[GPS] Requesting location permission...');
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         try {
           const { latitude, longitude } = pos.coords;
+          console.log('[GPS] Location obtained:', latitude, longitude);
+          console.log('[GPS] Fetching nearby vehicles with radius 25km...');
+          
           const res = await vehicleService.getNearbyVehicles({
             lat: latitude,
             lng: longitude,
@@ -76,16 +80,28 @@ export default function VehiclesPage() {
             category: category !== 'all' ? category.toUpperCase() : undefined,
             fuelType: fuel !== 'all' ? fuel.toUpperCase() : undefined,
           });
-          setVehicles(res.vehicles);
-          setIsNearbyActive(true);
-          showToast('Found vehicles near your GPS location!', 'success');
+          
+          console.log('[GPS] API Response:', res);
+          console.log('[GPS] Found', res.vehicles?.length || 0, 'vehicles');
+          
+          if (res.vehicles && res.vehicles.length > 0) {
+            setVehicles(res.vehicles);
+            setIsNearbyActive(true);
+            showToast(`Found ${res.vehicles.length} vehicles near you!`, 'success');
+          } else {
+            showToast('No vehicles found within 25km of your location', 'info');
+            setIsNearbyActive(false);
+          }
         } catch (err) {
+          console.error('[GPS] Error fetching nearby vehicles:', err);
           showToast('Unable to fetch nearby vehicles: ' + err.message, 'error');
+          setIsNearbyActive(false);
         } finally {
           setLocating(false);
         }
       },
       (err) => {
+        console.error('[GPS] Geolocation error:', err);
         setLocating(false);
         showToast('Location permission denied or unavailable.', 'warning');
       },
