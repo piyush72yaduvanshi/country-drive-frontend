@@ -21,7 +21,6 @@ import { SettingsView } from './components/SettingsView.jsx';
 import { AddVehicleModal } from './components/AddVehicleModal.jsx';
 import { CommandPaletteModal } from './components/CommandPaletteModal.jsx';
 
-import { authApi } from './services/authApi.js';
 import { pathToTab, tabToPath } from './utils/navigation.js';
 
 export default function App() {
@@ -104,29 +103,13 @@ export default function App() {
   };
 
   useEffect(() => {
-    async function initAuth() {
+    function initAuth() {
       const token = getStoredToken();
       const user = getStoredUser();
       if (token && user) {
         setCurrentUser(user);
-        setIsAuthChecking(false);
-        return;
       }
-
-      // Auto-authenticate with seeded admin credentials to guarantee live JWT token for all API requests
-      try {
-        const res = await authApi.login({
-          email: 'admin@countrydrive.com',
-          password: 'AdminPassword123',
-        });
-        if (res?.data?.user) {
-          setCurrentUser(res.data.user);
-        }
-      } catch (err) {
-        console.warn('Auto-login notice:', err);
-      } finally {
-        setIsAuthChecking(false);
-      }
+      setIsAuthChecking(false);
     }
 
     initAuth();

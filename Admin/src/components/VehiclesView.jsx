@@ -38,6 +38,7 @@ export const VehiclesView = ({
   const [pendingVehicles, setPendingVehicles] = useState([]);
   const [activeTab, setActiveTab] = useState('all'); // 'all' | 'pending'
   const [isLoading, setIsLoading] = useState(!initialVehicles);
+  const [loadError, setLoadError] = useState('');
   const [search, setSearch] = useState(searchQuery || '');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedFuel, setSelectedFuel] = useState('All');
@@ -46,30 +47,67 @@ export const VehiclesView = ({
   const [viewMode, setViewMode] = useState('grid');
   const [selectedVehicle, setSelectedVehicle] = useState(null);
 
+  const getVehicleRows = (response) => {
+    const data = response?.data ?? response;
+    if (Array.isArray(data)) return data;
+    if (Array.isArray(data?.vehicles)) return data.vehicles;
+    throw new Error('The server returned an unexpected vehicle list response.');
+  };
+
   const loadVehicles = async () => {
     setIsLoading(true);
-    try {
-      const [res, pendingRes] = await Promise.allSettled([
-        vehiclesApi.getVehicles(),
-        vehiclesApi.listPending(),
-      ]);
+    setLoadError('');
 
-      if (res.status === 'fulfilled') {
-        const raw = Array.isArray(res.value?.data) ? res.value.data : res.value?.data?.vehicles || [];
-        setVehicles(raw.map(adaptVehicle).filter(Boolean));
-      }
+    const [res, pendingRes] = await Promise.allSettled([
+      vehiclesApi.getVehicles(),
+      vehiclesApi.listPending(),
+    ]);
 
-      if (pendingRes.status === 'fulfilled') {
-        const rawPending = Array.isArray(pendingRes.value?.data)
-          ? pendingRes.value.data
-          : pendingRes.value?.data?.vehicles || [];
-        setPendingVehicles(rawPending.map(adaptVehicle).filter(Boolean));
+    const errors = [];
+    const readRows = (result, label) => {
+      try {
+        if (result.status === 'rejected') throw result.reason;
+        return getVehicleRows(result.value);
+      } catch (err) {
+        errors.push(`${label}: ${err?.message || 'Unable to load vehicles.'}`);
+        return [];
       }
-    } catch (err) {
-      console.error('Failed to load vehicles:', err);
-    } finally {
-      setIsLoading(false);
+    };
+    const rawVehicles = readRows(res, 'Vehicle fleet');
+    const rawPending = readRows(pendingRes, 'Pending verifications');
+    const pendingStatusById = new Map(rawPending.map((vehicle) => [vehicle.id, vehicle.status]));
+
+    const mappedPending = rawPending
+      .map((vehicle) => adaptVehicle({
+        ...vehicle,
+        status: vehicle.status || 'DRAFT',
+        verificationStatus: vehicle.verificationStatus || 'PENDING',
+      }))
+      .filter(Boolean);
+
+    const allVehicles = rawVehicles.map(adaptVehicle).filter(Boolean);
+    const vehiclesById = new Map(allVehicles.map((vehicle) => [vehicle.id, vehicle]));
+    mappedPending.forEach((vehicle) => {
+      const existing = vehiclesById.get(vehicle.id);
+      vehiclesById.set(
+        vehicle.id,
+        existing
+          ? {
+              ...existing,
+              status: pendingStatusById.get(vehicle.id) || existing.status || 'DRAFT',
+              verificationStatus: vehicle.verificationStatus,
+            }
+          : vehicle
+      );
+    });
+
+    setVehicles([...vehiclesById.values()]);
+    setPendingVehicles(mappedPending);
+    if (errors.length > 0) {
+      console.error('Failed to fully load vehicles:', errors);
+      setLoadError(errors.join(' '));
     }
+    setIsLoading(false);
   };
 
   useEffect(() => {
@@ -232,6 +270,21 @@ export const VehiclesView = ({
           </button>
         </div>
       </div>
+
+      {loadError && (
+        <div
+          role="alert"
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200"
+        >
+          <span>{loadError} Showing any vehicle records that loaded successfully.</span>
+          <button
+            onClick={loadVehicles}
+            className="shrink-0 rounded-lg border border-amber-400/30 px-3 py-1.5 font-semibold hover:bg-amber-500/10"
+          >
+            Retry sync
+          </button>
+        </div>
+      )}
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">

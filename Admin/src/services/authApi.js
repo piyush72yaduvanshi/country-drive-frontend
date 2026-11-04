@@ -4,16 +4,16 @@ export const authApi = {
   /**
    * Admin Login: POST /api/v1/auth/login
    */
-  async login({ email, phone, password }) {
-    let resolvedPhone = phone;
-    if (!resolvedPhone && email) {
-      if (email.includes('@')) {
-        resolvedPhone = '+919876543210';
-      } else {
-        resolvedPhone = email.startsWith('+') ? email : `+91${email.replace(/\D/g, '')}`;
-      }
+  async login({ phone, password }) {
+    const normalizedPhone = phone?.trim();
+    if (!normalizedPhone || !password) {
+      throw new Error('Admin phone number and password are required.');
     }
-    const res = await apiClient.post('/auth/login', { phone: resolvedPhone, password });
+
+    const res = await apiClient.post('/auth/login', {
+      phone: normalizedPhone,
+      password,
+    });
     if (res?.data?.token) {
       setStoredAuth(res.data.token, res.data.user);
     }

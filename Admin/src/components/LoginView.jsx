@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { Shield, Lock, Mail, Phone, ArrowRight, Sparkles, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Shield, Lock, Phone, ArrowRight, AlertCircle } from 'lucide-react';
 import { authApi } from '../services/authApi.js';
 
 export const LoginView = ({ onLoginSuccess }) => {
-  const [identifier, setIdentifier] = useState('admin@countrydrive.com');
-  const [password, setPassword] = useState('AdminPassword123');
+  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -15,8 +15,7 @@ export const LoginView = ({ onLoginSuccess }) => {
 
     try {
       const res = await authApi.login({
-        email: identifier,
-        phone: identifier.startsWith('+') ? identifier : undefined,
+        phone,
         password,
       });
 
@@ -31,12 +30,6 @@ export const LoginView = ({ onLoginSuccess }) => {
     } finally {
       setIsLoading(false);
     }
-  };
-
-  const setDemoCredentials = (email, pass) => {
-    setIdentifier(email);
-    setPassword(pass);
-    setError('');
   };
 
   return (
@@ -57,7 +50,7 @@ export const LoginView = ({ onLoginSuccess }) => {
           </p>
           <div className="mt-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#121e19] border border-[#1c3229] text-xs text-emerald-400">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span>Connected to Docker Backend (Port 4000)</span>
+            <span>Sign in with your backend admin credentials</span>
           </div>
         </div>
 
@@ -73,16 +66,17 @@ export const LoginView = ({ onLoginSuccess }) => {
 
             <div>
               <label className="block text-xs font-semibold text-[#8ba398] uppercase tracking-wider mb-1.5">
-                Admin Mobile or Email
+                Admin Mobile Number
               </label>
               <div className="relative">
-                <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8ba398]" />
+                <Phone size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8ba398]" />
                 <input
-                  type="text"
+                  type="tel"
                   required
-                  value={identifier}
-                  onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder="admin@countrydrive.com or +919876543210"
+                  autoComplete="username"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="Enter the admin phone number"
                   className="w-full bg-[#121e19] border border-[#1c3229] focus:border-[#00D26A] rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-[#8ba398] focus:outline-none transition-colors"
                 />
               </div>
@@ -97,6 +91,7 @@ export const LoginView = ({ onLoginSuccess }) => {
                 <input
                   type="password"
                   required
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••••••"
@@ -120,42 +115,6 @@ export const LoginView = ({ onLoginSuccess }) => {
               )}
             </button>
           </form>
-
-          {/* Quick Credential Helpers */}
-          <div className="mt-6 pt-5 border-t border-[#1c3229] space-y-2">
-            <div className="text-[11px] font-semibold text-[#8ba398] uppercase tracking-wider mb-2">
-              Seeded Admin Accounts (Click to Fill):
-            </div>
-            <div className="grid grid-cols-1 gap-2 text-xs">
-              <button
-                type="button"
-                onClick={() => setDemoCredentials('admin@countrydrive.com', 'AdminPassword123')}
-                className="text-left p-2.5 rounded-xl bg-[#121e19] hover:bg-[#172721] border border-[#1c3229] hover:border-[#00D26A]/40 transition-colors flex items-center justify-between"
-              >
-                <div>
-                  <div className="font-semibold text-white">admin@countrydrive.com</div>
-                  <div className="text-[11px] text-[#8ba398]">Phone: +919999999999</div>
-                </div>
-                <span className="text-[10px] text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded font-mono">
-                  Primary
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setDemoCredentials('+919876543210', 'AdminPassword123')}
-                className="text-left p-2.5 rounded-xl bg-[#121e19] hover:bg-[#172721] border border-[#1c3229] hover:border-[#00D26A]/40 transition-colors flex items-center justify-between"
-              >
-                <div>
-                  <div className="font-semibold text-white">System Admin (+919876543210)</div>
-                  <div className="text-[11px] text-[#8ba398]">Pass: AdminPassword123</div>
-                </div>
-                <span className="text-[10px] text-sky-400 bg-sky-500/10 px-2 py-0.5 rounded font-mono">
-                  Superadmin
-                </span>
-              </button>
-            </div>
-          </div>
         </div>
       </div>
     </div>

@@ -1,44 +1,136 @@
-# Country Drive - Start All Applications
-# PowerShell script to start all frontend and backend services
+$ErrorActionPreference = 'Stop'
 
-Write-Host "🚀 Country Drive - Starting All Services" -ForegroundColor Cyan
-Write-Host "========================================`n" -ForegroundColor Cyan
+$frontendPath = $PSScriptRoot
+$backendPath = (Resolve-Path (Join-Path $frontendPath '..\Backend')).Path
+$composeFile = Join-Path $backendPath 'docker-compose.yml'
 
-# Check if backend directory exists
-$backendPath = "..\rental-vehicle-backend"
-if (-not (Test-Path $backendPath)) {
-    Write-Host "❌ Backend directory not found at: $backendPath" -ForegroundColor Red
-    Write-Host "Please ensure the rental-vehicle-backend folder is in the parent directory" -ForegroundColor Yellow
-    exit 1
+foreach ($requiredPath in @(
+  (Join-Path $backendPath '.env'),
+  (Join-Path $frontendPath 'Admin\node_modules'),
+  (Join-Path $frontendPath 'User\node_modules'),
+  (Join-Path $frontendPath 'Vendor\node_modules')
+)) {
+  if (-not (Test-Path $requiredPath)) {
+    throw "Required setup is missing: $requiredPath. See README.md for setup instructions."
+  }
 }
 
-Write-Host "📦 Starting Backend Server (Port 4000)..." -ForegroundColor Green
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$backendPath'; Write-Host '🔧 Backend Server' -ForegroundColor Cyan; npm run dev"
+docker info --format '{{.ServerVersion}}' *> $null
+if ($LASTEXITCODE -ne 0) {
+  throw 'Docker Desktop is not running. Start Docker Desktop and run this script again.'
+}
 
-Start-Sleep -Seconds 2
+$originalDatabaseUrl = $env:DATABASE_URL
+Push-Location $backendPath
+try {
+  $dockerDatabaseUrl = @'
+require("dotenv").config();
+const value = process.env.DATABASE_URL;
+if (!value) process.exit(2);
+const url = new URL(value);
+if (["localhost", "127.0.0.1"].includes(url.hostname)) {
+  url.hostname = "postgres";
+  url.port = "5432";
+}
+process.stdout.write(url.toString());
+'@ | node -
+  if ($LASTEXITCODE -ne 0 -or -not $dockerDatabaseUrl) {
+    throw 'DATABASE_URL is missing or invalid in Backend/.env.'
+  }
 
-Write-Host "👥 Starting User Frontend (Port 5173)..." -ForegroundColor Green
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '.\User'; Write-Host '👤 User Frontend' -ForegroundColor Blue; npm run dev"
+  $env:DATABASE_URL = $dockerDatabaseUrl
+  $composeArgs = @('compose', '--project-directory', $backendPath, '-f', $composeFile)
 
-Start-Sleep -Seconds 1
+  Write-Host 'Starting PostgreSQL, Redis, MinIO, and Mailpit...' -ForegroundColor Cyan
+  & docker @composeArgs up -d postgres redis minio mailpit
+  if ($LASTEXITCODE -ne 0) {
+    throw 'Failed to start backend Docker dependencies.'
+  }
 
-Write-Host "🔧 Starting Admin Frontend (Port 5174)..." -ForegroundColor Green
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '.\Admin'; Write-Host '⚙️  Admin Frontend' -ForegroundColor Magenta; npm run dev"
+  Write-Host 'Enabling the PostGIS extension for the local database...' -ForegroundColor Cyan
+  $databaseName = ([System.Uri]$dockerDatabaseUrl).AbsolutePath.Trim('/')
+  & docker @composeArgs exec -T --user postgres postgres psql -U postgres -d $databaseName -v ON_ERROR_STOP=1 -c "CREATE EXTENSION IF NOT EXISTS postgis;"
+  if ($LASTEXITCODE -ne 0) {
+    throw 'Could not enable PostGIS in the local database.'
+  }
 
-Start-Sleep -Seconds 1
+  Write-Host 'Building the API image and synchronizing the local Prisma schema...' -ForegroundColor Cyan
+  & docker @composeArgs run --build --rm --no-deps api npx prisma db push
+  if ($LASTEXITCODE -ne 0) {
+    throw 'Database schema setup failed. Review Backend/.env and Docker logs.'
+  }
 
-Write-Host "🚗 Starting Vendor Frontend (Port 3000)..." -ForegroundColor Green
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '.\Vendor'; Write-Host '🏪 Vendor Frontend' -ForegroundColor Yellow; npm run dev"
+  Write-Host 'Building and starting the backend API...' -ForegroundColor Cyan
+  & docker @composeArgs up -d --build api
+  if ($LASTEXITCODE -ne 0) {
+    throw 'Failed to build or start the backend API.'
+  }
+}
+finally {
+  if ($null -eq $originalDatabaseUrl) {
+    Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue
+  } else {
+    $env:DATABASE_URL = $originalDatabaseUrl
+  }
+  Pop-Location
+}
 
-Write-Host "`n✅ All services are starting!" -ForegroundColor Green
-Write-Host "========================================" -ForegroundColor Cyan
-Write-Host "🌐 Access URLs:" -ForegroundColor Cyan
-Write-Host "   Backend:  http://localhost:4000" -ForegroundColor White
-Write-Host "   User:     http://localhost:5173" -ForegroundColor White
-Write-Host "   Admin:    http://localhost:5174" -ForegroundColor White
-Write-Host "   Vendor:   http://localhost:3000" -ForegroundColor White
-Write-Host "========================================`n" -ForegroundColor Cyan
+Write-Host 'Waiting for the backend health check...' -ForegroundColor Cyan
+$apiReady = $false
+for ($attempt = 0; $attempt -lt 60; $attempt++) {
+  try {
+    $health = Invoke-RestMethod -Uri 'http://127.0.0.1:4000/api/v1/health' -TimeoutSec 3
+    if ($health.success -and $health.data.database -eq 'connected') {
+      $apiReady = $true
+      break
+    }
+  } catch {
+    Start-Sleep -Seconds 2
+  }
+}
 
-Write-Host "💡 Tip: Close all terminal windows to stop all services" -ForegroundColor Yellow
-Write-Host "Press any key to exit this launcher..." -ForegroundColor Gray
-$null = $Host.UI.RawUI.ReadKey("NoEcho,IncludeKeyDown")
+if (-not $apiReady) {
+  throw 'The API did not become healthy. Check it with: cd ..\Backend; npm run docker:logs'
+}
+
+$apps = @(
+  @{ Name = 'User'; Directory = (Join-Path $frontendPath 'User'); Port = 5173; Command = 'npm run dev -- --host 0.0.0.0' },
+  @{ Name = 'Admin'; Directory = (Join-Path $frontendPath 'Admin'); Port = 5174; Command = 'npm run dev -- --host 0.0.0.0' },
+  @{ Name = 'Vendor'; Directory = (Join-Path $frontendPath 'Vendor'); Port = 3000; Command = 'npm run dev -- --hostname 0.0.0.0' }
+)
+
+foreach ($app in $apps) {
+  $listener = Get-NetTCPConnection -LocalPort $app.Port -State Listen -ErrorAction SilentlyContinue |
+    Select-Object -First 1
+  if ($listener) {
+    Write-Warning "$($app.Name) port $($app.Port) is already in use; leaving that process untouched."
+    continue
+  }
+
+  $command = $app.Command
+  Start-Process -FilePath 'powershell.exe' `
+    -WorkingDirectory $app.Directory `
+    -ArgumentList @('-NoExit', '-ExecutionPolicy', 'Bypass', '-Command', $command)
+
+  $ready = $false
+  for ($attempt = 0; $attempt -lt 30; $attempt++) {
+    if (Get-NetTCPConnection -LocalPort $app.Port -State Listen -ErrorAction SilentlyContinue) {
+      $ready = $true
+      break
+    }
+    Start-Sleep -Seconds 1
+  }
+  if (-not $ready) {
+    Write-Warning "$($app.Name) did not open port $($app.Port) yet; check its terminal for startup errors."
+  }
+}
+
+Write-Host ''
+Write-Host 'CountryDrive development stack is ready:' -ForegroundColor Green
+Write-Host '  User:    http://localhost:5173'
+Write-Host '  Admin:   http://localhost:5174'
+Write-Host '  Vendor:  http://localhost:3000'
+Write-Host '  API:     http://localhost:4000/api/v1/health'
+Write-Host '  MinIO:   http://localhost:9001'
+Write-Host '  Mailpit: http://localhost:8025'
+Write-Host 'Close each frontend terminal to stop its dev server; use stop-all.ps1 to stop Docker services.'
