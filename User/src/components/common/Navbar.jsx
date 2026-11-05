@@ -2,12 +2,12 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { LOGO_PATH, SITE_NAME } from '../../data/mockData';
-import { Search, ArrowRight, Menu, X, User, ShieldCheck, Car, LogOut, ChevronDown, Bell, Sparkles, LifeBuoy, CheckCheck, Heart } from 'lucide-react';
+import { Search, ArrowRight, Menu, X, User, ShieldCheck, Car, ChevronDown, Bell, Sparkles, LifeBuoy, CheckCheck, Heart } from 'lucide-react';
 import { notificationService } from '../../services/notificationService';
 import { useWishlist } from '../../context/WishlistContext';
 
-export default function Navbar({ onOpenSearch, onOpenAppModal }) {
-  const { user, isAuthenticated, logout, openAuthModal } = useAuth();
+export default function Navbar({ onOpenSearch }) {
+  const { user, isAuthenticated, openAuthModal } = useAuth();
   const { count: wishlistCount } = useWishlist();
   const [scrolled, setScrolled] = useState(false);
   const [navVisible, setNavVisible] = useState(true);
@@ -23,26 +23,20 @@ export default function Navbar({ onOpenSearch, onOpenAppModal }) {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Load unread count when authenticated
+  // Load unread count (both personal and broadcast announcements)
   useEffect(() => {
-    if (!isAuthenticated) {
-      setUnreadCount(0);
-      setNotifications([]);
-      return;
-    }
-
     let isMounted = true;
     const fetchUnread = async () => {
       try {
         const count = await notificationService.getUnreadCount();
         if (isMounted) setUnreadCount(count);
       } catch (err) {
-        // Silently handle if unauthenticated
+        // Silently handle
       }
     };
 
     fetchUnread();
-    const interval = setInterval(fetchUnread, 30000); // Check every 30s
+    const interval = setInterval(fetchUnread, 15000); // Check every 15s
     return () => {
       isMounted = false;
       clearInterval(interval);
@@ -164,11 +158,6 @@ export default function Navbar({ onOpenSearch, onOpenAppModal }) {
     { label: 'Contact', path: '/contact' },
   ];
 
-  const handleLogout = async () => {
-    await logout();
-    navigate('/');
-  };
-
   const isCurrent = (path) => {
     if (path === '/' && location.pathname === '/') return true;
     if (path !== '/' && location.pathname.startsWith(path)) return true;
@@ -236,193 +225,194 @@ export default function Navbar({ onOpenSearch, onOpenAppModal }) {
             )}
           </Link>
 
-          {/* Notification Bell (Authenticated Users) */}
-          {isAuthenticated && (
-            <div className="user-profile-menu-wrap" ref={notifMenuRef}>
-              <button
-                className="search-btn notification-bell-btn"
-                aria-label="Notifications"
-                onClick={handleOpenNotifications}
-                title="Notifications"
-                style={{ position: 'relative' }}
-              >
-                <Bell size={18} />
-                {unreadCount > 0 && (
-                  <span className="notif-badge" style={{
-                    position: 'absolute',
-                    top: '-4px',
-                    right: '-4px',
-                    background: '#FF7A00',
-                    color: '#fff',
-                    borderRadius: '10px',
-                    fontSize: '10px',
-                    fontWeight: '700',
-                    padding: '2px 5px',
-                    lineHeight: '1',
-                    minWidth: '16px',
-                    textAlign: 'center',
-                  }}>
-                    {unreadCount > 9 ? '9+' : unreadCount}
-                  </span>
-                )}
-              </button>
+          {/* Notification Bell */}
+          <div className="user-profile-menu-wrap" ref={notifMenuRef}>
+            <button
+              className="search-btn notification-bell-btn"
+              aria-label="Notifications"
+              onClick={handleOpenNotifications}
+              title="Notifications & Updates"
+              style={{ position: 'relative' }}
+            >
+              <Bell size={16} />
+              {unreadCount > 0 && (
+                <span className="notif-badge" style={{
+                  position: 'absolute',
+                  top: '-4px',
+                  right: '-4px',
+                  background: '#FF7A00',
+                  color: '#fff',
+                  borderRadius: '10px',
+                  fontSize: '10px',
+                  fontWeight: '700',
+                  padding: '2px 5px',
+                  lineHeight: '1',
+                  minWidth: '16px',
+                  textAlign: 'center',
+                }}>
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </span>
+              )}
+            </button>
 
-              {notificationsOpen && (
-                <div className="user-dropdown-card" style={{ width: '320px', right: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderBottom: '1px solid #f0f0f0' }}>
-                    <strong style={{ fontSize: '14px', color: '#111827' }}>Notifications</strong>
-                    {unreadCount > 0 && (
-                      <button
-                        onClick={handleMarkAllRead}
-                        style={{ background: 'none', border: 'none', color: '#FF7A00', fontSize: '12px', fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
+            {notificationsOpen && (
+              <div className="user-dropdown-card" style={{ width: '320px', right: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderBottom: '1px solid #f0f0f0' }}>
+                  <strong style={{ fontSize: '14px', color: '#111827' }}>Notifications</strong>
+                  {unreadCount > 0 && (
+                    <button
+                      onClick={handleMarkAllRead}
+                      style={{ background: 'none', border: 'none', color: '#FF7A00', fontSize: '12px', fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
+                    >
+                      <CheckCheck size={14} /> Mark all read
+                    </button>
+                  )}
+                </div>
+
+                <div style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                  {loadingNotifications ? (
+                    <div style={{ padding: '24px', textAlign: 'center', color: '#6B7280', fontSize: '13px' }}>
+                      Loading notifications...
+                    </div>
+                  ) : notifications.length === 0 ? (
+                    <div style={{ padding: '24px', textAlign: 'center', color: '#6B7280', fontSize: '13px' }}>
+                      No notifications yet.
+                    </div>
+                  ) : (
+                    notifications.map((n) => (
+                      <div
+                        key={n.id}
+                        onClick={() => handleNotificationClick(n)}
+                        style={{
+                          padding: '12px 16px',
+                          borderBottom: '1px solid #f3f4f6',
+                          background: n.isRead ? 'transparent' : '#FFF8F0',
+                          cursor: 'pointer',
+                          transition: 'background 0.15s ease',
+                        }}
                       >
-                        <CheckCheck size={14} /> Mark all read
-                      </button>
-                    )}
-                  </div>
-
-                  <div style={{ maxHeight: '300px', overflowY: 'auto' }}>
-                    {loadingNotifications ? (
-                      <div style={{ padding: '24px', textAlign: 'center', color: '#6B7280', fontSize: '13px' }}>
-                        Loading notifications...
-                      </div>
-                    ) : notifications.length === 0 ? (
-                      <div style={{ padding: '24px', textAlign: 'center', color: '#6B7280', fontSize: '13px' }}>
-                        No notifications yet.
-                      </div>
-                    ) : (
-                      notifications.map((n) => (
-                        <div
-                          key={n.id}
-                          onClick={() => handleNotificationClick(n)}
-                          style={{
-                            padding: '12px 16px',
-                            borderBottom: '1px solid #f3f4f6',
-                            background: n.isRead ? 'transparent' : '#FFF8F0',
-                            cursor: 'pointer',
-                            transition: 'background 0.15s ease',
-                          }}
-                        >
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                             <strong style={{ fontSize: '13px', color: '#111827' }}>{n.title}</strong>
-                            {!n.isRead && (
-                              <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#FF7A00' }}></span>
+                            {n.isBroadcast && (
+                              <span style={{ fontSize: '9px', background: 'rgba(255, 122, 0, 0.12)', color: '#FF7A00', fontWeight: '700', padding: '1px 5px', borderRadius: '4px' }}>
+                                Broadcast
+                              </span>
                             )}
                           </div>
-                          <p style={{ margin: 0, fontSize: '12px', color: '#4B5563', lineHeight: '1.4' }}>{n.message}</p>
-                          <span style={{ fontSize: '10px', color: '#9CA3AF', marginTop: '4px', display: 'block' }}>
-                            {n.createdAt ? new Date(n.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''}
-                          </span>
+                          {!n.isRead && (
+                            <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#FF7A00', flexShrink: 0 }}></span>
+                          )}
                         </div>
-                      ))
-                    )}
-                  </div>
+                        <p style={{ margin: 0, fontSize: '12px', color: '#4B5563', lineHeight: '1.4' }}>{n.message}</p>
+                        <span style={{ fontSize: '10px', color: '#9CA3AF', marginTop: '4px', display: 'block' }}>
+                          {n.createdAt ? new Date(n.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''}
+                        </span>
+                      </div>
+                    ))
+                  )}
                 </div>
-              )}
-            </div>
-          )}
+              </div>
+            )}
+          </div>
 
           {isAuthenticated ? (
-            <div className="user-profile-menu-wrap" ref={userMenuRef}>
-              <div className="user-avatar-btn-group">
-                <Link
-                  to="/profile"
-                  className="user-avatar-btn"
-                  title="Open My Profile"
-                  onClick={() => { setUserDropdownOpen(false); setNotificationsOpen(false); }}
-                >
-                  <div className="user-avatar-circle">
-                    {user?.avatarUrl ? (
-                      <img src={user.avatarUrl} alt={user.name || 'User'} className="avatar-img" />
-                    ) : (
-                      <User size={18} color="#FFFFFF" />
-                    )}
-                  </div>
-                  <span className="user-name-snippet">{user?.name || user?.phone || 'Customer'}</span>
-                </Link>
-                <button
-                  type="button"
-                  className={`user-chevron-trigger-btn ${userDropdownOpen ? 'active' : ''}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setUserDropdownOpen(!userDropdownOpen);
-                    setNotificationsOpen(false);
-                  }}
-                  aria-label="Toggle user menu"
-                  aria-expanded={userDropdownOpen}
-                >
-                  <ChevronDown size={14} className={`user-chevron ${userDropdownOpen ? 'open' : ''}`} />
-                </button>
-              </div>
-
-              {userDropdownOpen && (
-                <div className="user-dropdown-card">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <div className="user-profile-menu-wrap" ref={userMenuRef}>
+                <div className="user-avatar-btn-group">
                   <Link
                     to="/profile"
-                    className="dropdown-user-info-link"
-                    onClick={() => setUserDropdownOpen(false)}
-                    title="Click to view & edit your profile"
+                    className="user-avatar-btn"
+                    title="Open My Profile"
+                    onClick={() => { setUserDropdownOpen(false); setNotificationsOpen(false); }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '2px' }}>
-                      <strong className="dropdown-user-name">{user?.name || 'Verified Customer'}</strong>
-                      <span className="dropdown-profile-tag">
-                        Profile <ArrowRight size={11} />
-                      </span>
+                    <div className="user-avatar-circle">
+                      {user?.avatarUrl ? (
+                        <img src={user.avatarUrl} alt={user.name || 'User'} className="avatar-img" />
+                      ) : (
+                        <User size={18} color="#FFFFFF" />
+                      )}
                     </div>
-                    <span className="dropdown-user-phone">{user?.phone}</span>
-                    <span className={`dropdown-kyc-badge ${user?.kycStatus === 'VERIFIED' ? 'verified' : 'pending'}`}>
-                      <ShieldCheck size={12} />
-                      KYC: {user?.kycStatus || 'SUBMISSION_PENDING'}
-                    </span>
+                    <span className="user-name-snippet">{user?.name || user?.phone || 'Customer'}</span>
                   </Link>
-
-                  <div className="dropdown-divider"></div>
-
-                  <Link to="/my-bookings" className="dropdown-item" onClick={() => setUserDropdownOpen(false)}>
-                    <Car size={16} />
-                    <span>My Bookings</span>
-                  </Link>
-                  <Link to="/wishlist" className="dropdown-item" onClick={() => setUserDropdownOpen(false)}>
-                    <Heart size={16} color="#ef4444" fill={wishlistCount > 0 ? '#ef4444' : 'none'} />
-                    <span>Saved Vehicles ({wishlistCount})</span>
-                  </Link>
-                  <Link to="/subscriptions" className="dropdown-item" onClick={() => setUserDropdownOpen(false)}>
-                    <Sparkles size={16} />
-                    <span>Memberships &amp; Plans</span>
-                  </Link>
-                  <Link to="/support" className="dropdown-item" onClick={() => setUserDropdownOpen(false)}>
-                    <LifeBuoy size={16} />
-                    <span>Help &amp; Support Tickets</span>
-                  </Link>
-                  <Link to="/profile" className="dropdown-item" onClick={() => setUserDropdownOpen(false)}>
-                    <User size={16} />
-                    <span>My Profile</span>
-                  </Link>
-                  <Link to="/kyc" className="dropdown-item" onClick={() => setUserDropdownOpen(false)}>
-                    <ShieldCheck size={16} />
-                    <span>KYC &amp; DL Verification</span>
-                  </Link>
-
-                  <div className="dropdown-divider"></div>
-
-                  <button className="dropdown-item dropdown-logout-btn" onClick={() => { setUserDropdownOpen(false); handleLogout(); }}>
-                    <LogOut size={16} />
-                    <span>Sign Out</span>
+                  <button
+                    type="button"
+                    className={`user-chevron-trigger-btn ${userDropdownOpen ? 'active' : ''}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setUserDropdownOpen(!userDropdownOpen);
+                      setNotificationsOpen(false);
+                    }}
+                    aria-label="Toggle user menu"
+                    aria-expanded={userDropdownOpen}
+                  >
+                    <ChevronDown size={14} className={`user-chevron ${userDropdownOpen ? 'open' : ''}`} />
                   </button>
                 </div>
-              )}
+
+                {userDropdownOpen && (
+                  <div className="user-dropdown-card">
+                    <Link
+                      to="/profile"
+                      className="dropdown-user-info-link"
+                      onClick={() => setUserDropdownOpen(false)}
+                      title="Click to view & edit your profile"
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '2px' }}>
+                        <strong className="dropdown-user-name">{user?.name || 'Verified Customer'}</strong>
+                        <span className="dropdown-profile-tag">
+                          Profile <ArrowRight size={11} />
+                        </span>
+                      </div>
+                      <span className="dropdown-user-phone">{user?.phone}</span>
+                      <span className={`dropdown-kyc-badge ${user?.kycStatus === 'VERIFIED' ? 'verified' : 'pending'}`}>
+                        <ShieldCheck size={12} />
+                        KYC: {user?.kycStatus || 'SUBMISSION_PENDING'}
+                      </span>
+                    </Link>
+
+                    <div className="dropdown-divider"></div>
+
+                    <Link to="/my-bookings" className="dropdown-item" onClick={() => setUserDropdownOpen(false)}>
+                      <Car size={16} />
+                      <span>My Bookings</span>
+                    </Link>
+                    <Link to="/wishlist" className="dropdown-item" onClick={() => setUserDropdownOpen(false)}>
+                      <Heart size={16} color="#ef4444" fill={wishlistCount > 0 ? '#ef4444' : 'none'} />
+                      <span>Saved Vehicles ({wishlistCount})</span>
+                    </Link>
+                    <Link to="/subscriptions" className="dropdown-item" onClick={() => setUserDropdownOpen(false)}>
+                      <Sparkles size={16} />
+                      <span>Memberships &amp; Plans</span>
+                    </Link>
+                    <Link to="/profile?tab=subscription" className="dropdown-item" onClick={() => setUserDropdownOpen(false)}>
+                      <Sparkles size={16} />
+                      <span>My Subscription</span>
+                    </Link>
+                    <Link to="/support" className="dropdown-item" onClick={() => setUserDropdownOpen(false)}>
+                      <LifeBuoy size={16} />
+                      <span>Help &amp; Support Tickets</span>
+                    </Link>
+                    <Link to="/profile" className="dropdown-item" onClick={() => setUserDropdownOpen(false)}>
+                      <User size={16} />
+                      <span>My Profile</span>
+                    </Link>
+                    <Link to="/kyc" className="dropdown-item" onClick={() => setUserDropdownOpen(false)}>
+                      <ShieldCheck size={16} />
+                      <span>KYC &amp; DL Verification</span>
+                    </Link>
+
+                  </div>
+                )}
+              </div>
             </div>
           ) : (
-            <button className="btn-login" onClick={openAuthModal}>
-              Login / Sign Up
-            </button>
+            <div className="auth-buttons-group" style={{ display: 'flex', alignItems: 'center' }}>
+              <button className="btn-login" onClick={() => openAuthModal('login')}>
+                Sign In
+              </button>
+            </div>
           )}
-
-
-          <button className="btn-app" onClick={onOpenAppModal}>
-            <span>Download App</span>
-            <ArrowRight size={16} />
-          </button>
 
           {/* Mobile hamburger toggle */}
           <button
@@ -505,6 +495,9 @@ export default function Navbar({ onOpenSearch, onOpenAppModal }) {
               <Link to="/subscriptions" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>
                 <Sparkles size={16} /> Memberships &amp; Plans
               </Link>
+              <Link to="/profile?tab=subscription" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>
+                <Sparkles size={16} /> My Subscription
+              </Link>
               <Link to="/support" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>
                 <LifeBuoy size={16} /> Help &amp; Support Tickets
               </Link>
@@ -514,28 +507,18 @@ export default function Navbar({ onOpenSearch, onOpenAppModal }) {
               <Link to="/kyc" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>
                 <ShieldCheck size={16} /> KYC Verification
               </Link>
-              <button className="mobile-logout-btn" onClick={() => { setMobileMenuOpen(false); handleLogout(); }}>
-                <LogOut size={16} /> Logout
-              </button>
             </div>
           ) : (
-            <div className="mobile-nav-actions">
+            <div className="mobile-nav-actions" style={{ display: 'flex', marginTop: '6px' }}>
               <button
                 className="btn-login mobile-drawer-btn"
-                onClick={() => { setMobileMenuOpen(false); openAuthModal(); }}
+                style={{ flex: 1, padding: '12px 16px', textAlign: 'center', borderRadius: '12px', justifyContent: 'center' }}
+                onClick={() => { setMobileMenuOpen(false); openAuthModal('login'); }}
               >
-                Login / Register
+                Sign In
               </button>
             </div>
           )}
-
-          <button
-            className="btn-app mobile-drawer-app-btn"
-            onClick={() => { setMobileMenuOpen(false); onOpenAppModal(); }}
-          >
-            <span>Download Mobile App</span>
-            <ArrowRight size={15} />
-          </button>
         </div>
       )}
     </header>

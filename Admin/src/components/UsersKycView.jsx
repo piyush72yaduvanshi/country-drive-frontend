@@ -24,10 +24,12 @@ import {
 } from 'lucide-react';
 import { usersApi } from '../services/usersApi.js';
 import { kycApi } from '../services/kycApi.js';
-import { adaptCustomer } from '../utils/adapters.js';
+import { adaptCustomer, normalizeMediaUrl } from '../utils/adapters.js';
 
 export const UsersKycView = () => {
   const [customers, setCustomers] = useState([]);
+  const [pendingKyc, setPendingKyc] = useState([]);
+  const [pendingKycError, setPendingKycError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [filterKyc, setFilterKyc] = useState('ALL'); // 'ALL' | 'VERIFIED' | 'PENDING' | 'REJECTED'
   const [filterRole, setFilterRole] = useState('ALL'); // 'ALL' | 'CUSTOMER' | 'HOST' | 'ADMIN' | 'SUPPORT'
@@ -39,6 +41,7 @@ export const UsersKycView = () => {
   const [approvedCategories, setApprovedCategories] = useState(['LMV', 'MCWG']);
   const [rejectionReason, setRejectionReason] = useState('Document image blurry or illegible');
   const [showRejectInput, setShowRejectInput] = useState(false);
+  const [lightboxMedia, setLightboxMedia] = useState(null);
 
   // Admin Role & Password Modals
   const [statusDialogUser, setStatusDialogUser] = useState(null);
@@ -56,8 +59,13 @@ export const UsersKycView = () => {
 
   const fetchUsers = async () => {
     setIsLoading(true);
+    const [usersResult, kycResult] = await Promise.allSettled([
+      usersApi.list({ limit: 100 }),
+      kycApi.listPending(),
+    ]);
     try {
-      const res = await usersApi.list({ limit: 100 });
+      if (usersResult.status === 'rejected') throw usersResult.reason;
+      const res = usersResult.value;
       const raw = Array.isArray(res?.data) ? res.data : res?.data?.users || [];
       const adapted = raw.map(adaptCustomer).filter(Boolean);
       setCustomers(adapted);
@@ -65,6 +73,18 @@ export const UsersKycView = () => {
       console.error('Failed to load users:', err);
     } finally {
       setIsLoading(false);
+    }
+
+    if (kycResult.status === 'fulfilled') {
+      const rows = Array.isArray(kycResult.value?.data)
+        ? kycResult.value.data
+        : Array.isArray(kycResult.value)
+          ? kycResult.value
+          : [];
+      setPendingKyc(rows);
+      setPendingKycError('');
+    } else {
+      setPendingKycError(kycResult.reason?.message || 'Failed to load pending KYC requests.');
     }
   };
 
@@ -79,11 +99,15 @@ export const UsersKycView = () => {
     setErrorMsg(null);
     setNoticeMsg(null);
     setRejectionReason('');
-    setApprovedCategories(['LMV', 'MCWG']);
+    const initialCats = Array.isArray(user.licenseCategories) && user.licenseCategories.length > 0
+      ? user.licenseCategories
+      : ['LMV', 'MCWG'];
+    setApprovedCategories(initialCats);
 
     setLoadingKyc(true);
     try {
       let kycId = user.kycId;
+      let userProfile = null;
 
       // Also fetch full user details if user id exists to get latest profile & kycVerifications
       if (user.id) {
@@ -91,6 +115,7 @@ export const UsersKycView = () => {
           const userRes = await usersApi.getById(user.id);
           const fullUser = userRes?.data || userRes;
           if (fullUser) {
+            userProfile = fullUser.customerProfile;
             const kyc = fullUser.kycVerifications?.[0];
             if (kyc?.id && !kycId) {
               kycId = kyc.id;
@@ -98,23 +123,68 @@ export const UsersKycView = () => {
             setSelectedUser((prev) => ({
               ...prev,
               ...fullUser,
-              licenseNumber: fullUser.customerProfile?.licenseNumber || prev?.licenseNumber,
-              licenseCategories: fullUser.customerProfile?.licenseCategories || prev?.licenseCategories,
-              aadhaarMasked: fullUser.customerProfile?.aadhaarNumberMasked || prev?.aadhaarMasked,
-              emergencyName: fullUser.customerProfile?.emergencyName || prev?.emergencyName,
-              emergencyPhone: fullUser.customerProfile?.emergencyPhone || prev?.emergencyPhone,
+              licenseNumber: userProfile?.licenseNumber ?? prev?.licenseNumber,
+              licenseExpiryAt: userProfile?.licenseExpiryAt ?? prev?.licenseExpiryAt,
+              licenseCategories: userProfile?.licenseCategories ?? prev?.licenseCategories,
+              aadhaarMasked: userProfile?.aadhaarNumberMasked ?? prev?.aadhaarMasked,
+              emergencyName: userProfile?.emergencyName ?? prev?.emergencyName,
+              emergencyPhone: userProfile?.emergencyPhone ?? prev?.emergencyPhone,
+              emergencyRelation: userProfile?.emergencyRelation ?? prev?.emergencyRelation,
+              dateOfBirth: fullUser.dateOfBirth ?? prev?.dateOfBirth,
               kycId: kycId || prev?.kycId,
             }));
+
+            if (Array.isArray(userProfile?.licenseCategories) && userProfile.licenseCategories.length > 0) {
+              setApprovedCategories(userProfile.licenseCategories);
+            }
           }
         } catch (uErr) {
           console.warn('KYC user profile fetch notice:', uErr);
         }
       }
 
+      // If kycId is not yet found, check pending KYC applications
+      if (!kycId && user.id) {
+        try {
+          const pendingRes = await kycApi.listPending();
+          const pendingList = Array.isArray(pendingRes?.data)
+            ? pendingRes.data
+            : Array.isArray(pendingRes)
+            ? pendingRes
+            : [];
+          const match = pendingList.find((p) => p.userId === user.id || p.user?.id === user.id);
+          if (match?.id) {
+            kycId = match.id;
+            setKycDetails(match);
+          }
+        } catch (pErr) {
+          console.warn('Pending KYC fetch notice:', pErr);
+        }
+      }
+
       if (kycId) {
         const res = await kycApi.getById(kycId);
-        if (res?.data) {
-          setKycDetails(res.data);
+        const data = res?.data || res;
+        if (data) {
+          setKycDetails(data);
+          if (data.user?.customerProfile) {
+            const cp = data.user.customerProfile;
+            setSelectedUser((prev) => ({
+              ...prev,
+              licenseNumber: cp.licenseNumber ?? prev?.licenseNumber,
+              licenseExpiryAt: cp.licenseExpiryAt ?? prev?.licenseExpiryAt,
+              licenseCategories: cp.licenseCategories ?? prev?.licenseCategories,
+              aadhaarMasked: cp.aadhaarNumberMasked ?? prev?.aadhaarMasked,
+              emergencyName: cp.emergencyName ?? prev?.emergencyName,
+              emergencyPhone: cp.emergencyPhone ?? prev?.emergencyPhone,
+              emergencyRelation: cp.emergencyRelation ?? prev?.emergencyRelation,
+              dateOfBirth: data.user.dateOfBirth ?? prev?.dateOfBirth,
+              kycId,
+            }));
+            if (Array.isArray(cp.licenseCategories) && cp.licenseCategories.length > 0) {
+              setApprovedCategories(cp.licenseCategories);
+            }
+          }
         }
       }
     } catch (err) {
@@ -131,6 +201,7 @@ export const UsersKycView = () => {
     try {
       const kycId = selectedUser.kycId || selectedUser.id;
       await kycApi.approveKyc(kycId, { approvedCategories });
+      setPendingKyc((prev) => prev.filter((request) => request.id !== kycId));
       setCustomers((prev) =>
         prev.map((c) =>
           c.id === selectedUser.id
@@ -158,6 +229,7 @@ export const UsersKycView = () => {
     try {
       const kycId = selectedUser.kycId || selectedUser.id;
       await kycApi.rejectKyc(kycId, { reason: rejectionReason });
+      setPendingKyc((prev) => prev.filter((request) => request.id !== kycId));
       setCustomers((prev) =>
         prev.map((c) =>
           c.id === selectedUser.id
@@ -291,6 +363,61 @@ export const UsersKycView = () => {
           <button onClick={() => setNoticeMsg(null)} className="text-[#8ba398] hover:text-white">✕</button>
         </div>
       )}
+
+      <section className="space-y-3 rounded-2xl border border-[#1c3229] bg-[#121e19] p-4">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-bold text-white">Pending KYC Requests ({pendingKyc.length})</h2>
+            <p className="mt-1 text-xs text-[#8ba398]">Customer and vendor identity submissions waiting for review.</p>
+          </div>
+          <button
+            type="button"
+            onClick={fetchUsers}
+            className="rounded-lg border border-[#294337] p-2 text-[#8ba398] hover:text-white"
+            title="Refresh pending KYC requests"
+          >
+            <RefreshCw size={14} className={isLoading ? 'animate-spin' : ''} />
+          </button>
+        </div>
+        {pendingKycError && <p role="alert" className="text-xs text-rose-400">{pendingKycError}</p>}
+        {!pendingKycError && pendingKyc.length === 0 && (
+          <p className="rounded-xl border border-dashed border-[#294337] p-4 text-center text-xs text-[#8ba398]">
+            No pending KYC requests.
+          </p>
+        )}
+        {pendingKyc.map((request) => (
+          <button
+            type="button"
+            key={request.id}
+            onClick={() => openReviewModal({
+              id: request.user?.id || request.userId,
+              kycId: request.id,
+              kycStatus: request.status,
+              name: request.user?.name || 'Unknown user',
+              phone: request.user?.phone || '',
+              email: request.user?.email || '',
+              role: request.user?.role || 'CUSTOMER',
+              dateOfBirth: request.user?.dateOfBirth,
+              customerProfile: request.user?.customerProfile,
+              ownerProfile: request.user?.ownerProfile,
+            })}
+            className="flex w-full items-center justify-between gap-4 rounded-xl border border-[#294337] bg-[#0a110e] p-3 text-left hover:border-[#00D26A]/60"
+          >
+            <span className="min-w-0">
+              <span className="block truncate text-xs font-semibold text-white">
+                {request.user?.name || 'Unknown user'} <span className="text-[#00D26A]">({request.user?.role || 'CUSTOMER'})</span>
+              </span>
+              <span className="mt-1 block text-[11px] text-[#8ba398]">
+                {request.user?.phone || 'No phone'} · {request.documents?.length || 0} document(s) · Submitted {request.submittedAt ? new Date(request.submittedAt).toLocaleDateString() : 'date unavailable'}
+              </span>
+              {request.user?.ownerProfile?.businessName && (
+                <span className="mt-1 block text-[11px] text-[#8ba398]">{request.user.ownerProfile.businessName}</span>
+              )}
+            </span>
+            <span className="shrink-0 rounded-full bg-amber-500/10 px-2.5 py-1 text-[10px] font-bold text-amber-300">{request.status}</span>
+          </button>
+        ))}
+      </section>
 
       {/* Filter & Search Bar */}
       <div className="bg-[#121e19] border border-[#1c3229] p-4 rounded-2xl flex flex-col md:flex-row gap-3 items-center justify-between">
@@ -490,164 +617,396 @@ export const UsersKycView = () => {
       </div>
 
       {/* KYC Verification Inspection Modal */}
-      {selectedUser && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
-          <div className="bg-[#0e1713] border border-[#1c3229] rounded-2xl w-full max-w-xl p-5 sm:p-6 space-y-4 shadow-2xl relative max-h-[92vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-[#1c3229] pb-3">
-              <div>
-                <h3 className="text-base font-bold text-white flex items-center gap-2">
-                  <span>KYC Compliance Dossier</span>
-                  {loadingKyc && <Loader2 size={14} className="animate-spin text-[#00D26A]" />}
-                </h3>
-                <p className="text-xs text-[#8ba398]">{selectedUser.name} • {selectedUser.phone}</p>
-              </div>
-              <button onClick={() => setSelectedUser(null)} className="text-[#8ba398] hover:text-white">✕</button>
-            </div>
+      {selectedUser && (() => {
+        const docsList = Array.isArray(kycDetails?.documents) ? kycDetails.documents : [];
+        const dlFront = docsList.find((d) => d.documentType === 'DRIVING_LICENSE_FRONT');
+        const dlBack = docsList.find((d) => d.documentType === 'DRIVING_LICENSE_BACK');
+        const idFront = docsList.find((d) => ['AADHAAR_FRONT', 'PASSPORT_FRONT', 'VOTER_ID_FRONT'].includes(d.documentType));
+        const idBack = docsList.find((d) => ['AADHAAR_BACK', 'PASSPORT_BACK', 'VOTER_ID_BACK'].includes(d.documentType));
+        const otherDocs = docsList.filter((d) => ![
+          'DRIVING_LICENSE_FRONT',
+          'DRIVING_LICENSE_BACK',
+          'AADHAAR_FRONT',
+          'PASSPORT_FRONT',
+          'VOTER_ID_FRONT',
+          'AADHAAR_BACK',
+          'PASSPORT_BACK',
+          'VOTER_ID_BACK',
+        ].includes(d.documentType));
 
-            {errorMsg && (
-              <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-rose-400 text-xs flex items-center gap-2">
-                <AlertCircle size={15} />
-                <span>{errorMsg}</span>
-              </div>
-            )}
+        const selfieRecord = kycDetails?.selfieVerifications?.[0] || (selectedUser?.selfieUrl ? { selfieUrl: selectedUser.selfieUrl, status: 'UNDER_REVIEW' } : null);
 
-            {/* Customer Identity Fields */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 p-3.5 bg-[#121e19] border border-[#1c3229] rounded-xl text-xs">
-              <div>
-                <span className="text-[#577064] text-[10px] uppercase font-bold block">Driving License #</span>
-                <span className="font-mono font-bold text-white">{selectedUser.licenseNumber || 'DL-2023019842'}</span>
-              </div>
-              <div>
-                <span className="text-[#577064] text-[10px] uppercase font-bold block">Aadhaar (Masked)</span>
-                <span className="font-mono text-white">{selectedUser.aadhaarMasked || 'XXXX-XXXX-8921'}</span>
-              </div>
-              <div>
-                <span className="text-[#577064] text-[10px] uppercase font-bold block">Date of Birth</span>
-                <span className="text-white">{selectedUser.dateOfBirth ? new Date(selectedUser.dateOfBirth).toLocaleDateString() : '15/08/1996 (28y)'}</span>
-              </div>
-              <div>
-                <span className="text-[#577064] text-[10px] uppercase font-bold block">Emergency Contact</span>
-                <span className="text-white">{selectedUser.emergencyName || 'Relative'} ({selectedUser.emergencyPhone || selectedUser.phone})</span>
-              </div>
-              <div>
-                <span className="text-[#577064] text-[10px] uppercase font-bold block">Current KYC Status</span>
-                <span className="text-amber-400 font-bold">{selectedUser.kycStatus}</span>
-              </div>
-              <div>
-                <span className="text-[#577064] text-[10px] uppercase font-bold block">Preferred Language</span>
-                <span className="text-white">{selectedUser.preferredLanguage || 'English'}</span>
-              </div>
-            </div>
+        const realDlNumber = selectedUser.licenseNumber || dlFront?.documentNumber || dlBack?.documentNumber;
+        const realExpiry = selectedUser.licenseExpiryAt || dlFront?.expiresAt;
+        const realDob = selectedUser.dateOfBirth;
+        const realAadhaar = selectedUser.aadhaarMasked || idFront?.documentNumber;
+        const realEmergency = selectedUser.emergencyPhone
+          ? `${selectedUser.emergencyName || 'Emergency'}: ${selectedUser.emergencyPhone}`
+          : selectedUser.emergencyName || null;
+        const ownerProfile = kycDetails?.user?.ownerProfile || selectedUser.ownerProfile;
 
-            {/* Document Previews */}
-            <div className="space-y-2">
-              <span className="text-[#00D26A] text-xs font-bold uppercase tracking-wider block">
-                Submitted Identity Documents & Live Selfie
-              </span>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="bg-[#121e19] p-3 rounded-xl border border-[#1c3229] space-y-1.5">
-                  <div className="flex justify-between items-center text-xs">
-                    <span className="font-bold text-white">Driving License (Front)</span>
-                    <span className="text-[#00D26A] text-[10px]">Verified RTO</span>
-                  </div>
-                  <div className="h-32 bg-[#0a110e] rounded-lg overflow-hidden border border-[#1c3229]">
-                    <img
-                      src={kycDetails?.documents?.find((d) => d.documentType === 'DRIVING_LICENSE_FRONT')?.fileUrl || 'https://images.unsplash.com/photo-1584438784894-089d6a62b8fa?auto=format&fit=crop&w=800&q=80'}
-                      alt="Driving License"
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
+        const renderDocCard = (title, doc, defaultType) => {
+          if (doc && doc.fileUrl) {
+            const normalizedUrl = normalizeMediaUrl(doc.fileUrl);
+            const isVerified = doc.verificationStatus === 'VERIFIED';
+            const isPdf = doc.mimeType === 'application/pdf' || /\.pdf(?:$|[?#])/i.test(normalizedUrl);
+            return (
+              <div key={title} className="bg-[#121e19] p-3 rounded-xl border border-[#1c3229] flex flex-col justify-between space-y-2">
+                <div className="flex justify-between items-center text-xs">
+                  <span className="font-bold text-white truncate">{title}</span>
+                  <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider ${
+                    isVerified
+                      ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
+                      : doc.verificationStatus === 'REJECTED'
+                      ? 'bg-rose-500/10 text-rose-400 border border-rose-500/30'
+                      : 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
+                  }`}>
+                    {doc.verificationStatus || 'UNDER_REVIEW'}
+                  </span>
                 </div>
 
-                <div className="bg-[#121e19] p-3 rounded-xl border border-[#1c3229] space-y-1.5">
-                  <div className="flex justify-between items-center text-xs">
-                    <span className="font-bold text-white">Live Liveness Selfie</span>
-                    <span className="text-sky-400 text-[10px]">Face Match 98%</span>
-                  </div>
-                  <div className="h-32 bg-[#0a110e] rounded-lg overflow-hidden border border-[#1c3229]">
+                {isPdf ? (
+                  <a
+                    href={normalizedUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="h-36 bg-[#0a110e] rounded-lg overflow-hidden border border-[#1c3229] flex flex-col items-center justify-center gap-2 text-xs font-semibold text-[#00D26A] hover:bg-[#121e19]"
+                  >
+                    <FileText size={28} />
+                    <span>Open PDF document</span>
+                  </a>
+                ) : (
+                  <div
+                    className="h-36 bg-[#0a110e] rounded-lg overflow-hidden border border-[#1c3229] relative group cursor-pointer flex items-center justify-center"
+                    onClick={() => setLightboxMedia({
+                      url: normalizedUrl,
+                      title,
+                      type: doc.documentType || defaultType,
+                      docNumber: doc.documentNumber,
+                      expiresAt: doc.expiresAt,
+                      status: doc.verificationStatus || 'SUBMITTED',
+                      mimeType: doc.mimeType,
+                    })}
+                  >
                     <img
-                      src={kycDetails?.selfieVerifications?.[0]?.selfieUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80'}
-                      alt="Liveness Selfie"
-                      className="w-full h-full object-cover"
+                      src={normalizedUrl}
+                      alt={title}
+                      className="max-h-full max-w-full object-contain p-1 transition-transform group-hover:scale-105"
                     />
+                    <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5 text-white text-xs font-semibold">
+                      <Eye size={14} className="text-[#00D26A]" />
+                      <span>View Full Size</span>
+                    </div>
                   </div>
+                )}
+
+                <div className="flex items-center justify-between text-[11px] text-[#8ba398] pt-1 border-t border-[#1c3229]/60">
+                  <span className="font-mono text-zinc-300 truncate max-w-[140px]">
+                    {doc.documentNumber ? `ID: ${doc.documentNumber}` : 'Uploaded Proof'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setLightboxMedia({
+                      url: normalizedUrl,
+                      title,
+                      type: doc.documentType || defaultType,
+                      docNumber: doc.documentNumber,
+                      expiresAt: doc.expiresAt,
+                      status: doc.verificationStatus || 'SUBMITTED',
+                      mimeType: doc.mimeType,
+                    })}
+                    className="text-[#00D26A] hover:underline inline-flex items-center gap-1 font-semibold text-[11px]"
+                  >
+                    <span>Inspect</span>
+                    <ExternalLink size={11} />
+                  </button>
                 </div>
               </div>
-            </div>
+            );
+          }
 
-            {/* Approved Categories checkboxes per Motor Vehicles Act */}
-            <div className="p-3.5 bg-[#121e19] border border-[#1c3229] rounded-xl space-y-2 text-xs">
-              <span className="font-bold text-white block">
-                Eligible Vehicle Categories to Approve:
-              </span>
-              <div className="flex flex-wrap items-center gap-4">
-                <label className="flex items-center gap-2 cursor-pointer text-white">
-                  <input
-                    type="checkbox"
-                    checked={approvedCategories.includes('LMV')}
-                    onChange={() => toggleCategory('LMV')}
-                    className="accent-[#00D26A]"
-                  />
-                  <span>LMV (Light Motor Vehicle - Cars / SUVs)</span>
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer text-white">
-                  <input
-                    type="checkbox"
-                    checked={approvedCategories.includes('MCWG')}
-                    onChange={() => toggleCategory('MCWG')}
-                    className="accent-[#00D26A]"
-                  />
-                  <span>MCWG (Motorcycle with Gear / Scooters)</span>
-                </label>
+          return (
+            <div key={title} className="bg-[#121e19]/60 p-3 rounded-xl border border-dashed border-[#1c3229] flex flex-col justify-between space-y-2">
+              <div className="flex justify-between items-center text-xs">
+                <span className="font-semibold text-[#8ba398]">{title}</span>
+                <span className="text-[10px] px-1.5 py-0.5 rounded text-zinc-500 bg-zinc-800/40 font-mono">Not Uploaded</span>
+              </div>
+              <div className="h-36 bg-[#0a110e]/50 rounded-lg border border-dashed border-[#1c3229]/60 flex flex-col items-center justify-center p-3 text-center">
+                <FileText size={26} className="text-[#577064] mb-1.5 opacity-60" />
+                <span className="text-xs text-[#8ba398] font-medium">No Document Uploaded</span>
+                <span className="text-[10px] text-[#577064] mt-0.5">Pending user submission</span>
+              </div>
+              <div className="text-[10px] text-[#577064] text-center pt-1 border-t border-transparent">
+                Not provided in application
               </div>
             </div>
+          );
+        };
 
-            {/* Reject reason input */}
-            {showRejectInput && (
-              <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl space-y-2 text-xs">
-                <label className="block text-rose-400 font-bold">Specify Rejection Reason (Required min 5 chars):</label>
-                <input
-                  type="text"
-                  value={rejectionReason}
-                  onChange={(e) => setRejectionReason(e.target.value)}
-                  placeholder="e.g. Expired driving license, name mismatch on DL"
-                  className="w-full bg-[#0a110e] border border-rose-500/40 rounded-lg px-3 py-2 text-white focus:outline-none text-xs"
-                />
+        return (
+          <div className="fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-4">
+            <div className="bg-[#0e1713] border border-[#1c3229] rounded-2xl w-full max-w-3xl p-5 sm:p-6 space-y-4 shadow-2xl relative max-h-[92vh] overflow-y-auto">
+              <div className="flex items-center justify-between border-b border-[#1c3229] pb-3">
+                <div>
+                  <h3 className="text-base font-bold text-white flex items-center gap-2">
+                    <span>KYC Compliance Dossier</span>
+                    {loadingKyc && <Loader2 size={14} className="animate-spin text-[#00D26A]" />}
+                  </h3>
+                  <p className="text-xs text-[#8ba398]">{selectedUser.name} • {selectedUser.phone} {selectedUser.email ? `• ${selectedUser.email}` : ''}</p>
+                </div>
+                <button onClick={() => setSelectedUser(null)} className="text-[#8ba398] hover:text-white p-1 rounded-lg hover:bg-[#172721]">✕</button>
               </div>
-            )}
 
-            {/* Actions */}
-            <div className="flex items-center justify-between pt-3 border-t border-[#1c3229]">
-              {!showRejectInput ? (
-                <button
-                  onClick={() => setShowRejectInput(true)}
-                  className="px-4 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-400 text-xs font-bold transition-colors"
-                >
-                  Reject Submission
-                </button>
-              ) : (
-                <button
-                  onClick={handleRejectKyc}
-                  disabled={actionLoading}
-                  className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition-colors flex items-center gap-1.5"
-                >
-                  {actionLoading && <Loader2 size={12} className="animate-spin" />}
-                  <span>Confirm Rejection</span>
-                </button>
+              {selectedUser.role === 'HOST' && (
+                <div className="grid grid-cols-1 gap-3 rounded-xl border border-[#1c3229] bg-[#121e19] p-4 text-xs sm:grid-cols-3">
+                  <div>
+                    <span className="block text-[10px] font-bold uppercase text-[#577064]">Business name</span>
+                    <span className="text-white">{ownerProfile?.businessName || 'Not provided'}</span>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] font-bold uppercase text-[#577064]">Business registration</span>
+                    <span className="text-white">{ownerProfile?.businessRegistrationNumber || 'Not provided'}</span>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] font-bold uppercase text-[#577064]">Tax ID / GSTIN</span>
+                    <span className="text-white">{ownerProfile?.taxId || 'Not provided'}</span>
+                  </div>
+                </div>
               )}
 
-              <button
-                onClick={handleApproveKyc}
-                disabled={actionLoading}
-                className="btn-glossy btn-glossy-emerald px-6 py-2 rounded-xl text-xs font-bold text-black flex items-center gap-1.5"
-              >
-                {actionLoading && <Loader2 size={12} className="animate-spin" />}
-                <span>Approve & Verify KYC</span>
-              </button>
+              {errorMsg && (
+                <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-rose-400 text-xs flex items-center gap-2">
+                  <AlertCircle size={15} />
+                  <span>{errorMsg}</span>
+                </div>
+              )}
+
+              {/* Real Customer Identity Fields (Zero Mock / Zero Seed Fallbacks) */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-4 bg-[#121e19] border border-[#1c3229] rounded-xl text-xs">
+                <div>
+                  <span className="text-[#577064] text-[10px] uppercase font-bold block">Driving License (DL) #</span>
+                  <span className="font-mono font-bold text-white text-sm">
+                    {realDlNumber || <span className="text-zinc-500 font-normal">Not submitted</span>}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[#577064] text-[10px] uppercase font-bold block">License Expiry Date</span>
+                  <span className="text-white font-medium">
+                    {realExpiry ? new Date(realExpiry).toLocaleDateString() : <span className="text-zinc-500">Not submitted</span>}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[#577064] text-[10px] uppercase font-bold block">Date of Birth</span>
+                  <span className="text-white font-medium">
+                    {realDob ? new Date(realDob).toLocaleDateString() : <span className="text-zinc-500">Not provided</span>}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[#577064] text-[10px] uppercase font-bold block">Aadhaar / Passport (Masked)</span>
+                  <span className="font-mono text-white">
+                    {realAadhaar || <span className="text-zinc-500 font-sans">Not provided</span>}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[#577064] text-[10px] uppercase font-bold block">Emergency Contact</span>
+                  <span className="text-white">
+                    {realEmergency || <span className="text-zinc-500">Not provided</span>}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[#577064] text-[10px] uppercase font-bold block">Current Verification Status</span>
+                  <span className={`inline-flex items-center gap-1 font-bold text-xs ${
+                    selectedUser.kycStatus === 'VERIFIED'
+                      ? 'text-[#00D26A]'
+                      : selectedUser.kycStatus === 'REJECTED'
+                      ? 'text-rose-400'
+                      : 'text-amber-400'
+                  }`}>
+                    {selectedUser.kycStatus === 'VERIFIED' ? <CheckCircle2 size={12} /> : <Clock size={12} />}
+                    <span>{selectedUser.kycStatus || 'SUBMITTED'}</span>
+                  </span>
+                </div>
+              </div>
+
+              {/* Real Documents Grid */}
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[#00D26A] text-xs font-bold uppercase tracking-wider block">
+                    Verified Documents & Facial Liveness Records
+                  </span>
+                  <span className="text-[11px] text-[#8ba398]">
+                    {docsList.length + (selfieRecord ? 1 : 0)} Total Proofs
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {/* 1. DL Front Side */}
+                  {renderDocCard('Driving License (Front)', dlFront, 'DRIVING_LICENSE_FRONT')}
+
+                  {/* 2. DL Back Side */}
+                  {renderDocCard('Driving License (Back)', dlBack, 'DRIVING_LICENSE_BACK')}
+
+                  {/* 3. Aadhaar / Govt ID Front */}
+                  {renderDocCard('Govt ID / Aadhaar (Front)', idFront, 'AADHAAR_FRONT')}
+
+                  {/* 4. Aadhaar / Govt ID Back */}
+                  {renderDocCard('Govt ID / Aadhaar (Back)', idBack, 'AADHAAR_BACK')}
+
+                  {/* 5. Live Liveness Selfie */}
+                  {selfieRecord && selfieRecord.selfieUrl ? (
+                    <div className="bg-[#121e19] p-3 rounded-xl border border-[#1c3229] flex flex-col justify-between space-y-2">
+                      <div className="flex justify-between items-center text-xs">
+                        <span className="font-bold text-white">Live Liveness Selfie</span>
+                        <span className="text-sky-400 text-[10px] font-bold bg-sky-500/10 px-2 py-0.5 rounded-full border border-sky-500/30">
+                          {selfieRecord.faceMatchScore ? `Match ${selfieRecord.faceMatchScore}%` : 'Face Captured'}
+                        </span>
+                      </div>
+                      <div
+                        className="h-36 bg-[#0a110e] rounded-lg overflow-hidden border border-[#1c3229] relative group cursor-pointer flex items-center justify-center"
+                        onClick={() => setLightboxMedia({
+                          url: normalizeMediaUrl(selfieRecord.selfieUrl),
+                          title: 'Live Selfie & Face Match',
+                          type: 'KYC_SELFIE',
+                          status: selfieRecord.status || 'UNDER_REVIEW',
+                        })}
+                      >
+                        <img
+                          src={normalizeMediaUrl(selfieRecord.selfieUrl)}
+                          alt="Liveness Selfie"
+                          className="max-h-full max-w-full object-contain p-1 transition-transform group-hover:scale-105"
+                        />
+                        <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5 text-white text-xs font-semibold">
+                          <Eye size={14} className="text-[#00D26A]" />
+                          <span>View Full Size</span>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between text-[11px] text-[#8ba398] pt-1 border-t border-[#1c3229]/60">
+                        <span className="text-emerald-400 font-semibold text-[10px]">Biometric Selfie Match</span>
+                        <button
+                          type="button"
+                          onClick={() => setLightboxMedia({
+                            url: normalizeMediaUrl(selfieRecord.selfieUrl),
+                            title: 'Live Selfie & Face Match',
+                            type: 'KYC_SELFIE',
+                            status: selfieRecord.status || 'UNDER_REVIEW',
+                          })}
+                          className="text-[#00D26A] hover:underline inline-flex items-center gap-1 font-semibold text-[11px]"
+                        >
+                          <span>Inspect</span>
+                          <ExternalLink size={11} />
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="bg-[#121e19]/60 p-3 rounded-xl border border-dashed border-[#1c3229] flex flex-col justify-between space-y-2">
+                      <div className="flex justify-between items-center text-xs">
+                        <span className="font-semibold text-[#8ba398]">Live Liveness Selfie</span>
+                        <span className="text-[10px] px-1.5 py-0.5 rounded text-zinc-500 bg-zinc-800/40 font-mono">Not Uploaded</span>
+                      </div>
+                      <div className="h-36 bg-[#0a110e]/50 rounded-lg border border-dashed border-[#1c3229]/60 flex flex-col items-center justify-center p-3 text-center">
+                        <UserCheck size={26} className="text-[#577064] mb-1.5 opacity-60" />
+                        <span className="text-xs text-[#8ba398] font-medium">No Selfie Uploaded</span>
+                        <span className="text-[10px] text-[#577064] mt-0.5">Live facial check pending</span>
+                      </div>
+                      <div className="text-[10px] text-[#577064] text-center pt-1 border-t border-transparent">
+                        Pending customer camera capture
+                      </div>
+                    </div>
+                  )}
+
+                  {/* 6+ Any additional documents */}
+                  {otherDocs.map((doc) =>
+                    renderDocCard(
+                      doc.documentType?.replace(/_/g, ' ') || 'Additional ID Proof',
+                      doc,
+                      doc.documentType
+                    )
+                  )}
+                </div>
+              </div>
+
+              {/* Approved Categories checkboxes per Motor Vehicles Act */}
+              <div className="p-3.5 bg-[#121e19] border border-[#1c3229] rounded-xl space-y-2 text-xs">
+                <span className="font-bold text-white block">
+                  Eligible Vehicle Categories to Approve:
+                </span>
+                <div className="flex flex-wrap items-center gap-4">
+                  <label className="flex items-center gap-2 cursor-pointer text-white">
+                    <input
+                      type="checkbox"
+                      checked={approvedCategories.includes('LMV')}
+                      onChange={() => toggleCategory('LMV')}
+                      className="accent-[#00D26A]"
+                    />
+                    <span>LMV (Light Motor Vehicle - Cars / SUVs)</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer text-white">
+                    <input
+                      type="checkbox"
+                      checked={approvedCategories.includes('MCWG')}
+                      onChange={() => toggleCategory('MCWG')}
+                      className="accent-[#00D26A]"
+                    />
+                    <span>MCWG (Motorcycle with Gear / Scooters)</span>
+                  </label>
+                </div>
+              </div>
+
+              {/* Reject reason input */}
+              {showRejectInput && (
+                <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl space-y-2 text-xs">
+                  <label className="block text-rose-400 font-bold">Specify Rejection Reason (Required min 5 chars):</label>
+                  <input
+                    type="text"
+                    value={rejectionReason}
+                    onChange={(e) => setRejectionReason(e.target.value)}
+                    placeholder="e.g. Expired driving license, name mismatch on DL"
+                    className="w-full bg-[#0a110e] border border-rose-500/40 rounded-lg px-3 py-2 text-white focus:outline-none text-xs"
+                  />
+                </div>
+              )}
+
+              {/* Actions */}
+              <div className="flex items-center justify-between pt-3 border-t border-[#1c3229]">
+                {!showRejectInput ? (
+                  <button
+                    onClick={() => setShowRejectInput(true)}
+                    className="px-4 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-400 text-xs font-bold transition-colors"
+                  >
+                    Reject Submission
+                  </button>
+                ) : (
+                  <button
+                    onClick={handleRejectKyc}
+                    disabled={actionLoading}
+                    className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition-colors flex items-center gap-1.5"
+                  >
+                    {actionLoading && <Loader2 size={12} className="animate-spin" />}
+                    <span>Confirm Rejection</span>
+                  </button>
+                )}
+
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={() => setSelectedUser(null)}
+                    className="px-4 py-2 rounded-xl text-xs text-[#8ba398] hover:text-white"
+                  >
+                    Close
+                  </button>
+                  <button
+                    onClick={handleApproveKyc}
+                    disabled={actionLoading}
+                    className="btn-glossy btn-glossy-emerald px-6 py-2 rounded-xl text-xs font-bold text-black flex items-center gap-1.5"
+                  >
+                    {actionLoading && <Loader2 size={12} className="animate-spin" />}
+                    <span>Approve & Verify KYC</span>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Account Status Modal */}
       {statusDialogUser && (
@@ -752,6 +1111,59 @@ export const UsersKycView = () => {
               >
                 Update Password
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* High-Resolution Document Inspection Lightbox Modal */}
+      {lightboxMedia && (
+        <div
+          className="fixed inset-0 bg-black/90 backdrop-blur-md z-[70] flex items-center justify-center p-4 select-none"
+          onClick={() => setLightboxMedia(null)}
+        >
+          <div
+            className="bg-[#0e1713] border border-[#1c3229] rounded-2xl max-w-2xl w-full p-4 space-y-3 relative shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[#1c3229] pb-2.5">
+              <div>
+                <h4 className="text-sm font-bold text-white">{lightboxMedia.title}</h4>
+                <p className="text-[11px] text-[#8ba398] font-mono">
+                  {lightboxMedia.type || 'DOCUMENT'} {lightboxMedia.docNumber ? `• ID: ${lightboxMedia.docNumber}` : ''}
+                </p>
+              </div>
+              <button
+                onClick={() => setLightboxMedia(null)}
+                className="text-[#8ba398] hover:text-white p-1 rounded-lg hover:bg-[#172721]"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="bg-[#050907] rounded-xl overflow-hidden border border-[#1c3229] h-[70vh] flex items-center justify-center p-2">
+              {lightboxMedia.mimeType === 'application/pdf' ? (
+                <iframe src={lightboxMedia.url} title={lightboxMedia.title} className="h-full w-full rounded-lg" />
+              ) : (
+                <img
+                  src={lightboxMedia.url}
+                  alt={lightboxMedia.title}
+                  className="max-h-[66vh] w-auto max-w-full object-contain rounded-lg"
+                />
+              )}
+            </div>
+
+            <div className="flex items-center justify-between text-xs text-[#8ba398] pt-1">
+              <span>Status: <strong className="text-white">{lightboxMedia.status || 'SUBMITTED'}</strong></span>
+              <a
+                href={lightboxMedia.url}
+                target="_blank"
+                rel="noreferrer"
+                className="text-[#00D26A] hover:underline inline-flex items-center gap-1 font-semibold text-xs"
+              >
+                <span>Open Original {lightboxMedia.mimeType === 'application/pdf' ? 'Document' : 'Image'}</span>
+                <ExternalLink size={12} />
+              </a>
             </div>
           </div>
         </div>

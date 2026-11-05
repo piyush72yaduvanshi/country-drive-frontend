@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { bookingService } from '../services/bookingService';
-import { vehicleService } from '../services/vehicleService';
 import { reviewService } from '../services/reviewService';
 import { supportService } from '../services/supportService';
 import { paymentService } from '../services/paymentService';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import VehicleImage from '../components/vehicle/VehicleImage';
+import { getVehicleImage } from '../services/vehicleService';
 import {
   ChevronLeft,
   Calendar,
@@ -25,6 +26,39 @@ import {
   CreditCard
 } from 'lucide-react';
 
+let razorpayScriptPromise;
+
+function loadRazorpay() {
+  if (window.Razorpay) return Promise.resolve(window.Razorpay);
+
+  if (!razorpayScriptPromise) {
+    razorpayScriptPromise = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      script.async = true;
+      script.onload = () => {
+        if (window.Razorpay) {
+          resolve(window.Razorpay);
+        } else {
+          reject(new Error('Razorpay checkout could not be initialized. Please try again.'));
+        }
+      };
+      script.onerror = () => reject(new Error('Unable to load Razorpay checkout. Check your internet connection and try again.'));
+      document.body.appendChild(script);
+    }).catch((err) => {
+      razorpayScriptPromise = null;
+      throw err;
+    });
+  }
+
+  return razorpayScriptPromise;
+}
+
+function toLocalDateTimeInput(date) {
+  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+  return localDate.toISOString().slice(0, 16);
+}
+
 export default function BookingDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -39,26 +73,7 @@ export default function BookingDetailPage() {
   const vehicleName = vehicle.variant
     ? `${vehicle.make} ${vehicle.model} ${vehicle.variant}`
     : vehicle.make ? `${vehicle.make} ${vehicle.model}` : 'Booked Vehicle';
-  const immediateImage =
-    vehicle?.media?.[0]?.fileUrl ||
-    vehicle?.media?.[0]?.url ||
-    vehicle?.media?.[0]?.thumbnailUrl ||
-    vehicle?.coverImageUrl ||
-    vehicle?.image ||
-    null;
-  const [image, setImage] = useState(immediateImage || '/uploads/cards/White Modern SUV Studio Render.png');
-
-  useEffect(() => {
-    if (immediateImage) { setImage(immediateImage); return; }
-    if (!vehicle?.id) return;
-    let cancelled = false;
-    vehicleService.getVehicleById(vehicle.id)
-      .then(({ vehicle: v }) => { if (!cancelled && v?.image) setImage(v.image); })
-      .catch((err) => {
-        if (!cancelled) console.error('Unable to load booking vehicle image:', err);
-      });
-    return () => { cancelled = true; };
-  }, [vehicle?.id, immediateImage]);
+  const immediateImage = getVehicleImage(vehicle);
 
   // Cancellation state
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
@@ -70,6 +85,10 @@ export default function BookingDetailPage() {
   const [extensionModalOpen, setExtensionModalOpen] = useState(false);
   const [newEndAt, setNewEndAt] = useState('');
   const [extending, setExtending] = useState(false);
+  const [quotingExtension, setQuotingExtension] = useState(false);
+  const [extensionQuote, setExtensionQuote] = useState(null);
+  const [extensionQuoteFor, setExtensionQuoteFor] = useState('');
+  const [extensionPaymentError, setExtensionPaymentError] = useState('');
 
   // Review state
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
@@ -139,43 +158,56 @@ export default function BookingDetailPage() {
   const handlePayNow = async () => {
     try {
       setPaying(true);
-      const orderData = await paymentService.createOrder(id);
-      const order = orderData.data || orderData;
+      const [orderData, Razorpay] = await Promise.all([
+        paymentService.createOrder(id),
+        loadRazorpay(),
+      ]);
+      const order = orderData?.data || orderData;
+      const razorpayOrderId = order?.orderId || order?.razorpayOrderId;
+      const amountInPaise = Number(
+        order?.amountInPaise ?? (Number(order?.amount) * 100)
+      );
 
-      if (order && window.Razorpay && order.razorpayOrderId) {
-        const options = {
-          key: order.keyId || 'rzp_test_key',
-          amount: order.amount,
-          currency: 'INR',
-          name: 'CountryDrive Car Rental',
-          description: `Booking Payment: #${booking?.bookingNumber || id}`,
-          order_id: order.razorpayOrderId,
-          prefill: {
-            name: user?.name || '',
-            contact: user?.phone || '',
-            email: user?.email || '',
-          },
-          handler: async (resp) => {
-            try {
-              await paymentService.verifyPayment({
-                bookingId: id,
-                razorpayOrderId: resp.razorpay_order_id,
-                razorpayPaymentId: resp.razorpay_payment_id,
-                razorpaySignature: resp.razorpay_signature,
-              });
-              showToast('Payment verified & booking confirmed!', 'success');
-              loadBookingAndReview();
-            } catch (vErr) {
-              showToast(vErr.message || 'Payment verification failed', 'error');
-            }
-          },
-          theme: { color: '#FF7A00' },
-        };
-        const rzp = new window.Razorpay(options);
-        rzp.open();
-      } else {
-        showToast('Payment order initialized. Razorpay gateway test mode.', 'info');
+      if (!razorpayOrderId || !order?.keyId || !Number.isFinite(amountInPaise) || amountInPaise <= 0) {
+        throw new Error('The payment order response is incomplete. Please refresh and try again.');
       }
+
+      const rzp = new Razorpay({
+        key: order.keyId,
+        amount: amountInPaise,
+        currency: order.currency || 'INR',
+        name: 'CountryDrive Car Rental',
+        description: `Booking Payment: #${booking?.bookingNumber || id}`,
+        order_id: razorpayOrderId,
+        prefill: {
+          name: user?.name || '',
+          contact: user?.phone || '',
+          email: user?.email || '',
+        },
+        handler: async (resp) => {
+          try {
+            await paymentService.verifyPayment({
+              bookingId: id,
+              razorpayOrderId: resp.razorpay_order_id,
+              razorpayPaymentId: resp.razorpay_payment_id,
+              razorpaySignature: resp.razorpay_signature,
+            });
+            showToast('Payment verified & booking confirmed!', 'success');
+            await loadBookingAndReview();
+          } catch (vErr) {
+            showToast(vErr.message || 'Payment verification failed', 'error');
+          }
+        },
+        modal: {
+          ondismiss: () => showToast('Payment was not completed. You can try again from this booking.', 'info'),
+        },
+        theme: { color: '#FF7A00' },
+      });
+
+      rzp.on('payment.failed', (event) => {
+        showToast(event?.error?.description || 'Payment failed. Please try another payment method.', 'error');
+      });
+      rzp.open();
     } catch (err) {
       showToast(err.message || 'Failed to initiate payment', 'error');
     } finally {
@@ -183,51 +215,102 @@ export default function BookingDetailPage() {
     }
   };
 
-  // Extension request
+  const handlePreviewExtension = async () => {
+    if (!newEndAt) return;
+    if (new Date(newEndAt).getTime() <= new Date(booking.endAt).getTime()) {
+      showToast('Choose a return time later than the current return time.', 'error');
+      setExtensionQuote(null);
+      return;
+    }
+
+    try {
+      setQuotingExtension(true);
+      setExtensionPaymentError('');
+      const quote = await bookingService.quoteExtension(id, { newEndAt });
+      setExtensionQuote(quote?.data || quote);
+      setExtensionQuoteFor(newEndAt);
+    } catch (err) {
+      setExtensionQuote(null);
+      setExtensionQuoteFor('');
+      setExtensionPaymentError(err.message || 'Could not calculate extension price.');
+      showToast(err.message || 'Could not calculate extension price', 'error');
+    } finally {
+      setQuotingExtension(false);
+    }
+  };
+
+  // Create the extension order and complete payment before applying the new end time.
   const handleRequestExtension = async (e) => {
     e.preventDefault();
-    if (!newEndAt) return;
+    if (!newEndAt || !extensionQuote || extensionQuoteFor !== newEndAt) {
+      showToast('Calculate the extension price before continuing.', 'warning');
+      return;
+    }
 
     try {
       setExtending(true);
+      setExtensionPaymentError('');
       const res = await bookingService.requestExtension(id, { newEndAt });
-
-      if (res.razorpayOrderId && window.Razorpay) {
-        const options = {
-          key: res.keyId || 'rzp_test_key',
-          amount: res.amount,
-          currency: 'INR',
-          name: 'CountryDrive Extension',
-          description: 'Booking Extension Payment',
-          order_id: res.razorpayOrderId,
-          handler: async (resp) => {
-            try {
-              await bookingService.verifyExtensionPayment({
-                extensionId: res.extensionId,
-                razorpayOrderId: resp.razorpay_order_id,
-                razorpayPaymentId: resp.razorpay_payment_id,
-                razorpaySignature: resp.razorpay_signature,
-              });
-              showToast('Booking extended successfully!', 'success');
-              setExtensionModalOpen(false);
-              loadBookingAndReview();
-            } catch (vErr) {
-              showToast(vErr.message || 'Extension payment verification failed', 'error');
-            }
-          },
-          theme: { color: '#FF7A00' },
-        };
-        const rzp = new window.Razorpay(options);
-        rzp.open();
-      } else {
-        showToast('Extension requested successfully', 'success');
-        setExtensionModalOpen(false);
-        loadBookingAndReview();
+      const extension = res?.data || res;
+      const orderId = extension?.orderId || extension?.razorpayOrderId;
+      const amountInPaise = Number(extension?.amountInPaise);
+      if (!orderId || !extension?.extensionId || !extension?.keyId ||
+          !Number.isSafeInteger(amountInPaise) || amountInPaise <= 0 ||
+          amountInPaise !== Math.round(Number(extension.totalAmount) * 100)) {
+        throw new Error('The extension payment order was incomplete. No extension was applied.');
       }
+
+      const Razorpay = await loadRazorpay();
+      const rzp = new Razorpay({
+        key: extension.keyId,
+        amount: amountInPaise,
+        currency: extension.currency || 'INR',
+        name: 'CountryDrive Extension',
+        description: `Rental extension for booking #${booking?.bookingNumber || id}`,
+        order_id: orderId,
+        prefill: {
+          name: user?.name || '',
+          contact: user?.phone || '',
+          email: user?.email || '',
+        },
+        handler: async (resp) => {
+          try {
+            await bookingService.verifyExtensionPayment({
+              extensionId: extension.extensionId,
+              razorpayOrderId: resp.razorpay_order_id,
+              razorpayPaymentId: resp.razorpay_payment_id,
+              razorpaySignature: resp.razorpay_signature,
+            });
+            showToast('Extension payment verified and rental updated.', 'success');
+            setExtensionModalOpen(false);
+            setExtensionQuote(null);
+            await loadBookingAndReview();
+          } catch (vErr) {
+            setExtensionPaymentError(vErr.message || 'Extension payment verification failed.');
+            showToast(vErr.message || 'Extension payment verification failed', 'error');
+          } finally {
+            setExtending(false);
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            setExtending(false);
+            showToast('Extension payment was not completed. The booking end time was not changed.', 'info');
+          },
+        },
+        theme: { color: '#FF7A00' },
+      });
+      rzp.on('payment.failed', (event) => {
+        const message = event?.error?.description || 'Payment failed. The booking end time was not changed.';
+        setExtensionPaymentError(message);
+        showToast(message, 'error');
+        setExtending(false);
+      });
+      rzp.open();
     } catch (err) {
-      showToast(err.message || 'Failed to request extension', 'error');
-    } finally {
       setExtending(false);
+      setExtensionPaymentError(err.message || 'Failed to initiate extension payment.');
+      showToast(err.message || 'Failed to request extension', 'error');
     }
   };
 
@@ -322,14 +405,11 @@ export default function BookingDetailPage() {
           <div className="booking-detail-left">
             <div className="detail-info-card">
               <div className="booking-vehicle-hero">
-                <img
-                  src={image}
+                <VehicleImage
+                  vehicle={vehicle}
+                  src={immediateImage}
                   alt={vehicleName}
                   className="booking-vehicle-img"
-                  onError={(e) => {
-                    e.target.onerror = null;
-                    e.target.src = '/uploads/cards/White Modern SUV Studio Render.png';
-                  }}
                 />
                 <div className="booking-vehicle-details">
                   <h3>{vehicleName}</h3>
@@ -362,7 +442,11 @@ export default function BookingDetailPage() {
                     style={{ background: '#FF7A00', border: 'none', flexGrow: 1, justifyContent: 'center' }}
                   >
                     <CreditCard size={16} />
-                    <span>{paying ? 'Processing...' : `Pay ₹${Number(booking.totalAmount) || 0} & Confirm Booking`}</span>
+                    <span>
+                      {paying
+                        ? 'Processing...'
+                        : `Pay ₹${((Number(booking.totalAmount) || 0) + (Number(booking.securityDepositAmount) || 0)).toLocaleString('en-IN')} & Confirm Booking`}
+                    </span>
                   </button>
                 )}
 
@@ -379,9 +463,13 @@ export default function BookingDetailPage() {
 
                 {canExtend && (
                   <button
+                    type="button"
                     onClick={() => {
                       const next = new Date(new Date(booking.endAt).getTime() + 4 * 60 * 60 * 1000);
-                      setNewEndAt(next.toISOString().slice(0, 16));
+                      setNewEndAt(toLocalDateTimeInput(next));
+                      setExtensionQuote(null);
+                      setExtensionQuoteFor('');
+                      setExtensionPaymentError('');
                       setExtensionModalOpen(true);
                     }}
                     style={{
@@ -496,15 +584,17 @@ export default function BookingDetailPage() {
                 </div>
                 <div className="invoice-row invoice-deposit">
                   <span>Refundable Security Deposit</span>
-                  <span>₹{Number(booking.securityDepositAmount) || 3000}</span>
+                  <span>₹{Number(booking.securityDepositAmount) || 0}</span>
                 </div>
               </div>
 
               <div className="invoice-divider"></div>
 
               <div className="invoice-total">
-                <span>Total Amount Paid</span>
-                <strong>₹{Number(booking.totalAmount) || 0}</strong>
+                <span>Total Booking Amount</span>
+                <strong>
+                  ₹{((Number(booking.totalAmount) || 0) + (Number(booking.securityDepositAmount) || 0)).toLocaleString('en-IN')}
+                </strong>
               </div>
 
               <div className="invoice-footer-note">
@@ -535,7 +625,11 @@ export default function BookingDetailPage() {
 
         {/* Modal: Cancellation Quote & Confirmation */}
         {cancelModalOpen && (
-          <div style={{
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="extension-modal-title"
+            style={{
             position: 'fixed',
             inset: 0,
             background: 'rgba(0,0,0,0.5)',
@@ -635,7 +729,7 @@ export default function BookingDetailPage() {
               maxWidth: '460px',
               width: '100%',
             }}>
-              <h2 style={{ fontSize: '18px', fontWeight: '800', color: '#111827', margin: '0 0 12px 0' }}>
+              <h2 id="extension-modal-title" style={{ fontSize: '18px', fontWeight: '800', color: '#111827', margin: '0 0 12px 0' }}>
                 Extend Your Rental
               </h2>
               <p style={{ fontSize: '13px', color: '#6B7280', margin: '0 0 16px 0' }}>
@@ -650,25 +744,68 @@ export default function BookingDetailPage() {
                   type="datetime-local"
                   required
                   value={newEndAt}
-                  onChange={(e) => setNewEndAt(e.target.value)}
+                  min={booking?.endAt ? toLocalDateTimeInput(new Date(booking.endAt)) : undefined}
+                  onChange={(e) => {
+                    setNewEndAt(e.target.value);
+                    setExtensionQuote(null);
+                    setExtensionQuoteFor('');
+                    setExtensionPaymentError('');
+                  }}
                   style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #D1D5DB', marginBottom: '20px' }}
                 />
+
+                <button
+                  type="button"
+                  disabled={!newEndAt || quotingExtension || extending}
+                  onClick={() => void handlePreviewExtension()}
+                  style={{ width: '100%', minHeight: '44px', marginBottom: '16px', background: '#FFF7ED', color: '#C2410C', border: '1px solid #FED7AA', borderRadius: '8px', fontWeight: 700, cursor: 'pointer' }}
+                >
+                  {quotingExtension ? 'Checking availability & price…' : 'Calculate Extension Price'}
+                </button>
+
+                {extensionQuote && extensionQuoteFor === newEndAt && (
+                  <div aria-live="polite" style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '12px', padding: '14px', marginBottom: '16px', fontSize: '13px', color: '#475569' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', marginBottom: '8px' }}>
+                      <span>Additional rental ({extensionQuote.additionalHours} hours)</span>
+                      <strong>₹{Number(extensionQuote.additionalAmount).toLocaleString('en-IN')}</strong>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', marginBottom: '10px' }}>
+                      <span>GST (18%)</span>
+                      <strong>₹{Number(extensionQuote.taxAmount).toLocaleString('en-IN')}</strong>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', borderTop: '1px solid #CBD5E1', paddingTop: '10px', color: '#111827', fontSize: '15px' }}>
+                      <strong>Payable now</strong>
+                      <strong>₹{Number(extensionQuote.totalAmount).toLocaleString('en-IN')}</strong>
+                    </div>
+                  </div>
+                )}
+
+                {extensionPaymentError && (
+                  <p role="alert" style={{ background: '#FEF2F2', color: '#B91C1C', border: '1px solid #FECACA', padding: '10px 12px', borderRadius: '8px', fontSize: '12px', marginBottom: '16px' }}>
+                    {extensionPaymentError}
+                  </p>
+                )}
 
                 <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
                   <button
                     type="button"
-                    onClick={() => setExtensionModalOpen(false)}
+                    disabled={extending}
+                    onClick={() => {
+                      setExtensionModalOpen(false);
+                      setExtensionQuote(null);
+                      setExtensionPaymentError('');
+                    }}
                     style={{ background: '#F3F4F6', border: 'none', padding: '10px 18px', borderRadius: '8px', fontWeight: '600', cursor: 'pointer' }}
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    disabled={extending}
+                    disabled={extending || !extensionQuote || extensionQuoteFor !== newEndAt}
                     className="btn-app"
                     style={{ padding: '10px 18px', borderRadius: '8px' }}
                   >
-                    {extending ? 'Calculating & Extending...' : 'Pay & Confirm Extension'}
+                    {extending ? 'Waiting for payment…' : extensionQuote ? `Pay ₹${Number(extensionQuote.totalAmount).toLocaleString('en-IN')} & Confirm` : 'Pay & Confirm Extension'}
                   </button>
                 </div>
               </form>

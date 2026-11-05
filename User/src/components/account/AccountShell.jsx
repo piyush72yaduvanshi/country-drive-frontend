@@ -1,0 +1,296 @@
+import React, { useState, useEffect } from 'react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
+import { useWishlist } from '../../context/WishlistContext';
+import { bookingService } from '../../services/bookingService';
+import { kycService } from '../../services/kycService';
+import {
+  User,
+  Sparkles,
+  Car,
+  Heart,
+  ShieldCheck,
+  Phone,
+  Lock,
+  Bell,
+  LogOut,
+  ExternalLink,
+  ChevronRight,
+  CheckCircle2,
+  Mail,
+  ArrowRight
+} from 'lucide-react';
+
+export const ACCOUNT_NAV_ITEMS = [
+  { id: 'personal', label: 'Personal Details', icon: User, path: '/profile?tab=personal', subtitle: 'Name, email & personal info' },
+  { id: 'subscription', label: 'My Subscription', icon: Sparkles, path: '/profile?tab=subscription', subtitle: 'Active plan, benefits & usage' },
+  { id: 'bookings', label: 'My Bookings', icon: Car, path: '/my-bookings', altPath: '/profile?tab=bookings', subtitle: 'Active, upcoming & past trips' },
+  { id: 'saved', label: 'Saved Vehicles', icon: Heart, path: '/profile?tab=saved', subtitle: 'Wishlist & shortlisted cars' },
+  { id: 'kyc', label: 'Driving License & KYC', icon: ShieldCheck, path: '/profile?tab=kyc', subtitle: 'DL number & vehicle permits' },
+  { id: 'emergency', label: 'Emergency Contacts', icon: Phone, path: '/profile?tab=emergency', subtitle: 'Next of kin & contact person' },
+  { id: 'security', label: 'Account Security', icon: Lock, path: '/profile?tab=security', subtitle: 'Password & phone verification' },
+  { id: 'preferences', label: 'Preferences & Alerts', icon: Bell, path: '/profile?tab=preferences', subtitle: 'Languages & trip notifications' },
+];
+
+export default function AccountShell({ activeTab, onSelectTab, children }) {
+  const { user, isAuthenticated, openAuthModal, logout } = useAuth();
+  const { count: wishlistCount } = useWishlist();
+  const { showToast } = useToast();
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const [bookingCount, setBookingCount] = useState(0);
+  const [kycStatus, setKycStatus] = useState(null);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    let isMounted = true;
+    Promise.allSettled([
+      bookingService.getBookings(),
+      kycService.getStatus()
+    ]).then(([bookingsRes, kycRes]) => {
+      if (!isMounted) return;
+      if (bookingsRes.status === 'fulfilled') {
+        const list = Array.isArray(bookingsRes.value) ? bookingsRes.value : (bookingsRes.value?.bookings || []);
+        setBookingCount(list.length);
+      }
+      if (kycRes.status === 'fulfilled') {
+        setKycStatus(kycRes.value);
+      }
+    });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [isAuthenticated]);
+
+  const handleLogout = () => {
+    logout();
+    showToast('You have been signed out successfully', 'info');
+    navigate('/');
+  };
+
+  const isVerified = user?.isKycVerified || kycStatus?.kycStatus === 'VERIFIED';
+  const kycStatusLabel = isVerified
+    ? 'VERIFIED'
+    : kycStatus?.kycStatus || user?.kycStatus || 'PENDING';
+
+  if (!isAuthenticated) {
+    return (
+      <div className="account-page">
+        <div className="account-container" style={{ padding: '80px 20px', minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div className="account-unauth-card">
+            <div className="account-unauth-icon">
+              <User size={32} />
+            </div>
+            <h2>Sign In to Access Your Account</h2>
+            <p>
+              Please sign in with your verified mobile number to view personal details, subscriptions, bookings, and KYC status.
+            </p>
+            <button
+              type="button"
+              className="btn-app"
+              onClick={() => openAuthModal('login')}
+              style={{ width: '100%', justifyContent: 'center', padding: '13px', fontSize: '15px' }}
+            >
+              <span>Sign In to Account</span>
+              <ArrowRight size={18} />
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const handleNavClick = (item) => {
+    if (onSelectTab) {
+      onSelectTab(item.id);
+    } else {
+      navigate(item.path);
+    }
+  };
+
+  return (
+    <div className="account-page">
+      <div className="account-container">
+        {/* User Account Header Banner */}
+        <header className="account-header-card">
+          <div className="account-user-meta">
+            <div className="account-user-avatar">
+              {user?.avatarUrl ? (
+                <img src={user.avatarUrl} alt={user.name || 'User'} />
+              ) : (
+                <span>{(user?.name || 'U').charAt(0).toUpperCase()}</span>
+              )}
+            </div>
+
+            <div className="account-user-info">
+              <div className="account-user-name-row">
+                <h1 className="account-user-name">{user?.name || 'CountryDrive Member'}</h1>
+                <span className="account-role-pill">{user?.role || 'Customer'}</span>
+              </div>
+              <div className="account-contact-row">
+                {user?.phone && (
+                  <span className="account-contact-item">
+                    <Phone size={13} />
+                    <span>{user.phone}</span>
+                    <CheckCircle2 size={12} color="#16A34A" title="Phone verified via OTP" />
+                  </span>
+                )}
+                {user?.email && (
+                  <span className="account-contact-item">
+                    <Mail size={13} />
+                    <span>{user.email}</span>
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="account-header-badges">
+            <button
+              type="button"
+              onClick={() => handleNavClick({ id: 'bookings', path: '/my-bookings' })}
+              className={`account-badge-pill ${activeTab === 'bookings' ? 'active' : ''}`}
+            >
+              <Car size={14} color="var(--orange-primary)" />
+              <span>{bookingCount} Bookings</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleNavClick({ id: 'saved', path: '/profile?tab=saved' })}
+              className={`account-badge-pill ${activeTab === 'saved' ? 'active' : ''}`}
+            >
+              <Heart size={14} fill="#EF4444" color="#EF4444" />
+              <span>{wishlistCount} Saved</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleNavClick({ id: 'kyc', path: '/profile?tab=kyc' })}
+              className={`account-badge-pill account-kyc-pill ${isVerified ? 'verified' : 'pending'}`}
+            >
+              <ShieldCheck size={14} />
+              <span>KYC: {kycStatusLabel}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="account-signout-btn"
+              title="Sign out of CountryDrive"
+            >
+              <LogOut size={13} />
+              <span>Sign Out</span>
+            </button>
+          </div>
+        </header>
+
+        {/* Compact Navigation Bar on Tablet & Mobile (<1024px) */}
+        <nav className="account-compact-nav" aria-label="Account Navigation">
+          <div className="account-compact-nav-inner">
+            {ACCOUNT_NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const isCur = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleNavClick(item)}
+                  className={`account-compact-nav-btn ${isCur ? 'active' : ''}`}
+                >
+                  <Icon size={14} />
+                  <span>{item.label}</span>
+                  {item.id === 'bookings' && bookingCount > 0 && (
+                    <span className="compact-nav-badge">{bookingCount}</span>
+                  )}
+                  {item.id === 'saved' && wishlistCount > 0 && (
+                    <span className="compact-nav-badge wishlist">{wishlistCount}</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+
+        {/* Account Layout Grid: Persistent Sidebar (Desktop) + Content Area */}
+        <div className="account-grid">
+          {/* Desktop Persistent Sidebar (≥1024px) */}
+          <aside className="account-sidebar">
+            <span className="account-sidebar-heading">ACCOUNT SETTINGS</span>
+
+            <nav className="account-sidebar-nav">
+              {ACCOUNT_NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const isCur = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleNavClick(item)}
+                    className={`account-nav-btn ${isCur ? 'active' : ''}`}
+                  >
+                    <div className="account-nav-icon-wrap">
+                      <Icon size={18} />
+                    </div>
+
+                    <div className="account-nav-text-wrap">
+                      <div className="account-nav-title-row">
+                        <span className="account-nav-title">{item.label}</span>
+                        {item.id === 'bookings' && bookingCount > 0 && (
+                          <span className={`account-nav-count ${isCur ? 'active' : ''}`}>
+                            {bookingCount}
+                          </span>
+                        )}
+                        {item.id === 'saved' && wishlistCount > 0 && (
+                          <span className={`account-nav-count wishlist ${isCur ? 'active' : ''}`}>
+                            {wishlistCount}
+                          </span>
+                        )}
+                        {item.id === 'kyc' && (
+                          <span className={`account-nav-count kyc ${isVerified ? 'verified' : 'pending'}`}>
+                            {isVerified ? '✓' : '!'}
+                          </span>
+                        )}
+                      </div>
+                      <span className="account-nav-subtitle">{item.subtitle}</span>
+                    </div>
+
+                    <ChevronRight size={14} className="account-nav-arrow" />
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className="account-sidebar-footer">
+              <Link to="/kyc" className="account-portal-link">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <ShieldCheck size={16} color="var(--orange-primary)" />
+                  <span>Full KYC Verification</span>
+                </div>
+                <ExternalLink size={13} />
+              </Link>
+
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="account-sidebar-logout-btn"
+              >
+                <LogOut size={15} />
+                <span>Sign Out Account</span>
+              </button>
+            </div>
+          </aside>
+
+          {/* Main Content Area */}
+          <main className="account-main-content">
+            {children}
+          </main>
+        </div>
+      </div>
+    </div>
+  );
+}

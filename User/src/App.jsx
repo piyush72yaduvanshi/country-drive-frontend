@@ -29,6 +29,8 @@ import SubscriptionsPage from './pages/SubscriptionsPage';
 import SupportPage from './pages/SupportPage';
 import WishlistPage from './pages/WishlistPage';
 import NotFoundPage from './pages/NotFoundPage';
+import LegalPage from './pages/LegalPage';
+import CookieConsent from './components/CookieConsent';
 
 // Modals
 import SearchModal from './components/SearchModal';
@@ -73,8 +75,8 @@ function MainLayout() {
       {/* Global Navigation Header */}
       <Navbar
         onOpenSearch={() => setSearchModalOpen(true)}
-        onOpenAppModal={() => setAppModalOpen(true)}
       />
+      <CookieConsent />
 
       {/* Page Content Router */}
       <main className="main-content-flow">
@@ -98,12 +100,13 @@ function MainLayout() {
           <Route path="/how-it-works" element={<HowItWorksPage />} />
           <Route path="/faqs" element={<FaqPage />} />
           <Route path="/contact" element={<ContactPage />} />
+          <Route path="/legal/:slug" element={<LegalPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>
 
       {/* Global Footer */}
-      <Footer onNavClick={(url) => {}} />
+      <Footer />
 
       {/* Global Interactive Modals */}
       {searchModalOpen && (

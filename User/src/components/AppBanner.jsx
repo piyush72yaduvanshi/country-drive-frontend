@@ -29,10 +29,10 @@ export default function AppBanner({ onOpenAppModal }) {
 
         <div className="app-banner-buttons">
           <button type="button" className="btn-app-download" onClick={onOpenAppModal}>
-            <span>Get on Google Play</span>
+            <span>Coming Soon on Google Play</span>
           </button>
           <button type="button" className="btn-app-download" onClick={onOpenAppModal}>
-            <span>Download on App Store</span>
+            <span>Coming Soon on App Store</span>
           </button>
         </div>
       </div>

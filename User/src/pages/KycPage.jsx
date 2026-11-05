@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { kycService } from '../services/kycService';
 import { uploadService } from '../services/uploadService';
+import LiveCameraModal from '../components/common/LiveCameraModal';
 import {
   ShieldCheck,
   Upload,
@@ -57,6 +58,7 @@ export default function KycPage() {
   const [cameraLoading, setCameraLoading] = useState(false);
   const [cameraError, setCameraError] = useState(null);
   const [capturedPhoto, setCapturedPhoto] = useState(null);
+  const [cameraDocType, setCameraDocType] = useState(null);
   const videoRef = useRef(null);
   const streamRef = useRef(null);
 
@@ -650,7 +652,7 @@ export default function KycPage() {
                         )}
                       </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0, flexWrap: 'wrap' }}>
                         {uploaded?.fileUrl && typeof uploaded.fileUrl === 'string' && uploaded.fileUrl.startsWith('data:image') && (
                           <img
                             src={uploaded.fileUrl}
@@ -658,19 +660,46 @@ export default function KycPage() {
                             style={{ width: '38px', height: '38px', borderRadius: '6px', objectFit: 'cover', border: '1px solid #BBF7D0' }}
                           />
                         )}
+
+                        {/* Live Camera Capture Option */}
+                        <button
+                          type="button"
+                          onClick={() => setCameraDocType(docType)}
+                          disabled={uploading}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '5px',
+                            padding: '7px 11px',
+                            borderRadius: '8px',
+                            background: '#FFF7ED',
+                            color: 'var(--orange-primary)',
+                            border: '1px solid #FED7AA',
+                            fontSize: '11.5px',
+                            fontWeight: 700,
+                            cursor: uploading ? 'wait' : 'pointer',
+                            boxShadow: '0 1px 2px rgba(255, 95, 0, 0.08)',
+                          }}
+                          title="Capture document live with camera"
+                        >
+                          <Camera size={13} />
+                          <span>Live Capture</span>
+                        </button>
+
+                        {/* Device File Upload Option */}
                         <label
                           htmlFor={`doc-input-${docType.id}`}
                           className="doc-file-label"
                           style={{
                             display: 'inline-flex',
                             alignItems: 'center',
-                            gap: '6px',
-                            padding: '8px 14px',
+                            gap: '5px',
+                            padding: '7px 12px',
                             borderRadius: '8px',
                             background: uploaded ? '#FFFFFF' : '#0F172A',
                             color: uploaded ? '#0F172A' : '#FFFFFF',
                             border: '1px solid #CBD5E1',
-                            fontSize: '12px',
+                            fontSize: '11.5px',
                             fontWeight: 700,
                             cursor: uploading ? 'wait' : 'pointer',
                             boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
@@ -1185,6 +1214,21 @@ export default function KycPage() {
           </div>
         </div>
       )}
+      {/* Live Document Camera Modal */}
+      <LiveCameraModal
+        isOpen={Boolean(cameraDocType)}
+        onClose={() => setCameraDocType(null)}
+        title={cameraDocType ? `Live Capture: ${cameraDocType.label}` : 'Live Camera Capture'}
+        guidanceText="Align your physical document flat and clearly within the guide frame."
+        defaultFacingMode="environment"
+        filenamePrefix={cameraDocType?.id?.toLowerCase() || 'kyc_doc'}
+        onCapture={(file) => {
+          if (cameraDocType) {
+            handleDocumentFileUpload(cameraDocType.id, file);
+          }
+          setCameraDocType(null);
+        }}
+      />
     </div>
   );
 }

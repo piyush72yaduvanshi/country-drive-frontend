@@ -69,6 +69,13 @@ export const vehiclesApi = {
   },
 
   /**
+   * Get vehicle compliance documents: GET /api/v1/admin/vehicles/:id/documents
+   */
+  async getDocuments(id) {
+    return apiClient.get(`/admin/vehicles/${id}/documents`);
+  },
+
+  /**
    * Approve vehicle compliance document: POST /api/v1/admin/vehicles/:id/documents/:documentId/approve
    */
   async approveDocument(id, documentId, { notes } = {}) {

@@ -1,6 +1,4 @@
 
-'use client';
-
 import React, { useState, useMemo } from 'react';
 import {
   Plus,
@@ -20,14 +18,18 @@ import {
   AlertTriangle,
   Upload,
   Edit3,
-  Trash2
+  Trash2,
+  Camera
 } from 'lucide-react';
 
 import { vendorApi } from '../lib/api';
 import EditVehicleModal from './EditVehicleModal';
+import LiveCameraModal from './common/LiveCameraModal';
 
-const DEFAULT_VEHICLE_IMAGE =
-  'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=800&q=80';
+const normalizeMediaUrl = (url) => {
+  if (!url || typeof url !== 'string') return url;
+  return url.replace(/http:\/\/host\.docker\.internal:9000/g, 'http://localhost:9000');
+};
 
 // =====================================================
 // VEHICLE PHOTO HELPER
@@ -41,7 +43,7 @@ const getVehiclePhotos = (vehicle) => {
   const addPhoto = (src, label, id = null, isPrimary = false) => {
     if (!src || typeof src !== 'string') return;
 
-    const normalizedSrc = src.trim();
+    const normalizedSrc = normalizeMediaUrl(src.trim());
 
     if (!normalizedSrc) return;
 
@@ -109,7 +111,6 @@ const getVehiclePhotos = (vehicle) => {
 export default function VehiclesTab({
   vehicles = [],
   onOpenAddModal,
-  onToggleStatus,
   onSaveVehicle,
   onUpdateVehicle,
   onDeleteVehicle,
@@ -146,6 +147,8 @@ export default function VehiclesTab({
 
   const [docError, setDocError] = useState('');
   const [docSuccess, setDocSuccess] = useState('');
+  const [liveCameraGalleryOpen, setLiveCameraGalleryOpen] = useState(false);
+  const [liveCameraDocOpen, setLiveCameraDocOpen] = useState(false);
 
   const [newDocType, setNewDocType] = useState('RC_FRONT');
   const [newDocNumber, setNewDocNumber] = useState('');
@@ -212,16 +215,8 @@ export default function VehiclesTab({
 
     const photos = getVehiclePhotos(vehicle);
 
-    const finalPhotos = photos.length > 0
-      ? photos
-      : [
-          {
-            id: null,
-            label: 'Default Vehicle View',
-            src: DEFAULT_VEHICLE_IMAGE,
-            isPrimary: false,
-          },
-        ];
+    if (photos.length === 0) return;
+    const finalPhotos = photos;
 
     setGalleryPhotos(finalPhotos);
     setGalleryVehicle(vehicle);
@@ -257,12 +252,7 @@ export default function VehiclesTab({
   // UPLOAD ADDITIONAL PHOTO
   // =====================================================
 
-  const handleUploadAdditionalPhoto = async (e) => {
-
-    const file = e.target.files?.[0];
-
-    e.target.value = '';
-
+  const uploadVehiclePhotoFile = async (file) => {
     if (!file || !galleryVehicle) return;
 
     if (!file.type.startsWith('image/')) {
@@ -276,7 +266,6 @@ export default function VehiclesTab({
     }
 
     try {
-
       setUploadingPhoto(true);
 
       const res = await vendorApi.uploadFile(file, {
@@ -329,13 +318,16 @@ export default function VehiclesTab({
       alert('Photo uploaded successfully!');
 
     } catch (err) {
-
       alert(err?.message || 'Failed to upload photo.');
-
     } finally {
-
       setUploadingPhoto(false);
     }
+  };
+
+  const handleUploadAdditionalPhoto = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (file) await uploadVehiclePhotoFile(file);
   };
 
   // =====================================================
@@ -716,8 +708,7 @@ export default function VehiclesTab({
 
             const photos = getVehiclePhotos(vehicle);
 
-            const primaryPhoto =
-              photos[0]?.src || DEFAULT_VEHICLE_IMAGE;
+            const primaryPhoto = photos[0]?.src;
 
             return (
 
@@ -731,17 +722,22 @@ export default function VehiclesTab({
                 <div
                   className="relative h-44 bg-gray-100 cursor-pointer overflow-hidden group"
                   onClick={() => openVehicleGallery(vehicle, 0)}
+                  aria-label={photos.length ? `View photos for ${vehicle.name}` : 'No vehicle photos uploaded'}
                 >
 
-                  <img
-                    src={primaryPhoto}
-                    alt={vehicle.name || `${vehicle.make || ''} ${vehicle.model || ''}`}
-                    loading="lazy"
-                    onError={(e) => {
-                      e.currentTarget.src = DEFAULT_VEHICLE_IMAGE;
-                    }}
-                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                  />
+                  {primaryPhoto ? (
+                    <img
+                      src={primaryPhoto}
+                      alt={vehicle.name || `${vehicle.make || ''} ${vehicle.model || ''}`}
+                      loading="lazy"
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    />
+                  ) : (
+                    <div className="flex h-full flex-col items-center justify-center gap-2 text-slate-400">
+                      <ImageIcon className="h-8 w-8" />
+                      <span className="text-xs">No vehicle photos uploaded</span>
+                    </div>
+                  )}
 
                   <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-3">
 
@@ -849,9 +845,6 @@ export default function VehiclesTab({
                             src={photo.src}
                             alt={photo.label}
                             loading="lazy"
-                            onError={(e) => {
-                              e.currentTarget.src = DEFAULT_VEHICLE_IMAGE;
-                            }}
                             className="h-full w-full object-cover"
                           />
 
@@ -897,8 +890,8 @@ export default function VehiclesTab({
 
                       </div>
 
-                      <span className="text-[11px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
-                        {vehicle.city || 'City unset'}
+                      <span className="text-[11px] font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded flex items-center gap-1">
+                        {vehicle.city || 'City unset'}{vehicle.state ? `, ${vehicle.state}` : ''}
                       </span>
 
                     </div>
@@ -1027,24 +1020,24 @@ export default function VehiclesTab({
 
                       <button
                         type="button"
-                        onClick={() => onToggleStatus?.(vehicle.id)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-100"
+                        disabled
+                        title="The backend does not expose a vendor availability action."
+                        className="inline-flex cursor-not-allowed items-center gap-1 rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1.5 text-xs font-semibold text-gray-500"
                       >
                         <RefreshCw className="h-3 w-3" />
-                        {['ACTIVE', 'AVAILABLE'].includes(vehicle.status)
-                          ? 'Set Offline'
-                          : 'Set Available'}
+                        Availability unavailable
                       </button>
 
                     </div>
 
                     <button
                       type="button"
-                      onClick={() => setVehicleToDelete(vehicle)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-rose-100 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+                      disabled
+                      title="The backend does not expose a vendor vehicle delete/deactivate endpoint."
+                      className="inline-flex cursor-not-allowed items-center gap-1 rounded-lg border border-rose-100 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-400"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
-                      Delete
+                      Delete unavailable
                     </button>
 
                   </div>
@@ -1214,11 +1207,22 @@ export default function VehiclesTab({
 
               <div className="flex items-center gap-2">
 
-                <label className={`cursor-pointer inline-flex items-center gap-1 bg-indigo-50 text-indigo-700 text-xs font-semibold px-3 py-1 rounded-lg border border-indigo-200 ${uploadingPhoto ? 'opacity-50 pointer-events-none' : ''}`}>
+                <button
+                  type="button"
+                  onClick={() => setLiveCameraGalleryOpen(true)}
+                  disabled={uploadingPhoto}
+                  className={`inline-flex items-center gap-1 bg-indigo-50 text-indigo-700 text-xs font-semibold px-3 py-1 rounded-lg border border-indigo-200 hover:bg-indigo-100 transition shadow-xs ${uploadingPhoto ? 'opacity-50 pointer-events-none' : ''}`}
+                  title="Capture live photo with camera"
+                >
+                  <Camera className="h-3.5 w-3.5" />
+                  <span>Live Photo</span>
+                </button>
+
+                <label className={`cursor-pointer inline-flex items-center gap-1 bg-white text-slate-700 text-xs font-semibold px-3 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 transition shadow-xs ${uploadingPhoto ? 'opacity-50 pointer-events-none' : ''}`}>
 
                   <Upload className="h-3.5 w-3.5" />
 
-                  {uploadingPhoto ? 'Uploading...' : 'Add Photo'}
+                  {uploadingPhoto ? 'Uploading...' : 'Upload File'}
 
                   <input
                     type="file"
@@ -1260,11 +1264,8 @@ export default function VehiclesTab({
             <div className="relative w-full flex items-center justify-center bg-black rounded-xl overflow-hidden h-[55vh]">
 
               <img
-                src={galleryPhotos[currentIndex]?.src || DEFAULT_VEHICLE_IMAGE}
+                src={galleryPhotos[currentIndex]?.src}
                 alt="Vehicle view"
-                onError={(e) => {
-                  e.currentTarget.src = DEFAULT_VEHICLE_IMAGE;
-                }}
                 className="max-h-full max-w-full object-contain"
               />
 
@@ -1315,9 +1316,6 @@ export default function VehiclesTab({
                   <img
                     src={photo.src}
                     alt={photo.label}
-                    onError={(e) => {
-                      e.currentTarget.src = DEFAULT_VEHICLE_IMAGE;
-                    }}
                     className="h-full w-full object-cover"
                   />
 
@@ -1480,7 +1478,7 @@ export default function VehiclesTab({
                             type="button"
                             onClick={() => setActiveDocPreview({
                               title: doc.documentType || 'Document',
-                              src: doc.fileUrl,
+                              src: normalizeMediaUrl(doc.fileUrl),
                             })}
                             className="flex items-center gap-1 text-xs bg-white text-indigo-700 border px-2.5 py-1.5 rounded-lg font-semibold"
                           >
@@ -1666,20 +1664,29 @@ export default function VehiclesTab({
                   </span>
                 </div>
 
-                <label className="cursor-pointer text-xs font-semibold text-indigo-700 bg-white border border-gray-200 px-3 py-1.5 rounded-lg shrink-0">
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setLiveCameraDocOpen(true)}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-3 py-1.5 rounded-lg hover:bg-indigo-100 transition shadow-xs"
+                    title="Scan document live with camera"
+                  >
+                    <Camera className="h-3.5 w-3.5" />
+                    <span>Live Scan</span>
+                  </button>
 
-                  {newDocFile ? 'Change File' : 'Browse'}
-
-                  <input
-                    type="file"
-                    accept="image/*,.pdf"
-                    onChange={(e) => {
-                      setNewDocFile(e.target.files?.[0] || null);
-                    }}
-                    className="hidden"
-                  />
-
-                </label>
+                  <label className="cursor-pointer text-xs font-semibold text-slate-700 bg-white border border-gray-200 px-3 py-1.5 rounded-lg shrink-0 hover:bg-gray-50 transition shadow-xs">
+                    {newDocFile ? 'Change File' : 'Browse'}
+                    <input
+                      type="file"
+                      accept="image/*,.pdf"
+                      onChange={(e) => {
+                        setNewDocFile(e.target.files?.[0] || null);
+                      }}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
 
               </div>
 
@@ -1770,9 +1777,6 @@ export default function VehiclesTab({
                 <img
                   src={activeDocPreview.src}
                   alt={activeDocPreview.title}
-                  onError={(e) => {
-                    e.currentTarget.src = DEFAULT_VEHICLE_IMAGE;
-                  }}
                   className="max-h-full max-w-full object-contain"
                 />
 
@@ -1786,6 +1790,35 @@ export default function VehiclesTab({
 
       )}
 
+      {/* Live Camera for Vehicle Gallery Photos */}
+      <LiveCameraModal
+        isOpen={liveCameraGalleryOpen}
+        onClose={() => setLiveCameraGalleryOpen(false)}
+        title="Live Vehicle Photo"
+        guidanceText="Capture a clear live angle of this vehicle."
+        defaultFacingMode="environment"
+        filenamePrefix="vehicle_gallery"
+        themeColor="#4F46E5"
+        onCapture={(file) => {
+          setLiveCameraGalleryOpen(false);
+          uploadVehiclePhotoFile(file);
+        }}
+      />
+
+      {/* Live Camera for Vehicle Documents */}
+      <LiveCameraModal
+        isOpen={liveCameraDocOpen}
+        onClose={() => setLiveCameraDocOpen(false)}
+        title="Live Document Scan"
+        guidanceText="Position the physical document flat and clearly inside the frame."
+        defaultFacingMode="environment"
+        filenamePrefix="vehicle_doc"
+        themeColor="#4F46E5"
+        onCapture={(file) => {
+          setNewDocFile(file);
+          setLiveCameraDocOpen(false);
+        }}
+      />
     </div>
   );
 }

@@ -8,7 +8,10 @@ export function WishlistProvider({ children }) {
   const [wishlist, setWishlist] = useState(() => {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
-      return stored ? JSON.parse(stored) : [];
+      const saved = stored ? JSON.parse(stored) : [];
+      return Array.isArray(saved)
+        ? saved.filter((vehicle) => vehicle?.id).map(({ id }) => ({ id }))
+        : [];
     } catch (e) {
       console.warn('Failed to parse wishlist from local storage', e);
       return [];
@@ -40,19 +43,7 @@ export function WishlistProvider({ children }) {
         setWishlist((prev) => prev.filter((v) => String(v.id) !== String(vehicle.id)));
         showToast('Removed from Saved Vehicles', 'info');
       } else {
-        const item = {
-          id: vehicle.id,
-          name: vehicle.name,
-          image: vehicle.image,
-          price: vehicle.price,
-          priceUnit: vehicle.priceUnit || 'hour',
-          fuel: vehicle.fuel,
-          transmission: vehicle.transmission,
-          seats: vehicle.seats,
-          rating: vehicle.rating,
-          type: vehicle.type || vehicle.category,
-        };
-        setWishlist((prev) => [item, ...prev]);
+        setWishlist((prev) => [{ id: vehicle.id }, ...prev]);
         showToast('Added to Saved Vehicles ❤️', 'success');
       }
     },

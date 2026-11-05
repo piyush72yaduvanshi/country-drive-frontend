@@ -1,22 +1,21 @@
-'use client';
-
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
-import { vendorApi } from '../lib/api';
-import { VENDOR_DATA } from '../data';
-import VendorAuthScreen from '../components/VendorAuthScreen';
-import VendorSidebar from '../components/VendorSidebar';
-import OverviewTab from '../components/OverviewTab';
-import VehiclesTab from '../components/VehiclesTab';
-import BookingsTab from '../components/BookingTab';
-import EarningsTab from '../components/EarningsTab';
-import SettlementsTab from '../components/SettlementsTab';
-import ReviewsTab from '../components/ReviewsTab';
-import NotificationsTab from '../components/NotificationsTab';
-import KycTab from '../components/KycTab';
-import VendorReportsAndSupportTab from '../components/VendorReportsAndSupportTab';
-import VendorProfileAndSettingsTab from '../components/VendorProfileAndSettingsTab';
-import InspectionModal from '../components/InspectionModal';
-import AddVehicleModal from '../components/AddVehicleModal';
+import { vendorApi } from './lib/api';
+import VendorAuthScreen from './components/VendorAuthScreen';
+import VendorSidebar from './components/VendorSidebar';
+import OverviewTab from './components/OverviewTab';
+import VehiclesTab from './components/VehiclesTab';
+import BookingsTab from './components/BookingTab';
+import EarningsTab from './components/EarningsTab';
+import SettlementsTab from './components/SettlementsTab';
+import ReviewsTab from './components/ReviewsTab';
+import NotificationsTab from './components/NotificationsTab';
+import KycTab from './components/KycTab';
+import VendorReportsAndSupportTab from './components/VendorReportsAndSupportTab';
+import VendorProfileAndSettingsTab from './components/VendorProfileAndSettingsTab';
+import InspectionModal from './components/InspectionModal';
+import AddVehicleModal from './components/AddVehicleModal';
+import CookieConsent from './components/CookieConsent';
+import VendorLegalPage from './components/VendorLegalPage';
 import {
   RefreshCw,
   Menu,
@@ -35,6 +34,7 @@ import {
 export default function VendorDashboard() {
   const [mounted, setMounted] = useState(false);
   const [authChecking, setAuthChecking] = useState(true);
+  const [authError, setAuthError] = useState('');
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -44,9 +44,11 @@ export default function VendorDashboard() {
   // Authenticated Real Host State
   const [currentHost, setCurrentHost] = useState<any>(null);
 
-  const [stats, setStats] = useState<any>(VENDOR_DATA.stats);
+  const [stats, setStats] = useState<any>({});
   const [vehicles, setVehicles] = useState<any[]>([]);
   const [bookings, setBookings] = useState<any[]>([]);
+  const [bookingsError, setBookingsError] = useState('');
+  const [syncError, setSyncError] = useState('');
   const [ledger, setLedger] = useState<any[]>([]);
   const [notifications, setNotifications] = useState<any[]>([]);
 
@@ -62,11 +64,15 @@ export default function VendorDashboard() {
 
   // Map backend vehicle to UI vehicle shape with full properties & media
   const mapBackendVehicle = (v: any) => {
-    const primaryMedia = v.media?.find((m: any) => m.isPrimary) || v.media?.[0];
-    const primaryImg =
-      primaryMedia?.fileUrl ||
-      primaryMedia?.url ||
-      'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=500&q=80';
+    const orderedMedia = [...(v.media || [])].sort((a: any, b: any) => {
+      if (Boolean(a.isPrimary) !== Boolean(b.isPrimary)) {
+        return a.isPrimary ? -1 : 1;
+      }
+      return (a.sortOrder ?? Number.MAX_SAFE_INTEGER) - (b.sortOrder ?? Number.MAX_SAFE_INTEGER);
+    });
+    const primaryMedia = orderedMedia.find((m: any) => m.mediaType === 'IMAGE' && m.isPrimary)
+      || orderedMedia.find((m: any) => m.mediaType === 'IMAGE');
+    const primaryImg = primaryMedia?.fileUrl || primaryMedia?.url || '';
 
     return {
       id: v.id,
@@ -76,11 +82,11 @@ export default function VendorDashboard() {
       variant: v.variant || '',
       regNumber: v.registrationNumber || '',
       registrationNumber: v.registrationNumber || '',
-      category: v.category || 'SUV',
+      category: v.category || '',
       rawCategory: v.category,
-      fuelType: v.fuelType || 'PETROL',
+      fuelType: v.fuelType || '',
       rawFuelType: v.fuelType,
-      transmission: v.transmission || 'Manual',
+      transmission: v.transmission || '',
       manufacturingYear: v.manufacturingYear ? Number(v.manufacturingYear) : null,
       registrationYear: v.registrationYear ? Number(v.registrationYear) : null,
       color: v.color || '',
@@ -89,21 +95,21 @@ export default function VendorDashboard() {
       batteryCapacity: v.batteryCapacity ? Number(v.batteryCapacity) : null,
       city: v.city || '',
       state: v.state || '',
-      country: v.country || 'IN',
-      latitude: v.latitude ? Number(v.latitude) : null,
-      longitude: v.longitude ? Number(v.longitude) : null,
-      status: v.status || 'DRAFT',
+      country: v.country || '',
+      latitude: v.latitude !== undefined && v.latitude !== null ? Number(v.latitude) : null,
+      longitude: v.longitude !== undefined && v.longitude !== null ? Number(v.longitude) : null,
+      status: v.status || 'Unknown',
       rawStatus: v.status,
       verificationStatus: v.verificationStatus || 'PENDING',
-      hourlyRate: v.hourlyRate ? Number(v.hourlyRate) : 0,
-      ratePerHour: v.hourlyRate ? Number(v.hourlyRate) : 0,
+      hourlyRate: v.hourlyRate !== undefined && v.hourlyRate !== null ? Number(v.hourlyRate) : null,
+      ratePerHour: v.hourlyRate !== undefined && v.hourlyRate !== null ? Number(v.hourlyRate) : null,
       dailyRate: v.dailyRate ? Number(v.dailyRate) : null,
-      includedKm: v.includedKm !== undefined && v.includedKm !== null ? Number(v.includedKm) : 10,
-      includedKmPerHour: v.includedKm !== undefined && v.includedKm !== null ? Number(v.includedKm) : 10,
-      extraKmRate: v.extraKmRate !== undefined && v.extraKmRate !== null ? Number(v.extraKmRate) : 15,
+      includedKm: v.includedKm !== undefined && v.includedKm !== null ? Number(v.includedKm) : null,
+      includedKmPerHour: v.includedKm !== undefined && v.includedKm !== null ? Number(v.includedKm) : null,
+      extraKmRate: v.extraKmRate !== undefined && v.extraKmRate !== null ? Number(v.extraKmRate) : null,
       extraHourRate: v.extraHourRate !== undefined && v.extraHourRate !== null ? Number(v.extraHourRate) : null,
-      securityDeposit: v.securityDeposit !== undefined && v.securityDeposit !== null ? Number(v.securityDeposit) : 1000,
-      odometerReading: v.odometerReading !== undefined && v.odometerReading !== null ? Number(v.odometerReading) : 0,
+      securityDeposit: v.securityDeposit !== undefined && v.securityDeposit !== null ? Number(v.securityDeposit) : null,
+      odometerReading: v.odometerReading !== undefined && v.odometerReading !== null ? Number(v.odometerReading) : null,
       fuelLevel: v.fuelLevel !== null && v.fuelLevel !== undefined ? Number(v.fuelLevel) : null,
       batteryLevel: v.batteryLevel !== null && v.batteryLevel !== undefined ? Number(v.batteryLevel) : null,
       description: v.description || '',
@@ -115,25 +121,23 @@ export default function VendorDashboard() {
       pucExpiryAt: v.pucExpiryAt ? v.pucExpiryAt : null,
       fitnessExpiryAt: v.fitnessExpiryAt ? v.fitnessExpiryAt : null,
       documents: Array.isArray(v.documents) ? v.documents : [],
-      media: Array.isArray(v.media) ? v.media : [],
+      media: orderedMedia,
       image: primaryImg,
       frontPhoto: primaryImg,
-      rearPhoto: v.media?.[1]?.fileUrl || null,
-      leftPhoto: v.media?.[2]?.fileUrl || null,
-      rightPhoto: v.media?.[3]?.fileUrl || null,
-      interiorPhoto: v.media?.[4]?.fileUrl || null,
-      dashboardPhoto: v.media?.[5]?.fileUrl || null,
+      rearPhoto: orderedMedia[1]?.fileUrl || null,
+      leftPhoto: orderedMedia[2]?.fileUrl || null,
+      rightPhoto: orderedMedia[3]?.fileUrl || null,
+      interiorPhoto: orderedMedia[4]?.fileUrl || null,
+      dashboardPhoto: orderedMedia[5]?.fileUrl || null,
       rejectionReason: v.rejectionReason || null,
-      totalTrips: v._count?.bookings || 0,
-      totalEarned: (Number(v.hourlyRate) || 200) * 12 * (v._count?.bookings || 0),
+      totalTrips: v._count?.bookings ?? null,
+      totalEarned: null,
     };
   };
 
   // Map backend booking to UI booking shape
   const mapBackendBooking = (b: any) => {
-    const gross = Number(b.totalAmount || b.subtotal || 0);
-    const ownerShare = Math.round(gross * 0.8 * 100) / 100;
-    const platformShare = Math.round(gross * 0.2 * 100) / 100;
+    const gross = b.totalAmount != null ? Number(b.totalAmount) : null;
 
     let uiStatus = b.status;
     if (b.status === 'ACTIVE_RENTAL') uiStatus = 'ACTIVE';
@@ -145,18 +149,23 @@ export default function VendorDashboard() {
       vehicleId: b.vehicleId,
       vehicleName: `${b.vehicle?.make || ''} ${b.vehicle?.model || ''}`.trim() || 'Vehicle',
       customerName: b.customer?.name || 'Customer',
+      customerId: b.customer?.id || null,
       customerPhone: b.customer?.phone || '',
+      customerEmail: b.customer?.email || '',
       faceVerified: Boolean(b.isKycVerifiedAtBooking || b.customer?.customerProfile?.isKycVerified),
       pickupTime: b.startAt ? new Date(b.startAt).toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' }) : '',
       returnTime: b.endAt ? new Date(b.endAt).toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' }) : '',
       date: b.startAt ? b.startAt.split('T')[0] : '',
+      createdAt: b.createdAt || null,
       status: uiStatus,
       rawStatus: b.status,
-      startOdometer: b.startOdometer !== undefined && b.startOdometer !== null ? Number(b.startOdometer) : Number(b.vehicle?.odometerReading || 0),
+      startOdometer: b.startOdometer !== undefined && b.startOdometer !== null ? Number(b.startOdometer) : null,
       allowedKm: Number(b.allowedKm || b.vehicle?.includedKm || 0),
       grossAmount: gross,
-      ownerShare: ownerShare,
-      platformShare: platformShare,
+      paymentStatus: b.paymentStatus || '',
+      ownerShare: null,
+      platformShare: null,
+      rentalSession: b.rentalSession || null,
       startFuel: b.startFuelLevel !== undefined && b.startFuelLevel !== null ? `${b.startFuelLevel}%` : '',
       endFuel: b.endFuelLevel !== undefined && b.endFuelLevel !== null ? `${b.endFuelLevel}%` : '',
     };
@@ -166,80 +175,117 @@ export default function VendorDashboard() {
   const loadBackendData = useCallback(async () => {
     try {
       setRefreshing(true);
+      setBookingsError('');
+      setSyncError('');
 
-      // Verify or refresh profile from backend
+      let profileError = null;
       try {
         const user = await vendorApi.getProfile();
         if (user && user.id) {
           setCurrentHost(user);
         }
-      } catch {
-        // Fall back to existing currentHost
+      } catch (error: any) {
+        profileError = error;
+        console.error('Failed to refresh vendor profile:', error);
       }
 
       // Fetch fleet, bookings, and notifications in parallel
-      const [vehiclesResp, bookingsResp, notifsResp] = await Promise.all([
-        vendorApi.getVehicles().catch(() => null),
-        vendorApi.getBookings().catch(() => null),
-        vendorApi.getNotifications().catch(() => null),
+      const [vehiclesResult, bookingsResult, notifsResult] = await Promise.all([
+      vendorApi.getVehicles()
+        .then((data: any) => ({ data, error: null }))
+        .catch((error: any) => ({ data: null, error })),
+      vendorApi.getBookings()
+        .then((data: any) => ({ data, error: null }))
+        .catch((error: any) => ({ data: null, error })),
+      vendorApi.getNotifications()
+        .then((data: any) => ({ data, error: null }))
+        .catch((error: any) => ({ data: null, error })),
       ]);
 
-      let loadedVehicles: any[] = [];
-      if (Array.isArray(vehiclesResp)) {
-        loadedVehicles = vehiclesResp.map(mapBackendVehicle);
-      }
-      setVehicles(loadedVehicles);
+      const bookingsResp = bookingsResult.data;
+      const bookingRows = Array.isArray(bookingsResp)
+        ? bookingsResp
+        : Array.isArray(bookingsResp?.bookings)
+        ? bookingsResp.bookings
+        : null;
 
-      let loadedBookings: any[] = [];
-      if (Array.isArray(bookingsResp)) {
-        loadedBookings = bookingsResp.map(mapBackendBooking);
+      if (bookingsResult.error) {
+        console.error('Failed to load vendor bookings:', bookingsResult.error);
+        setBookingsError(bookingsResult.error.message || 'Unable to load bookings. Please sync again.');
+      } else if (bookingRows) {
+        setBookingsError('');
+        setBookings(bookingRows.map(mapBackendBooking));
+      } else {
+        const error = new Error('The server returned an unexpected bookings response.');
+        console.error(error);
+        setBookingsError(error.message);
       }
-      setBookings(loadedBookings);
 
+      const failures = [];
+      if (profileError) failures.push('Profile could not be refreshed.');
+      if (vehiclesResult.error) failures.push('Vehicles could not be refreshed.');
+      if (notifsResult.error) failures.push('Notifications could not be refreshed.');
+      if (failures.length) setSyncError(failures.join(' '));
+
+      const notifsResp = notifsResult.data;
       if (Array.isArray(notifsResp)) {
-        setNotifications(notifsResp);
-      } else if (notifsResp?.notifications) {
-        setNotifications(notifsResp.notifications);
+        setNotifications(notifsResp.map((notification: any) => ({
+          ...notification,
+          isRead: notification.readAt != null,
+          unread: notification.readAt == null,
+        })));
+      } else if ((notifsResp as any)?.notifications) {
+        setNotifications((notifsResp as any).notifications.map((notification: any) => ({
+          ...notification,
+          isRead: notification.readAt != null,
+          unread: notification.readAt == null,
+        })));
       }
 
-      // Compute live stats and ledger from real bookings
+      // Calculate earnings from real bookings (80% owner, 20% platform)
+      let loadedVehicles: any[] | null = null;
+      if (vehiclesResult.error) {
+        console.error('Failed to load vendor vehicles:', vehiclesResult.error);
+      } else if (Array.isArray(vehiclesResult.data)) {
+        loadedVehicles = vehiclesResult.data.map(mapBackendVehicle);
+        setVehicles(loadedVehicles);
+      }
+
       let totalRevenue = 0;
       let activeCount = 0;
-      loadedBookings.forEach((b: any) => {
-        totalRevenue += Number(b.grossAmount || 0);
-        if (b.status === 'ACTIVE' || b.status === 'RETURN_PENDING' || b.status === 'CONFIRMED' || b.status === 'UPCOMING') {
-          activeCount++;
-        }
-      });
+      let upcomingCount = 0;
+      let completedCount = 0;
+
+      if (Array.isArray(bookingRows)) {
+        bookingRows.forEach((b: any) => {
+          const gross = Number(b.totalAmount || 0);
+          if (gross > 0) {
+            totalRevenue += gross;
+          }
+          if (b.status === 'ACTIVE' || b.status === 'ACTIVE_RENTAL') activeCount++;
+          if (['CONFIRMED', 'UPCOMING', 'PAYMENT_PENDING'].includes(b.status || '')) upcomingCount++;
+          if (b.status === 'COMPLETED') completedCount++;
+        });
+      }
 
       const ownerEarnings = Math.round(totalRevenue * 0.8 * 100) / 100;
       const platformCommission = Math.round(totalRevenue * 0.2 * 100) / 100;
 
       setStats({
+        totalVehicles: loadedVehicles?.length ?? 0,
+        availableVehicles: loadedVehicles?.filter((v: any) => v.status === 'AVAILABLE').length ?? 0,
+        activeRentals: activeCount,
+        upcomingBookings: upcomingCount,
+        completedRentals: completedCount,
         totalRevenue,
         ownerEarnings,
         platformCommission,
-        activeRentals: activeCount,
-        totalVehicles: loadedVehicles.length,
-        pendingSettlement: Math.round(ownerEarnings * 0.3 * 100) / 100,
+        pendingSettlement: ownerEarnings, // In development, all earnings are considered pending
       });
-
-      // Construct live ledger entries strictly from real bookings
-      const liveLedger = loadedBookings.map((b: any, idx: number) => ({
-        id: `TX-${b.id ? String(b.id).replace('BK-', '').slice(0, 6) : idx + 900}`,
-        date: b.date || new Date().toISOString().split('T')[0],
-        bookingId: b.id,
-        vehicleName: b.vehicleName,
-        type: b.status === 'COMPLETED' ? 'RENTAL_CREDIT' : 'ACTIVE_HOLD',
-        grossAmount: b.grossAmount,
-        ownerEarning: b.ownerShare,
-        platformFee: b.platformShare,
-        status: b.status === 'COMPLETED' ? 'SETTLED' : 'PENDING',
-      }));
-
-      setLedger(liveLedger);
-    } catch (err) {
-      console.warn('Backend sync warning:', err);
+      setLedger([]);
+    } catch (err: any) {
+      console.error('Backend sync failed:', err);
+      setSyncError(err.message || 'Backend data could not be refreshed.');
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -254,19 +300,25 @@ export default function VendorDashboard() {
     async function checkAuth() {
       try {
         setAuthChecking(true);
+        setAuthError('');
         const session = await vendorApi.checkSession();
         if (!isSubscribed) return;
 
-        if (session?.user) {
+        if (session?.user?.role === 'HOST') {
           setIsAuthenticated(true);
           setCurrentHost(session.user);
           await loadBackendData();
         } else {
+          if (session?.user) {
+            console.error('Rejected non-HOST account from Vendor Panel.');
+            await vendorApi.logout();
+          }
           setIsAuthenticated(false);
           setLoading(false);
         }
-      } catch {
+      } catch (error: any) {
         if (isSubscribed) {
+          setAuthError(error.message || 'Could not verify the vendor session. Please try again.');
           setIsAuthenticated(false);
           setLoading(false);
         }
@@ -283,8 +335,30 @@ export default function VendorDashboard() {
     };
   }, [loadBackendData]);
 
+  useEffect(() => {
+    if (isAuthenticated && activeTab === 'bookings') {
+      void loadBackendData();
+    }
+  }, [activeTab, isAuthenticated, loadBackendData]);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') void loadBackendData();
+    };
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+    return () => {
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+    };
+  }, [isAuthenticated, loadBackendData]);
+
   // Auth Success Callback from Login / Register
   const handleAuthSuccess = async (user: any) => {
+    if (user?.role !== 'HOST') {
+      await vendorApi.logout();
+      throw new Error('This account is not authorized to access the Vendor Panel.');
+    }
+    setAuthError('');
     setIsAuthenticated(true);
     setCurrentHost(user);
     setLoading(true);
@@ -317,7 +391,12 @@ export default function VendorDashboard() {
 
   const filteredBookings = useMemo(() => {
     if (!mounted) return bookings;
-    return bookings.filter((b: any) => isDateWithinRange(b.date || b.pickupTime, dateFilter));
+    return bookings.filter((b: any) => {
+      const filterDate = dateFilter === 'CUSTOM'
+        ? b.date || b.pickupTime
+        : b.createdAt || b.date || b.pickupTime;
+      return isDateWithinRange(filterDate, dateFilter);
+    });
   }, [bookings, dateFilter, startDate, endDate, mounted]);
 
   const filteredLedger = useMemo(() => {
@@ -329,6 +408,7 @@ export default function VendorDashboard() {
   const handleAddVehicle = async (newVehicle: any) => {
     try {
       setRefreshing(true);
+      const uploadErrors: string[] = [];
 
       // 1. Create base vehicle record
       const created = await vendorApi.createVehicle({
@@ -348,11 +428,11 @@ export default function VendorDashboard() {
         longitude: newVehicle.longitude !== undefined && newVehicle.longitude !== null && newVehicle.longitude !== '' ? Number(newVehicle.longitude) : undefined,
         hourlyRate: Number(newVehicle.hourlyRate),
         dailyRate: newVehicle.dailyRate ? Number(newVehicle.dailyRate) : undefined,
-        includedKm: newVehicle.includedKm ? Number(newVehicle.includedKm) : 10,
-        extraKmRate: newVehicle.extraKmRate ? Number(newVehicle.extraKmRate) : 15,
+        includedKm: newVehicle.includedKm !== '' && newVehicle.includedKm != null ? Number(newVehicle.includedKm) : undefined,
+        extraKmRate: newVehicle.extraKmRate !== '' && newVehicle.extraKmRate != null ? Number(newVehicle.extraKmRate) : undefined,
         extraHourRate: newVehicle.extraHourRate ? Number(newVehicle.extraHourRate) : undefined,
-        securityDeposit: newVehicle.securityDeposit ? Number(newVehicle.securityDeposit) : 1000,
-        odometerReading: newVehicle.odometerReading ? Number(newVehicle.odometerReading) : 0,
+        securityDeposit: newVehicle.securityDeposit !== '' && newVehicle.securityDeposit != null ? Number(newVehicle.securityDeposit) : undefined,
+        odometerReading: newVehicle.odometerReading !== '' && newVehicle.odometerReading != null ? Number(newVehicle.odometerReading) : undefined,
         description: newVehicle.description || undefined,
       });
 
@@ -370,16 +450,19 @@ export default function VendorDashboard() {
               category: 'VEHICLE_PHOTO',
               vehicleId: created.id,
             });
-            if (uploadRes?.fileUrl) {
+            if (uploadRes?.fileUrl && uploadRes?.storageKey) {
               photosToAttach.push({
                 fileUrl: uploadRes.fileUrl,
-                storageKey: uploadRes.storageKey || `vehicles/${created.id}/photo_${i}.jpg`,
+                storageKey: uploadRes.storageKey,
                 isPrimary: i === 0,
                 sortOrder: i,
               });
+            } else {
+              uploadErrors.push(`Photo ${file.name} did not return a valid storage reference.`);
             }
-          } catch (err) {
-            console.warn('MinIO photo upload notice:', err);
+          } catch (err: any) {
+            console.error('[handleAddVehicle] Photo upload failed:', err);
+            uploadErrors.push(`Photo ${file.name}: ${err.message || 'upload failed'}`);
           }
         }
       }
@@ -387,8 +470,10 @@ export default function VendorDashboard() {
       if (photosToAttach.length > 0) {
         try {
           await vendorApi.attachVehiclePhotos(created.id, photosToAttach);
-        } catch (attachErr) {
-          console.warn('Failed to attach photos to vehicle:', attachErr);
+          console.log(`[handleAddVehicle] Attached ${photosToAttach.length} photos to vehicle ${created.id}`);
+        } catch (attachErr: any) {
+          console.error('[handleAddVehicle] Failed to attach photos to vehicle:', attachErr);
+          uploadErrors.push(`Photo attachment: ${attachErr.message || 'failed'}`);
         }
       }
 
@@ -405,8 +490,9 @@ export default function VendorDashboard() {
             category: 'VEHICLE_DOCUMENT',
             vehicleId: created.id,
           });
-        } catch (err) {
-          console.warn('RC upload notice:', err);
+        } catch (err: any) {
+          console.error('[handleAddVehicle] RC upload error:', err);
+          uploadErrors.push(`Registration document: ${err.message || 'upload failed'}`);
         }
       }
 
@@ -416,8 +502,9 @@ export default function VendorDashboard() {
             category: 'VEHICLE_DOCUMENT',
             vehicleId: created.id,
           });
-        } catch (err) {
-          console.warn('Insurance upload notice:', err);
+        } catch (err: any) {
+          console.error('[handleAddVehicle] Insurance upload error:', err);
+          uploadErrors.push(`Insurance document: ${err.message || 'upload failed'}`);
         }
       }
 
@@ -427,8 +514,9 @@ export default function VendorDashboard() {
             category: 'VEHICLE_DOCUMENT',
             vehicleId: created.id,
           });
-        } catch (err) {
-          console.warn('PUC upload notice:', err);
+        } catch (err: any) {
+          console.error('[handleAddVehicle] PUC upload error:', err);
+          uploadErrors.push(`PUC document: ${err.message || 'upload failed'}`);
         }
       }
 
@@ -438,12 +526,13 @@ export default function VendorDashboard() {
             category: 'VEHICLE_DOCUMENT',
             vehicleId: created.id,
           });
-        } catch (err) {
-          console.warn('Fitness upload notice:', err);
+        } catch (err: any) {
+          console.error('[handleAddVehicle] Fitness upload error:', err);
+          uploadErrors.push(`Fitness document: ${err.message || 'upload failed'}`);
         }
       }
 
-      // 4. Sync compliance data (chassis, engine, fastag, expiries) onto the vehicle record
+      // 4. Sync compliance data (chassis, engine, fastag, expiries & uploaded documents) onto the vehicle record
       await vendorApi.syncVehicleComplianceDetails(created.id, {
         chassisNumber: newVehicle.chassisNumber || undefined,
         engineNumber: newVehicle.engineNumber || undefined,
@@ -460,14 +549,20 @@ export default function VendorDashboard() {
         pucStorageKey: pucUploadRes?.storageKey,
         fitnessFileUrl: fitUploadRes?.fileUrl,
         fitnessStorageKey: fitUploadRes?.storageKey,
-      }).catch((err) => console.warn('Compliance sync notice:', err));
-
-      setBannerNotice(`Vehicle ${newVehicle.make} ${newVehicle.model} (${newVehicle.registrationNumber}) listed and compliance data submitted for Admin verification!`);
-      setTimeout(() => setBannerNotice(''), 6000);
+      }).catch((err: any) => {
+        console.error('[handleAddVehicle] Compliance sync error:', err);
+        uploadErrors.push(`Compliance data: ${err.message || 'sync failed'}`);
+      });
 
       // Refresh listings from backend
       await loadBackendData();
       setIsAddVehicleOpen(false);
+      setBannerNotice(
+        uploadErrors.length
+          ? `Vehicle record created, but some files or compliance details were not saved: ${uploadErrors.join('; ')}`
+          : `Vehicle ${newVehicle.make} ${newVehicle.model} (${newVehicle.registrationNumber}) created.`
+      );
+      setTimeout(() => setBannerNotice(''), 10000);
     } catch (err: any) {
       alert(err.message || 'Failed to create vehicle listing.');
     } finally {
@@ -489,21 +584,6 @@ export default function VendorDashboard() {
     } finally {
       setRefreshing(false);
     }
-  };
-
-  // Toggle vehicle status
-  const handleToggleVehicleStatus = async (vehicleId: any) => {
-    const current = vehicles.find((v) => v.id === vehicleId);
-    if (!current) return;
-
-    const newStatus = current.status === 'ACTIVE' || current.status === 'AVAILABLE' ? 'MAINTENANCE' : 'AVAILABLE';
-    setVehicles((prev) =>
-      prev.map((v) => (v.id === vehicleId ? { ...v, status: newStatus } : v))
-    );
-
-    await vendorApi.updateVehicle(vehicleId, {
-      status: newStatus,
-    }).catch(() => null);
   };
 
   // Save / Update vehicle specs and compliance details
@@ -568,82 +648,50 @@ export default function VendorDashboard() {
       await loadBackendData();
     } catch (err: any) {
       console.error('Failed to save vehicle specs:', err);
-      alert(err.message || 'Failed to update vehicle.');
+      throw err;
     } finally {
       setRefreshing(false);
     }
   };
 
   // Complete return inspection
-  const handleConfirmReturn = async (endOdometer: any, summary: any) => {
+  const handleConfirmReturn = async (inspection: any) => {
     if (!selectedBookingForInspection) return;
     const targetBooking = selectedBookingForInspection;
-
-    setBookings((prev) =>
-      prev.map((booking: any) =>
-        booking.id === targetBooking.id
-          ? {
-              ...booking,
-              status: 'COMPLETED',
-              endOdometer: parseInt(endOdometer, 10),
-              grossAmount: summary.totalGross,
-              ownerShare: summary.ownerShare,
-              platformShare: summary.platformShare,
-            }
-          : booking
-      )
-    );
-
-    if (targetBooking.dbId) {
-      await vendorApi.completeInspection(targetBooking.dbId, {
-        endOdometer,
-        fuelLevel: 80,
-      }).catch(() => null);
-    }
-
+    if (!targetBooking.dbId) throw new Error('Booking reference is missing; return was not submitted.');
+    await vendorApi.completeInspection(targetBooking.dbId, inspection);
+    await loadBackendData();
     setSelectedBookingForInspection(null);
-    setBannerNotice('Return inspection completed and vehicle returned to fleet!');
+    setBannerNotice('Return inspection saved by the backend.');
     setTimeout(() => setBannerNotice(''), 5000);
   };
 
   // Pickup inspection & Handover
-  const handleConfirmPickup = async (startOdometer: any) => {
+  const handleConfirmPickup = async (inspection: any) => {
     if (!selectedBookingForInspection) return;
     const targetBooking = selectedBookingForInspection;
-
-    setBookings((prev) =>
-      prev.map((booking: any) =>
-        booking.id === targetBooking.id
-          ? {
-              ...booking,
-              status: 'ACTIVE',
-              startOdometer: parseInt(startOdometer, 10) || 15000,
-            }
-          : booking
-      )
-    );
-
-    if (targetBooking.dbId) {
-      await vendorApi.startPickupInspection(targetBooking.dbId, {
-        startOdometer,
-        fuelLevel: 100,
-      }).catch(() => null);
-    }
-
+    if (!targetBooking.dbId) throw new Error('Booking reference is missing; pickup was not submitted.');
+    await vendorApi.startPickupInspection(targetBooking.dbId, inspection);
+    await loadBackendData();
     setSelectedBookingForInspection(null);
-    setBannerNotice('Vehicle handover inspection confirmed. Rental session is now ACTIVE!');
+    setBannerNotice('Pickup inspection saved by the backend.');
     setTimeout(() => setBannerNotice(''), 5000);
   };
 
   // Update profile
   const handleUpdateProfile = async (updated: any) => {
-    if (updated.name || updated.email) {
-      await vendorApi.updateProfile({
-        name: updated.name,
-        email: updated.email,
-      }).catch(() => null);
-    }
-    setCurrentHost((prev: any) => ({ ...prev, ...updated }));
+    const saved = await vendorApi.updateProfile({
+      name: updated.name,
+      email: updated.email,
+      ownerProfile: {
+        ownerType: updated.ownerType,
+        businessName: updated.businessName,
+        businessRegistrationNumber: updated.businessRegNumber,
+        taxId: updated.taxId,
+      },
+    });
+    const updatedUser = saved?.user || saved?.data || saved;
+    setCurrentHost((prev: any) => ({ ...prev, ...updatedUser }));
   };
 
   const handleLogout = async () => {
@@ -661,24 +709,37 @@ export default function VendorDashboard() {
     activeRentals: bookings.filter((b) => b.status === 'ACTIVE' || b.status === 'RETURN_PENDING').length,
     upcomingBookings: bookings.filter((b) => b.status === 'UPCOMING' || b.status === 'CONFIRMED').length,
     pendingInspections: bookings.filter((b) => b.status === 'RETURN_PENDING' || b.status === 'PICKUP_PENDING').length,
-    unreadNotifications: notifications.filter((n) => n.unread || !n.isRead).length,
+    unreadNotifications: notifications.filter((n) => n.unread ?? !n.readAt).length,
   };
+
+  const legalMatch = window.location.pathname.match(/^\/legal\/([^/]+)\/?$/);
+  if (legalMatch) {
+    return <VendorLegalPage slug={decodeURIComponent(legalMatch[1])} />;
+  }
 
   // 1. Session verification loading state
   if (authChecking) {
     return (
-      <div className="min-h-screen w-full bg-slate-950 flex flex-col items-center justify-center gap-3 text-slate-300 select-none">
-        <RefreshCw className="h-8 w-8 animate-spin text-indigo-500" />
-        <p className="text-xs font-bold tracking-wider uppercase text-slate-400">
-          Verifying CountryDrive Partner Session...
-        </p>
-      </div>
+      <>
+        <div className="min-h-screen w-full bg-slate-950 flex flex-col items-center justify-center gap-3 text-slate-300 select-none">
+          <RefreshCw className="h-8 w-8 animate-spin text-indigo-500" />
+          <p className="text-xs font-bold tracking-wider uppercase text-slate-400">
+            Verifying CountryDrive Partner Session...
+          </p>
+        </div>
+        <CookieConsent />
+      </>
     );
   }
 
   // 2. Unauthenticated state: Render VendorAuthScreen
   if (!isAuthenticated) {
-    return <VendorAuthScreen onAuthSuccess={handleAuthSuccess} />;
+    return (
+      <div className="min-h-screen bg-slate-50 p-4">
+        <CookieConsent />
+        <VendorAuthScreen onAuthSuccess={handleAuthSuccess} sessionError={authError} />
+      </div>
+    );
   }
 
   return (
@@ -722,9 +783,9 @@ export default function VendorDashboard() {
           {/* Right Header CTAs & Status */}
           <div className="flex items-center gap-3">
             {/* Live Synchronized Pill */}
-            <div className="hidden md:flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              Backend Connected
+            <div className={`hidden md:flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${syncError || bookingsError ? 'border-rose-200 bg-rose-50 text-rose-700' : refreshing ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700'}`}>
+              <span className={`h-1.5 w-1.5 rounded-full ${syncError || bookingsError ? 'bg-rose-500' : refreshing ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'}`} />
+              {syncError || bookingsError ? 'Sync issues' : refreshing ? 'Syncing' : 'Backend connected'}
             </div>
 
             {/* Date Filter Dropdown */}
@@ -794,6 +855,7 @@ export default function VendorDashboard() {
 
         {/* Scrollable View Area */}
         <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+          <CookieConsent />
           <div className="max-w-7xl mx-auto">
             {loading ? (
               <div className="flex h-96 flex-col items-center justify-center gap-3">
@@ -802,10 +864,12 @@ export default function VendorDashboard() {
               </div>
             ) : (
               <section className="min-w-0">
+                {syncError && <p role="alert" className="mb-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">{syncError}</p>}
                 {activeTab === 'overview' && (
                   <OverviewTab
                     stats={stats}
-                    bookings={filteredBookings}
+                    bookings={bookings}
+                    bookingsError={bookingsError}
                     onOpenInspection={(booking: any) => setSelectedBookingForInspection(booking)}
                   />
                 )}
@@ -813,17 +877,21 @@ export default function VendorDashboard() {
                 {activeTab === 'vehicles' && (
                   <VehiclesTab
                     vehicles={vehicles}
-                    onToggleStatus={handleToggleVehicleStatus}
                     onOpenAddModal={() => setIsAddVehicleOpen(true)}
                     onSaveVehicle={handleSaveVehicle}
+                    onUpdateVehicle={handleSaveVehicle}
                     onDeleteVehicle={handleDeleteVehicle}
-                   onRefresh={() => loadBackendData()}
+                    onResubmitVehicle={handleSaveVehicle}
+                    onRefresh={() => loadBackendData()}
                   />
                 )}
 
                 {activeTab === 'bookings' && (
                   <BookingsTab
                     bookings={filteredBookings}
+                    bookingsError={bookingsError}
+                    isRefreshing={refreshing}
+                    onRefresh={() => loadBackendData()}
                     onOpenInspection={(booking: any) => setSelectedBookingForInspection(booking)}
                   />
                 )}
@@ -843,7 +911,10 @@ export default function VendorDashboard() {
                     </div>
 
                     <BookingsTab
-                      bookings={filteredBookings.filter((b) => b.status === 'ACTIVE' || b.status === 'RETURN_PENDING')}
+                      bookings={bookings.filter((b) => b.status === 'ACTIVE' || b.status === 'RETURN_PENDING')}
+                      bookingsError={bookingsError}
+                      isRefreshing={refreshing}
+                      onRefresh={() => loadBackendData()}
                       onOpenInspection={(booking: any) => setSelectedBookingForInspection(booking)}
                     />
                   </div>
@@ -859,9 +930,12 @@ export default function VendorDashboard() {
                     </div>
 
                     <BookingsTab
-                      bookings={filteredBookings.filter(
-                        (b) => b.status === 'RETURN_PENDING' || b.status === 'PICKUP_PENDING' || b.status === 'ACTIVE'
+                      bookings={bookings.filter(
+                        (b) => b.status === 'CONFIRMED' || b.status === 'ACTIVE' || b.status === 'RETURN_PENDING'
                       )}
+                      bookingsError={bookingsError}
+                      isRefreshing={refreshing}
+                      onRefresh={() => loadBackendData()}
                       onOpenInspection={(booking: any) => setSelectedBookingForInspection(booking)}
                     />
                   </div>
@@ -877,7 +951,6 @@ export default function VendorDashboard() {
 
                 {activeTab === 'settlements' && (
                   <SettlementsTab
-                    stats={stats}
                     ledger={filteredLedger}
                     currentHost={currentHost}
                   />
@@ -890,7 +963,7 @@ export default function VendorDashboard() {
                 {activeTab === 'notifications' && (
                   <NotificationsTab
                     notifications={notifications}
-                    onRefresh={() => loadBackendData(selectedHostPhone)}
+                    onRefresh={() => loadBackendData()}
                     onNotificationRead={(id) => {
                       setNotifications((prev) =>
                         prev.map((n) => (n.id === id ? { ...n, unread: false, isRead: true } : n))
@@ -901,7 +974,7 @@ export default function VendorDashboard() {
 
                 {activeTab === 'support' && (
                   <VendorReportsAndSupportTab
-                    bookings={filteredBookings}
+                    bookings={bookings}
                     ledger={filteredLedger}
                     vehicles={vehicles}
                     notifications={notifications}
@@ -913,6 +986,7 @@ export default function VendorDashboard() {
                   <VendorProfileAndSettingsTab
                     ownerData={currentHost}
                     onUpdateProfile={handleUpdateProfile}
+                    onLogout={handleLogout}
                   />
                 )}
 
@@ -924,11 +998,36 @@ export default function VendorDashboard() {
                   <VendorProfileAndSettingsTab
                     ownerData={currentHost}
                     onUpdateProfile={handleUpdateProfile}
+                    onLogout={handleLogout}
                   />
                 )}
               </section>
             )}
           </div>
+          <footer className="mx-auto mt-10 max-w-7xl border-t border-slate-200 pt-5 text-xs text-slate-500">
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <p>© {new Date().getFullYear()} CountryDrive</p>
+              <nav className="flex flex-wrap gap-x-4 gap-y-2" aria-label="Vendor legal and support">
+                <a className="hover:text-indigo-700" href="/legal/vendor-terms">Vendor Terms</a>
+                <a className="hover:text-indigo-700" href="/legal/privacy">Privacy Policy</a>
+                <a className="hover:text-indigo-700" href="/legal/cookies">Cookie Policy</a>
+                <a className="hover:text-indigo-700" href="/legal/commission-payouts">Payouts &amp; Commission</a>
+                <a className="hover:text-indigo-700" href="/legal/vendor-cancellations">Cancellation &amp; Claims</a>
+                <a className="hover:text-indigo-700" href="/legal/contact">Support</a>
+              </nav>
+              </div>
+              <div>
+                <button
+                  type="button"
+                  className="inline-flex min-h-10 items-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                  onClick={() => window.dispatchEvent(new Event('countrydrive:open-cookie-settings'))}
+                >
+                  Cookie settings
+                </button>
+              </div>
+            </div>
+          </footer>
         </main>
       </div>
 

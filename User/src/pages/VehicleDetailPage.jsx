@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { vehicleService } from '../services/vehicleService';
 import { bookingService } from '../services/bookingService';
@@ -6,6 +6,7 @@ import { reviewService } from '../services/reviewService';
 import { useAuth } from '../context/AuthContext';
 import ModernDateTimePicker from '../components/common/ModernDateTimePicker';
 import { VehicleDetailSkeleton } from '../components/common/SkeletonCard';
+import VehicleImage from '../components/vehicle/VehicleImage';
 import {
   Users,
   Fuel,
@@ -21,8 +22,25 @@ import {
   ChevronLeft,
   MessageSquare,
   AlertTriangle,
-  UserCheck
+  UserCheck,
+  Navigation,
+  ExternalLink,
+  Loader2
 } from 'lucide-react';
+
+function haversineKm(lat1, lon1, lat2, lon2) {
+  const R = 6371; // Earth's radius in km
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c;
+}
 
 export default function VehicleDetailPage() {
   const { id, vehicleId } = useParams();
@@ -34,17 +52,33 @@ export default function VehicleDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [activeImage, setActiveImage] = useState(null);
-  const [reviewsData, setReviewsData] = useState({ reviews: [], total: 0, averageRating: 4.9 });
+  const [reviewsData, setReviewsData] = useState({ reviews: [], total: 0, averageRating: 0 });
 
   // Quote configuration
   const [hours, setHours] = useState(4);
-  const [city, setCity] = useState('Mumbai');
+  const [city, setCity] = useState('');
+  const [pickupOption, setPickupOption] = useState('');
+  const [userLocation, setUserLocation] = useState(null);
+  const [distanceKm, setDistanceKm] = useState(null);
+  const [detectingLocation, setDetectingLocation] = useState(false);
   const [startDateTime, setStartDateTime] = useState(() => {
     const d = new Date();
     d.setHours(d.getHours() + 1);
     d.setMinutes(0);
     return d.toISOString().slice(0, 16);
   });
+
+  // Acquire user's GPS position on load for nearby distance calculation
+  useEffect(() => {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+      },
+      () => {},
+      { timeout: 8000 }
+    );
+  }, []);
 
   useEffect(() => {
     async function loadVehicle() {
@@ -58,8 +92,13 @@ export default function VehicleDetailPage() {
         ]);
 
         if (vData.status === 'fulfilled' && vData.value?.vehicle) {
-          setVehicle(vData.value.vehicle);
-          setActiveImage(vData.value.vehicle.image);
+          const v = vData.value.vehicle;
+          setVehicle(v);
+          setActiveImage(v.image);
+
+          const pickupLocation = [v.area || v.pickupHub, v.city].filter(Boolean).join(', ');
+          setCity(v.city || '');
+          setPickupOption(pickupLocation);
         } else {
           throw new Error('Vehicle not found or unlisted');
         }
@@ -76,6 +115,82 @@ export default function VehicleDetailPage() {
 
     loadVehicle();
   }, [targetId]);
+
+  // Compute live distance if vehicle coordinates & user coordinates are available
+  useEffect(() => {
+    if (!vehicle) return;
+    const vLat = vehicle.latitude;
+    const vLng = vehicle.longitude;
+
+    if (userLocation && vLat != null && vLng != null) {
+      const d = haversineKm(userLocation.lat, userLocation.lng, vLat, vLng);
+      setDistanceKm(d.toFixed(1));
+    }
+  }, [vehicle, userLocation]);
+
+  const handleDetectDistance = () => {
+    if (!navigator.geolocation) {
+      alert('Geolocation is not supported by your browser');
+      return;
+    }
+    setDetectingLocation(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setDetectingLocation(false);
+        const uLoc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        setUserLocation(uLoc);
+        if (vehicle?.latitude && vehicle?.longitude) {
+          const d = haversineKm(uLoc.lat, uLoc.lng, vehicle.latitude, vehicle.longitude);
+          setDistanceKm(d.toFixed(1));
+        }
+      },
+      () => {
+        setDetectingLocation(false);
+        alert('Could not acquire GPS position. Please check your browser location permission.');
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  };
+
+  // Vendor-synced pickup hubs & options for this specific vehicle
+  const pickupOptions = useMemo(() => {
+    if (!vehicle) return [];
+    const list = [];
+    const mainCity = vehicle.city || '';
+    const mainArea = vehicle.area || vehicle.pickupHub || '';
+
+    list.push({
+      id: 'PRIMARY_HUB',
+      label: [mainArea, mainCity].filter(Boolean).join(', '),
+      value: [mainArea, mainCity].filter(Boolean).join(', '),
+    });
+
+    list.push({
+      id: 'DOORSTEP',
+      label: `Doorstep Delivery (${mainCity} Area - Within 15 km)`,
+      value: `Doorstep Delivery, ${mainCity}`,
+    });
+
+    list.push({
+      id: 'AIRPORT_RAILWAY',
+      label: `Airport / Railway Station Delivery (${mainCity})`,
+      value: `Airport / Railway Station, ${mainCity}`,
+    });
+
+    if (Array.isArray(vehicle.locations)) {
+      vehicle.locations.forEach((loc) => {
+        if (loc.area || loc.addressLine) {
+          list.push({
+            id: loc.id,
+            label: `${loc.area || loc.addressLine}, ${loc.city || mainCity}`,
+            value: `${loc.area || loc.addressLine}, ${loc.city || mainCity}`,
+          });
+        }
+      });
+    }
+
+    return list;
+  }, [vehicle]);
 
   if (loading) {
     return <VehicleDetailSkeleton />;
@@ -102,7 +217,7 @@ export default function VehicleDetailPage() {
     vehicle.securityDeposit || 3000
   );
 
-  const isAvailable = !vehicle.status || vehicle.status === 'AVAILABLE';
+  const isAvailable = (!vehicle.status || vehicle.status === 'AVAILABLE') && vehicle.isAvailable !== false;
 
   const handleProceedToBooking = () => {
     if (!isAvailable) return;
@@ -110,12 +225,12 @@ export default function VehicleDetailPage() {
       openAuthModal();
       return;
     }
-    navigate(`/booking/${vehicle.id}?hours=${hours}&city=${encodeURIComponent(city)}&start=${encodeURIComponent(startDateTime)}`);
+    navigate(`/booking/${vehicle.id}?hours=${hours}&city=${encodeURIComponent(vehicle.city || city)}&hub=${encodeURIComponent(pickupOption)}&start=${encodeURIComponent(startDateTime)}`);
   };
 
   const images = vehicle.allMedia?.length > 0
     ? vehicle.allMedia.map((m) => m.fileUrl || m.url || m.thumbnailUrl).filter(Boolean)
-    : [vehicle.image];
+    : [vehicle.image].filter(Boolean);
 
   return (
     <div className="vehicle-detail-page">
@@ -130,14 +245,11 @@ export default function VehicleDetailPage() {
           <div className="detail-left-col">
             <div className="detail-gallery-card">
               <div className="detail-hero-image-wrap">
-                <img
+                <VehicleImage
+                  vehicle={vehicle}
                   src={activeImage || vehicle.image}
                   alt={vehicle.name}
                   className="detail-hero-img"
-                  onError={(e) => {
-                    e.target.onerror = null;
-                    e.target.src = '/uploads/cards/White Modern SUV Studio Render.png';
-                  }}
                 />
                 <span className="detail-fuel-badge">{vehicle.fuel}</span>
               </div>
@@ -151,7 +263,7 @@ export default function VehicleDetailPage() {
                       className={`thumb-btn ${activeImage === imgUrl ? 'active' : ''}`}
                       onClick={() => setActiveImage(imgUrl)}
                     >
-                      <img src={imgUrl} alt={`View ${idx + 1}`} />
+                      <VehicleImage vehicle={vehicle} src={imgUrl} alt={`View ${idx + 1}`} />
                     </button>
                   ))}
                 </div>
@@ -178,7 +290,7 @@ export default function VehicleDetailPage() {
                   <Users size={20} color="var(--orange-primary)" />
                   <div>
                     <span className="spec-label">Capacity</span>
-                    <strong>{vehicle.seats} Seater</strong>
+                    <strong>{vehicle.seats ?? '—'} Seater</strong>
                   </div>
                 </div>
 
@@ -202,34 +314,87 @@ export default function VehicleDetailPage() {
                   <ShieldCheck size={20} color="var(--orange-primary)" />
                   <div>
                     <span className="spec-label">Insurance</span>
-                    <strong>Comprehensive</strong>
+                    <strong>Not provided</strong>
                   </div>
                 </div>
               </div>
 
               {/* Pickup & Location Information */}
               <div className="detail-features-box" style={{ marginTop: '20px' }}>
-                <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <MapPin size={18} color="var(--orange-primary)" />
-                  Pickup & Location Information
-                </h3>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px', marginTop: '12px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
+                  <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
+                    <MapPin size={18} color="var(--orange-primary)" />
+                    Pickup &amp; Location Information
+                  </h3>
+                  {distanceKm ? (
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', background: '#F0FDF4', color: '#166534', border: '1px solid #BBF7D0', padding: '4px 10px', borderRadius: '8px', fontSize: '12px', fontWeight: 700 }}>
+                      <Navigation size={13} color="#16A34A" />
+                      <span>{distanceKm} km from you</span>
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleDetectDistance}
+                      disabled={detectingLocation}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', background: '#FFF7ED', color: 'var(--orange-primary)', border: '1px solid #FED7AA', padding: '4px 10px', borderRadius: '8px', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}
+                    >
+                      {detectingLocation ? <Loader2 size={13} className="spin" /> : <Navigation size={13} />}
+                      <span>{detectingLocation ? 'Locating...' : 'Detect Distance (GPS)'}</span>
+                    </button>
+                  )}
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
                   <div style={{ background: '#F8FAFC', padding: '12px 14px', borderRadius: '10px', border: '1px solid #E2E8F0' }}>
-                    <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 600 }}>CITY / REGION</div>
-                    <strong style={{ fontSize: '14px', color: '#0F172A' }}>{vehicle.city || 'Mumbai'}, {vehicle.state || 'Maharashtra'}</strong>
+                    <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 600 }}>CITY / STATE</div>
+                    <strong style={{ fontSize: '14px', color: '#0F172A' }}>{vehicle.city || '—'}{vehicle.state ? `, ${vehicle.state}` : ''}</strong>
                   </div>
                   <div style={{ background: '#F8FAFC', padding: '12px 14px', borderRadius: '10px', border: '1px solid #E2E8F0' }}>
-                    <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 600 }}>PICKUP HUB</div>
-                    <strong style={{ fontSize: '14px', color: '#0F172A' }}>CountryDrive Certified Hub</strong>
+                    <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 600 }}>PICKUP HUB / AREA</div>
+                    <strong style={{ fontSize: '14px', color: '#0F172A' }}>{vehicle.area || vehicle.pickupHub || '—'}</strong>
                   </div>
                   <div style={{ background: '#F8FAFC', padding: '12px 14px', borderRadius: '10px', border: '1px solid #E2E8F0' }}>
                     <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 600 }}>KILOMETER LIMIT</div>
-                    <strong style={{ fontSize: '14px', color: '#0F172A' }}>{vehicle.includedKm || 100} km free per day</strong>
+                    <strong style={{ fontSize: '14px', color: '#0F172A' }}>{vehicle.includedKm ?? '—'} km free per day</strong>
                   </div>
                   <div style={{ background: '#F8FAFC', padding: '12px 14px', borderRadius: '10px', border: '1px solid #E2E8F0' }}>
                     <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 600 }}>EXTRA KM CHARGE</div>
-                    <strong style={{ fontSize: '14px', color: '#0F172A' }}>₹{vehicle.extraKmRate || 12}/km</strong>
+                    <strong style={{ fontSize: '14px', color: '#0F172A' }}>₹{vehicle.extraKmRate}/km</strong>
                   </div>
+                </div>
+
+                {(vehicle.address || vehicle.landmark || vehicle.postalCode) && (
+                  <div style={{ marginTop: '12px', background: '#F8FAFC', padding: '12px 14px', borderRadius: '10px', border: '1px solid #E2E8F0', fontSize: '13px', color: '#334155' }}>
+                    <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 600, marginBottom: '4px' }}>STREET ADDRESS &amp; LANDMARK</div>
+                    <div style={{ fontWeight: 600, color: '#0F172A' }}>
+                      {vehicle.address || vehicle.area || vehicle.city}
+                      {vehicle.landmark ? ` (Near ${vehicle.landmark})` : ''}
+                      {vehicle.postalCode ? ` - ${vehicle.postalCode}` : ''}
+                    </div>
+                  </div>
+                )}
+
+                {/* Map Link / Live Coordinates */}
+                <div style={{ marginTop: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                  {vehicle.latitude != null && vehicle.longitude != null ? (
+                    <a
+                      href={`https://www.google.com/maps/dir/?api=1&destination=${vehicle.latitude},${vehicle.longitude}&travelmode=driving`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: '#0284c7', fontWeight: 600, textDecoration: 'none' }}
+                    >
+                      <Navigation size={14} /> Get Directions to Pickup
+                    </a>
+                  ) : (
+                    <span style={{ fontSize: '12px', color: '#64748B' }}>
+                      Pickup directions are unavailable until the host adds an exact location.
+                    </span>
+                  )}
+                  {vehicle.latitude != null && vehicle.longitude != null && (
+                    <span style={{ fontSize: '11px', color: '#94A3B8' }}>
+                      Coordinates: {Number(vehicle.latitude).toFixed(4)}° N, {Number(vehicle.longitude).toFixed(4)}° E
+                    </span>
+                  )}
                 </div>
 
                 {vehicle.owner?.name && (
@@ -273,7 +438,7 @@ export default function VehicleDetailPage() {
                   <div style={{ display: 'flex', alignItems: 'center', gap: '4px', background: '#FFF8F0', padding: '4px 10px', borderRadius: '8px' }}>
                     <Star size={15} fill="#FF7A00" color="#FF7A00" />
                     <strong style={{ fontSize: '13px', color: '#111827' }}>
-                      {reviewsData.averageRating ? Number(reviewsData.averageRating).toFixed(1) : '4.9'}
+                      {reviewsData.averageRating ? Number(reviewsData.averageRating).toFixed(1) : '—'}
                     </strong>
                     <span style={{ fontSize: '12px', color: '#6B7280' }}>
                       ({reviewsData.total || (reviewsData.reviews?.length || 0)} ratings)
@@ -333,16 +498,52 @@ export default function VehicleDetailPage() {
               {/* Booking configuration form */}
               <div className="quote-form">
                 <div className="quote-input-group">
-                  <label><MapPin size={15} /> Pickup City</label>
-                  <select value={city} onChange={(e) => setCity(e.target.value)}>
-                    <option value="Mumbai">Mumbai - Airport / Bandra</option>
-                    <option value="Delhi">Delhi - Connaught Place</option>
-                    <option value="Bangalore">Bangalore - Indiranagar</option>
-                    <option value="Pune">Pune - Koregaon Park</option>
-                    <option value="Goa">Goa - Panaji</option>
-                    <option value="Hyderabad">Hyderabad - Hitec City</option>
+                  <label><MapPin size={15} /> Pickup Hub / Location ({vehicle.city || 'Vendor Location'})</label>
+                  <select value={pickupOption} onChange={(e) => setPickupOption(e.target.value)}>
+                    {pickupOptions.map((opt) => (
+                      <option key={opt.id} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
                   </select>
                 </div>
+
+                {/* Distance & Map Preview pill */}
+                {distanceKm ? (
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#F0FDF4', border: '1px solid #BBF7D0', padding: '6px 12px', borderRadius: '8px', fontSize: '12px', color: '#166534', marginTop: '-4px', marginBottom: '8px' }}>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 600 }}>
+                      <Navigation size={13} color="#16A34A" />
+                      <span>{distanceKm} km from your location</span>
+                    </span>
+                    {vehicle.latitude != null && vehicle.longitude != null && (
+                      <a
+                        href={`https://www.google.com/maps/dir/?api=1&destination=${vehicle.latitude},${vehicle.longitude}&travelmode=driving`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ color: '#0369a1', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '3px', fontWeight: 600 }}
+                      >
+                        <span>Directions</span>
+                        <ExternalLink size={11} />
+                      </a>
+                    )}
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#F8FAFC', border: '1px dashed #CBD5E1', padding: '6px 10px', borderRadius: '8px', fontSize: '12px', color: '#64748B', marginTop: '-4px', marginBottom: '8px' }}>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                      <Navigation size={13} color="#94A3B8" />
+                      <span>Check distance from you</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleDetectDistance}
+                      disabled={detectingLocation}
+                      style={{ background: 'none', border: 'none', color: 'var(--orange-primary)', fontWeight: 700, cursor: 'pointer', padding: '0 4px', fontSize: '11px', display: 'flex', alignItems: 'center', gap: '4px' }}
+                    >
+                      {detectingLocation ? <Loader2 size={12} className="spin" /> : null}
+                      <span>{detectingLocation ? 'Locating...' : 'Use GPS'}</span>
+                    </button>
+                  </div>
+                )}
 
                 <div className="quote-input-group">
                   <label><Clock size={15} /> Duration</label>
@@ -400,17 +601,40 @@ export default function VehicleDetailPage() {
               {/* Action Button */}
               {!isAvailable ? (
                 <div style={{ marginTop: '16px' }}>
-                  <div style={{ background: '#FEF2F2', border: '1px solid #FCA5A5', color: '#B91C1C', padding: '10px 14px', borderRadius: '10px', fontSize: '13px', fontWeight: '600', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <AlertTriangle size={18} color="#B91C1C" />
-                    <span>Currently {vehicle.status || 'UNAVAILABLE'} for reservation</span>
+                  <div style={{ background: '#FEF2F2', border: '1px solid #FCA5A5', color: '#991B1B', padding: '12px 14px', borderRadius: '12px', fontSize: '12.5px', marginBottom: '12px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '700', marginBottom: '4px' }}>
+                      <AlertTriangle size={17} color="#DC2626" />
+                      <span>Currently Booked / Unavailable</span>
+                    </div>
+                    <p style={{ margin: 0, color: '#7F1D1D', fontSize: '11.5px', lineHeight: 1.4 }}>
+                      This vehicle is currently on a live rental trip. It will be available once returned and inspected.
+                    </p>
                   </div>
                   <button
                     type="button"
                     className="btn-proceed-booking"
                     disabled
-                    style={{ opacity: 0.6, cursor: 'not-allowed', background: '#94A3B8' }}
+                    style={{ opacity: 0.7, cursor: 'not-allowed', background: '#94A3B8' }}
                   >
-                    <span>Vehicle Currently Unavailable</span>
+                    <span>Currently Booked &bull; Unavailable</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/vehicles')}
+                    style={{
+                      width: '100%',
+                      marginTop: '8px',
+                      padding: '10px',
+                      background: '#F8FAFC',
+                      border: '1px solid #CBD5E1',
+                      borderRadius: '10px',
+                      color: '#0F172A',
+                      fontSize: '12.5px',
+                      fontWeight: '700',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Browse Other Available Vehicles
                   </button>
                 </div>
               ) : (

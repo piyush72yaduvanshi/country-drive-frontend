@@ -7,6 +7,7 @@ import { bookingService } from '../services/bookingService';
 import { kycService } from '../services/kycService';
 import { paymentService } from '../services/paymentService';
 import { offerService } from '../services/offerService';
+import VehicleImage from '../components/vehicle/VehicleImage';
 import {
   ShieldCheck,
   MapPin,
@@ -285,14 +286,10 @@ export default function CheckoutPage() {
             <div className="checkout-card">
               <h3 className="checkout-card-heading">Vehicle Details</h3>
               <div className="checkout-vehicle-preview">
-                <img
-                  src={vehicle.image}
+                <VehicleImage
+                  vehicle={vehicle}
                   alt={vehicle.name}
                   className="checkout-vehicle-img"
-                  onError={(e) => {
-                    e.target.onerror = null;
-                    e.target.src = '/uploads/cards/White Modern SUV Studio Render.png';
-                  }}
                 />
                 <div className="checkout-vehicle-info">
                   <h4>{vehicle.name}</h4>

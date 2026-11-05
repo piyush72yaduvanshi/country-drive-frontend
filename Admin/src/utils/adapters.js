@@ -4,10 +4,21 @@
  * so that no backend field or option is ever lost or hidden.
  */
 
+/**
+ * Normalizes MinIO/storage URLs so they are always reachable from the browser
+ * (translating Docker internal hostnames to accessible localhost)
+ */
+export const normalizeMediaUrl = (url) => {
+  if (!url || typeof url !== 'string') return url;
+  return url.replace(/http:\/\/host\.docker\.internal:9000/g, 'http://localhost:9000');
+};
+
 export function adaptVehicle(v) {
   if (!v) return null;
   const primaryMedia = v.media?.find((m) => m.isPrimary) || v.media?.[0];
   const primaryLocation = v.locations?.find((l) => l.isActive) || v.locations?.[0];
+  const rawImage = primaryMedia?.fileUrl || primaryMedia?.thumbnailUrl || v.image;
+  const image = normalizeMediaUrl(rawImage) || 'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=800&q=80';
 
   return {
     ...v, // Preserve all raw backend fields (chassisNumber, engineNumber, fastagId, rcExpiryAt, etc.)
@@ -23,8 +34,8 @@ export function adaptVehicle(v) {
     transmission: v.transmission || 'AUTOMATIC',
     seatingCapacity: v.seatingCapacity ? Number(v.seatingCapacity) : 5,
     color: v.color || 'Standard',
-    status: v.status || 'AVAILABLE',
-    verificationStatus: v.verificationStatus || 'VERIFIED',
+    status: v.status ?? null,
+    verificationStatus: v.verificationStatus ?? null,
     pricePerHour: Number(v.hourlyRate || 0),
     hourlyRate: Number(v.hourlyRate || 0),
     pricePerDay: Number(v.dailyRate || Number(v.hourlyRate || 0) * 8),
@@ -55,20 +66,24 @@ export function adaptVehicle(v) {
     longitude: v.longitude ? Number(v.longitude) : null,
     location: primaryLocation ? `${primaryLocation.area || ''}, ${primaryLocation.city || ''}` : (v.city || 'Delhi NCR'),
     locations: v.locations || [],
-    documents: v.documents || [],
-    media: v.media || [],
-    verifications: v.verifications || [],
-    maintenance: v.maintenance || [],
-    damageReports: v.damageReports || [],
-    image: primaryMedia?.fileUrl || primaryMedia?.thumbnailUrl || 'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=800&q=80',
+    documents: (v.documents || []).map((d) => ({
+      ...d,
+      fileUrl: normalizeMediaUrl(d.fileUrl),
+    })),
+    media: (v.media || []).map((m) => ({
+      ...m,
+      fileUrl: normalizeMediaUrl(m.fileUrl),
+      thumbnailUrl: normalizeMediaUrl(m.thumbnailUrl),
+    })),
+    image,
     ownerId: v.ownerId,
     ownerName: v.owner?.name || 'Fleet Host',
     ownerPhone: v.owner?.phone || '',
     ownerEmail: v.owner?.email || '',
     ownerType: v.owner?.ownerProfile?.ownerType || 'INDIVIDUAL',
     businessName: v.owner?.ownerProfile?.businessName || '',
-    trips: v._count?.bookings ?? 12,
-    rating: 4.8,
+    trips: v._count?.bookings ?? null,
+    rating: v.rating ?? null,
     createdAt: v.createdAt,
     updatedAt: v.updatedAt,
   };

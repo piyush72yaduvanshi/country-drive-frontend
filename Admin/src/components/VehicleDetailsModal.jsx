@@ -19,8 +19,11 @@ import {
   TrendingUp,
   ExternalLink,
   BatteryCharging,
+  Eye,
+  Image as ImageIcon,
 } from 'lucide-react';
 import { vehiclesApi } from '../services/vehiclesApi.js';
+import { normalizeMediaUrl } from '../utils/adapters.js';
 
 export const VehicleDetailsModal = ({
   vehicle,
@@ -30,9 +33,10 @@ export const VehicleDetailsModal = ({
   const [details, setDetails] = useState(vehicle);
   const [revenueData, setRevenueData] = useState(null);
   const [activeTab, setActiveTab] = useState('specs');
+  const [selectedPhotoIdx, setSelectedPhotoIdx] = useState(0);
   const [loading, setLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
-  const [selectedStatus, setSelectedStatus] = useState(vehicle?.status || 'AVAILABLE');
+  const [selectedStatus, setSelectedStatus] = useState(vehicle?.status || '');
   const [statusReason, setStatusReason] = useState('');
   const [rejectReason, setRejectReason] = useState('');
   const [verifyNotes, setVerifyNotes] = useState('');
@@ -44,7 +48,9 @@ export const VehicleDetailsModal = ({
   useEffect(() => {
     if (!vehicle?.id) return;
     setDetails(vehicle);
-    setSelectedStatus(vehicle.status || 'AVAILABLE');
+    setSelectedStatus(vehicle.status || '');
+    setSelectedPhotoIdx(0);
+    setRevenueData(null);
 
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(vehicle.id);
     if (isUuid) {
@@ -52,12 +58,51 @@ export const VehicleDetailsModal = ({
       Promise.allSettled([
         vehiclesApi.getById(vehicle.id),
         vehiclesApi.getRevenue(vehicle.id),
+        vehiclesApi.getDocuments(vehicle.id),
       ])
-        .then(([vehRes, revRes]) => {
+        .then(([vehRes, revRes, docRes]) => {
+          let updatedDetails = {};
+
           if (vehRes.status === 'fulfilled' && vehRes.value?.data) {
-            setDetails((prev) => ({ ...prev, ...vehRes.value.data }));
+            updatedDetails = { ...updatedDetails, ...vehRes.value.data };
             if (vehRes.value.data.status) setSelectedStatus(vehRes.value.data.status);
           }
+
+          if (docRes.status === 'fulfilled' && docRes.value?.data) {
+            const docPayload = docRes.value.data;
+            const extraDocs = Array.isArray(docPayload)
+              ? docPayload
+              : Array.isArray(docPayload.documents)
+              ? docPayload.documents
+              : [];
+            const extraMedia = Array.isArray(docPayload.media) ? docPayload.media : [];
+
+            if (extraDocs.length > 0) {
+              updatedDetails.documents = extraDocs;
+            }
+            if (extraMedia.length > 0 && (!updatedDetails.media || updatedDetails.media.length === 0)) {
+              updatedDetails.media = extraMedia;
+            }
+          }
+
+          setDetails((prev) => {
+            const merged = { ...prev, ...updatedDetails };
+            if (merged.documents && Array.isArray(merged.documents)) {
+              merged.documents = merged.documents.map((d) => ({
+                ...d,
+                fileUrl: normalizeMediaUrl(d.fileUrl),
+              }));
+            }
+            if (merged.media && Array.isArray(merged.media)) {
+              merged.media = merged.media.map((m) => ({
+                ...m,
+                fileUrl: normalizeMediaUrl(m.fileUrl),
+                thumbnailUrl: normalizeMediaUrl(m.thumbnailUrl),
+              }));
+            }
+            return merged;
+          });
+
           if (revRes.status === 'fulfilled' && revRes.value?.data) {
             setRevenueData(revRes.value.data);
           }
@@ -145,9 +190,17 @@ export const VehicleDetailsModal = ({
     }
   };
 
+  const allPhotos = (details.media && details.media.length > 0)
+    ? details.media.map((m) => normalizeMediaUrl(m.fileUrl || m.thumbnailUrl || m.url)).filter(Boolean)
+    : [];
+
   const primaryMedia = details.media?.find((m) => m.isPrimary) || details.media?.[0];
-  const imageUrl = primaryMedia?.fileUrl || details.image || 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&q=80&w=800';
-  const documents = details.documents || [];
+  const rawImageUrl = allPhotos[selectedPhotoIdx] || primaryMedia?.fileUrl || details.image;
+  const imageUrl = normalizeMediaUrl(rawImageUrl) || 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800';
+  const documents = (details.documents || []).map((d) => ({
+    ...d,
+    fileUrl: normalizeMediaUrl(d.fileUrl),
+  }));
 
   return (
     <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 animate-in fade-in duration-200">
@@ -226,7 +279,7 @@ export const VehicleDetailsModal = ({
             <div className="flex items-center gap-2">
               <span className="text-[#8ba398]">Operational Status:</span>
               <span className="font-bold text-white px-2.5 py-0.5 rounded-full bg-[#172721] border border-[#1c3229] text-[11px]">
-                {details.status}
+                {details.status || 'N/A'}
               </span>
               <span className="text-[#8ba398] ml-2">Verification:</span>
               <span
@@ -238,7 +291,7 @@ export const VehicleDetailsModal = ({
                     : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
                 }`}
               >
-                {details.verificationStatus || 'PENDING'}
+                {details.verificationStatus || 'N/A'}
               </span>
             </div>
 
@@ -318,8 +371,40 @@ export const VehicleDetailsModal = ({
           {activeTab === 'specs' && (
             <div className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <div className="md:col-span-1 rounded-xl overflow-hidden bg-[#0a110e] border border-[#1c3229] h-48">
-                  <img src={imageUrl} alt={details.make} className="w-full h-full object-cover" />
+                <div className="md:col-span-1 flex flex-col gap-2">
+                  <div className="rounded-xl overflow-hidden bg-[#0a110e] border border-[#1c3229] h-48 relative">
+                    <img
+                      src={imageUrl}
+                      alt={details.make}
+                      className="w-full h-full object-cover"
+                      onError={(e) => {
+                        e.currentTarget.src = 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800';
+                      }}
+                    />
+                    {allPhotos.length > 1 && (
+                      <span className="absolute bottom-2 right-2 bg-black/70 backdrop-blur-md px-2 py-0.5 rounded text-[10px] text-white font-semibold">
+                        {selectedPhotoIdx + 1} / {allPhotos.length}
+                      </span>
+                    )}
+                  </div>
+                  {allPhotos.length > 1 && (
+                    <div className="flex gap-1.5 overflow-x-auto pb-1">
+                      {allPhotos.map((photoUrl, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => setSelectedPhotoIdx(idx)}
+                          className={`w-12 h-10 rounded-lg overflow-hidden border shrink-0 transition-all ${
+                            selectedPhotoIdx === idx
+                              ? 'border-[#00D26A] ring-1 ring-[#00D26A]'
+                              : 'border-[#1c3229] opacity-70 hover:opacity-100'
+                          }`}
+                        >
+                          <img src={photoUrl} alt={`Photo ${idx + 1}`} className="w-full h-full object-cover" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
                 <div className="md:col-span-2 grid grid-cols-2 gap-2.5 p-3.5 bg-[#121e19] border border-[#1c3229] rounded-xl">
                   <div>
@@ -473,13 +558,25 @@ export const VehicleDetailsModal = ({
                   </div>
                   <div className="bg-[#0a110e] p-3 rounded-xl border border-[#1c3229]">
                     <span className="text-[#577064] text-[10px] uppercase font-bold block">City & State</span>
-                    <span className="text-sm font-semibold text-white">{details.city || 'Delhi NCR'}, {details.state || 'Delhi'}</span>
+                    <span className="text-sm font-semibold text-white">
+                      {details.city ? `${details.city}${details.state ? `, ${details.state}` : ''}` : 'Not provided'}
+                    </span>
                   </div>
                   <div className="bg-[#0a110e] p-3 rounded-xl border border-[#1c3229]">
                     <span className="text-[#577064] text-[10px] uppercase font-bold block">Coordinates</span>
-                    <span className="text-xs font-mono text-zinc-400">
-                      {details.latitude ? `${details.latitude}, ${details.longitude}` : '28.6139° N, 77.2090° E'}
-                    </span>
+                    {details.latitude && details.longitude ? (
+                      <a
+                        href={`https://www.google.com/maps/search/?api=1&query=${details.latitude},${details.longitude}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs font-mono text-[#00D26A] hover:underline flex items-center gap-1"
+                      >
+                        <span>{Number(details.latitude).toFixed(4)}°, {Number(details.longitude).toFixed(4)}°</span>
+                        <ExternalLink size={10} />
+                      </a>
+                    ) : (
+                      <span className="text-xs font-mono text-zinc-500">Not configured</span>
+                    )}
                   </div>
                 </div>
               </div>
@@ -500,12 +597,38 @@ export const VehicleDetailsModal = ({
                       className="p-3 bg-[#121e19] border border-[#1c3229] rounded-xl flex items-center justify-between gap-3"
                     >
                       <div className="flex items-center gap-3">
-                        <FileText size={20} className="text-[#00D26A]" />
+                        {doc.fileUrl && /\.(jpe?g|png|webp|gif)($|\?)/i.test(doc.fileUrl) ? (
+                          <a
+                            href={doc.fileUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="w-14 h-12 rounded-lg overflow-hidden border border-[#1c3229] bg-[#0a110e] shrink-0 block hover:border-[#00D26A] transition-colors group relative"
+                            title="Click to view full document image"
+                          >
+                            <img
+                              src={doc.fileUrl}
+                              alt={doc.documentType}
+                              className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                            />
+                            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                              <Eye size={13} className="text-white" />
+                            </div>
+                          </a>
+                        ) : (
+                          <div className="w-12 h-12 rounded-lg border border-[#1c3229] bg-[#0a110e] flex items-center justify-center shrink-0">
+                            <FileText size={22} className="text-[#00D26A]" />
+                          </div>
+                        )}
                         <div>
-                          <div className="font-semibold text-white text-xs">{doc.documentType}</div>
+                          <div className="font-semibold text-white text-xs">{doc.documentType?.replace(/_/g, ' ')}</div>
                           <div className="text-[11px] font-mono text-[#8ba398]">
                             Doc #: {doc.documentNumber || 'N/A'} {doc.expiresAt && `• Expires: ${new Date(doc.expiresAt).toLocaleDateString()}`}
                           </div>
+                          {doc.rejectionReason && (
+                            <div className="text-[10px] text-rose-400 mt-0.5">
+                              Rejection note: {doc.rejectionReason}
+                            </div>
+                          )}
                         </div>
                       </div>
 
@@ -527,10 +650,11 @@ export const VehicleDetailsModal = ({
                             href={doc.fileUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="p-1.5 bg-[#0a110e] border border-[#1c3229] text-[#8ba398] hover:text-white rounded-lg"
+                            className="p-1.5 bg-[#0a110e] border border-[#1c3229] text-[#8ba398] hover:text-white rounded-lg flex items-center gap-1 text-[11px] font-medium"
                             title="Open Document File"
                           >
                             <ExternalLink size={13} />
+                            <span>View</span>
                           </a>
                         )}
 
@@ -604,25 +728,31 @@ export const VehicleDetailsModal = ({
                 <div className="bg-[#121e19] p-3.5 rounded-xl border border-[#1c3229]">
                   <span className="text-[10px] text-[#577064] uppercase font-bold block">Gross Revenue</span>
                   <span className="text-lg font-bold text-white">
-                    ₹{Number(revenueData?.totalRevenue || (details.trips || 10) * details.pricePerDay).toLocaleString('en-IN')}
+                    {revenueData?.revenue?.totalRevenue != null
+                      ? `₹${Number(revenueData.revenue.totalRevenue).toLocaleString('en-IN')}`
+                      : '—'}
                   </span>
                 </div>
                 <div className="bg-[#121e19] p-3.5 rounded-xl border border-[#1c3229]">
                   <span className="text-[10px] text-[#577064] uppercase font-bold block">Completed Trips</span>
                   <span className="text-lg font-bold text-[#00D26A]">
-                    {revenueData?.totalBookings || details.trips || 12} Trips
+                    {revenueData?.bookings?.completed != null
+                      ? `${revenueData.bookings.completed} Trips`
+                      : '—'}
                   </span>
                 </div>
                 <div className="bg-[#121e19] p-3.5 rounded-xl border border-[#1c3229]">
                   <span className="text-[10px] text-[#577064] uppercase font-bold block">Host Payout Total</span>
                   <span className="text-lg font-bold text-emerald-400">
-                    ₹{Math.round(Number(revenueData?.totalRevenue || (details.trips || 10) * details.pricePerDay) * 0.8).toLocaleString('en-IN')}
+                    {revenueData?.revenue?.ownerShare != null
+                      ? `₹${Number(revenueData.revenue.ownerShare).toLocaleString('en-IN')}`
+                      : '—'}
                   </span>
                 </div>
               </div>
 
               <div className="p-4 bg-[#121e19] rounded-xl border border-[#1c3229] text-xs text-[#8ba398]">
-                <span>Historical performance and earnings calculated through automated settlement engine.</span>
+                <span>Revenue figures are based on recorded bookings and host commission data.</span>
               </div>
             </div>
           )}
@@ -637,6 +767,7 @@ export const VehicleDetailsModal = ({
               onChange={(e) => setSelectedStatus(e.target.value)}
               className="bg-[#0a110e] border border-[#1c3229] text-xs text-white rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-[#00D26A]"
             >
+              <option value="">Select status</option>
               <option value="AVAILABLE">AVAILABLE</option>
               <option value="MAINTENANCE">MAINTENANCE</option>
               <option value="BOOKED">BOOKED</option>

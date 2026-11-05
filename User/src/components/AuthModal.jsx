@@ -9,10 +9,15 @@ export default function AuthModal({ onClose }) {
   const { login, register, refreshUser, authModalMode, isPendingVerification, user } = useAuth();
   const { showToast } = useToast();
 
-  const [mode, setMode] = useState(() => {
-    if (authModalMode === 'verify-otp' || isPendingVerification) return 'verify-otp';
-    return authModalMode || 'login';
-  });
+  const sanitizeMode = (m) => {
+    if (m === 'verify-otp' || isPendingVerification) return 'verify-otp';
+    if (typeof m === 'string' && ['login', 'register', 'verify-otp', 'forgot'].includes(m)) {
+      return m;
+    }
+    return 'login';
+  };
+
+  const [mode, setMode] = useState(() => sanitizeMode(authModalMode));
 
   const [phone, setPhone] = useState(() => {
     if (user?.phone) return user.phone.replace('+91', '');
@@ -28,13 +33,10 @@ export default function AuthModal({ onClose }) {
 
   // Sync mode if authModalMode or isPendingVerification changes
   useEffect(() => {
-    if (authModalMode === 'verify-otp' || isPendingVerification) {
-      setMode('verify-otp');
-      if (user?.phone) {
-        setPhone(user.phone.replace('+91', ''));
-      }
-    } else if (authModalMode) {
-      setMode(authModalMode);
+    const valid = sanitizeMode(authModalMode);
+    setMode(valid);
+    if ((valid === 'verify-otp' || isPendingVerification) && user?.phone) {
+      setPhone(user.phone.replace('+91', ''));
     }
   }, [authModalMode, isPendingVerification, user]);
 
@@ -174,7 +176,9 @@ export default function AuthModal({ onClose }) {
               ? 'Create Your Account'
               : mode === 'verify-otp'
               ? 'Verify Your Mobile Number'
-              : 'Reset Your Password'}
+              : mode === 'forgot'
+              ? 'Reset Your Password'
+              : 'Sign in to Country Drive'}
           </h2>
           <p className="auth-subtitle">
             {mode === 'login'
@@ -183,7 +187,9 @@ export default function AuthModal({ onClose }) {
               ? 'Join thousands of riders enjoying self-drive freedom'
               : mode === 'verify-otp'
               ? 'Enter the 6-digit OTP sent to your phone for account verification'
-              : 'Enter your phone number to receive a one-time reset code'}
+              : mode === 'forgot'
+              ? 'Enter your phone number to receive a one-time reset code'
+              : 'Access your active rentals, reservations & digital vehicle keys'}
           </p>
         </div>
 
@@ -395,9 +401,9 @@ export default function AuthModal({ onClose }) {
                 ? 'Create Account & Send OTP'
                 : mode === 'verify-otp'
                 ? 'Verify & Complete Activation'
-                : mode === 'forgot' && !resendTimer
-                ? 'Send Reset OTP'
-                : 'Reset Password & Continue'}
+                : mode === 'forgot'
+                ? (!resendTimer ? 'Send Reset OTP' : 'Reset Password & Continue')
+                : 'Sign In'}
             </span>
             <ArrowRight size={18} />
           </button>

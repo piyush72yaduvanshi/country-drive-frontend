@@ -2,6 +2,21 @@ import { apiClient } from './apiClient';
 
 export const bookingService = {
   /**
+   * POST /api/v1/bookings/quote
+   * Calculate booking pricing, discounts, tax, and deposit on the backend.
+   */
+  async quoteBooking(bookingData) {
+    const res = await apiClient.post('/bookings/quote', {
+      vehicleId: bookingData.vehicleId,
+      startAt: new Date(bookingData.startAt).toISOString(),
+      endAt: new Date(bookingData.endAt).toISOString(),
+      planType: bookingData.planType || 'PAY_AS_YOU_GO',
+      couponCode: bookingData.couponCode || undefined,
+    });
+    return res.data;
+  },
+
+  /**
    * Calculate exact server-matched pricing breakdown
    * Matches Backend booking.service.ts pricing logic:
    * baseRentalAmount = rentalHours * hourlyRate
@@ -114,6 +129,17 @@ export const bookingService = {
   },
 
   /**
+   * POST /api/v1/bookings/:id/extension-quote
+   * Get a backend-calculated extension price and availability result.
+   */
+  async quoteExtension(id, { newEndAt }) {
+    const res = await apiClient.post(`/bookings/${id}/extension-quote`, {
+      newEndAt: new Date(newEndAt).toISOString(),
+    });
+    return res.data;
+  },
+
+  /**
    * POST /api/v1/bookings/extensions/verify-payment
    * Verify extension payment (Protected: CUSTOMER)
    */
@@ -136,4 +162,3 @@ export const bookingService = {
     return res.data;
   },
 };
-

@@ -24,7 +24,7 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { vehiclesApi } from '../services/vehiclesApi.js';
-import { adaptVehicle } from '../utils/adapters.js';
+import { adaptVehicle, normalizeMediaUrl } from '../utils/adapters.js';
 import { VehicleDetailsModal } from './VehicleDetailsModal.jsx';
 
 export const VehiclesView = ({
@@ -228,7 +228,7 @@ export const VehiclesView = ({
     }
     return (
       <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-zinc-500/15 text-zinc-400 border border-zinc-500/30">
-        {status}
+        {status || 'N/A'}
       </span>
     );
   };
@@ -453,17 +453,22 @@ export const VehiclesView = ({
                   className="relative h-44 overflow-hidden bg-[#0a110e]"
                 >
                   <img
-                    src={vehicle.image}
+                    src={normalizeMediaUrl(vehicle.image)}
                     alt={vehicle.name}
+                    onError={(e) => {
+                      e.currentTarget.src = 'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=800&q=80';
+                    }}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
                   <div className="absolute top-3 left-3">
                     {getStatusBadge(vehicle.status)}
                   </div>
-                  <div className="absolute top-3 right-3 bg-black/60 backdrop-blur-md px-2 py-0.5 rounded-full text-[11px] text-amber-400 font-bold flex items-center gap-1">
-                    <Star size={12} className="fill-amber-400" />
-                    <span>{vehicle.rating}</span>
-                  </div>
+                  {vehicle.rating != null && (
+                    <div className="absolute top-3 right-3 bg-black/60 backdrop-blur-md px-2 py-0.5 rounded-full text-[11px] text-amber-400 font-bold flex items-center gap-1">
+                      <Star size={12} className="fill-amber-400" />
+                      <span>{vehicle.rating}</span>
+                    </div>
+                  )}
 
                   <div className="absolute bottom-2 left-2 flex items-center gap-1.5">
                     <span className="bg-black/70 backdrop-blur-md px-2 py-0.5 rounded text-[10px] text-white font-mono font-bold">
@@ -517,7 +522,7 @@ export const VehiclesView = ({
                       <MapPin size={13} className="text-[#00D26A] shrink-0" />
                       <span className="truncate">{vehicle.location || vehicle.city}</span>
                     </div>
-                    <span>{vehicle.trips} Trips</span>
+                    <span>{vehicle.trips != null ? `${vehicle.trips} Trips` : 'Trips —'}</span>
                   </div>
 
                   {/* Pricing row */}
@@ -599,8 +604,11 @@ export const VehiclesView = ({
                   <td className="py-3 px-2">
                     <div className="flex items-center gap-3">
                       <img
-                        src={vehicle.image}
+                        src={normalizeMediaUrl(vehicle.image)}
                         alt={vehicle.name}
+                        onError={(e) => {
+                          e.currentTarget.src = 'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=800&q=80';
+                        }}
                         className="w-10 h-8 rounded object-cover border border-[#1c3229] group-hover:scale-105 transition-transform"
                       />
                       <div>

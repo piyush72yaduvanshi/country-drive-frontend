@@ -205,7 +205,7 @@ export const OwnersView = () => {
                 <span className="text-[10px] text-[#577064] uppercase font-bold block">Vehicles in Fleet</span>
                 <span className="text-lg font-bold text-white mt-0.5 block flex items-center gap-1.5">
                   <Car size={16} className="text-[#00D26A]" />
-                  <span>{selectedOwner.vehiclesCount || 2}</span>
+                  <span>{selectedOwner.vehiclesCount ?? 0}</span>
                 </span>
                 <span className="text-[10px] text-emerald-400">Listed on app</span>
               </div>
@@ -221,7 +221,7 @@ export const OwnersView = () => {
                 <span className="text-[10px] text-[#577064] uppercase font-bold block">KYC / Verification</span>
                 <span className="text-lg font-bold text-white mt-0.5 block flex items-center gap-1.5">
                   <ShieldCheck size={16} className="text-[#00D26A]" />
-                  <span>{selectedOwner.bankVerified ? 'Verified' : 'Active'}</span>
+                  <span>{selectedOwner.bankVerified ? 'Verified' : 'Pending'}</span>
                 </span>
                 <span className="text-[10px] text-emerald-400">Compliant</span>
               </div>
@@ -244,13 +244,13 @@ export const OwnersView = () => {
                 <div>
                   <span className="text-[#577064] block text-[10px]">Business Registration Number</span>
                   <span className="font-mono text-white font-semibold">
-                    {selectedOwner.businessRegistrationNumber || selectedOwner.ownerProfile?.businessRegistrationNumber || 'REG-982104-DELHI'}
+                    {selectedOwner.businessRegistrationNumber || selectedOwner.ownerProfile?.businessRegistrationNumber || <span className="text-zinc-500 font-sans">Not provided</span>}
                   </span>
                 </div>
                 <div>
                   <span className="text-[#577064] block text-[10px]">GSTIN / Tax Identification (PAN)</span>
                   <span className="font-mono text-[#00D26A] font-semibold">
-                    {selectedOwner.taxId || selectedOwner.ownerProfile?.taxId || '07AAAAA0000A1Z5'}
+                    {selectedOwner.taxId || selectedOwner.ownerProfile?.taxId || <span className="text-zinc-500 font-sans">Not provided</span>}
                   </span>
                 </div>
                 <div>
@@ -264,7 +264,7 @@ export const OwnersView = () => {
                   <span className="text-[#577064] block text-[10px]">Registered Business Email</span>
                   <span className="text-white font-semibold flex items-center gap-1.5 mt-0.5">
                     <Mail size={12} className="text-[#00D26A]" />
-                    <span>{selectedOwner.email || 'partner@countrydrive.com'}</span>
+                    <span>{selectedOwner.email || <span className="text-zinc-500 font-normal">Not provided</span>}</span>
                   </span>
                 </div>
               </div>

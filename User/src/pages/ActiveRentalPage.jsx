@@ -4,6 +4,7 @@ import { bookingService } from '../services/bookingService';
 import { rentalService } from '../services/rentalService';
 import { uploadService } from '../services/uploadService';
 import { useToast } from '../context/ToastContext';
+import LiveCameraModal from '../components/common/LiveCameraModal';
 import {
   Car,
   Clock,
@@ -49,6 +50,7 @@ export default function ActiveRentalPage() {
   const [pickupPhotos, setPickupPhotos] = useState({});
   const [uploadingCategory, setUploadingCategory] = useState(null);
   const [submittingPickup, setSubmittingPickup] = useState(false);
+  const [cameraInspectionCat, setCameraInspectionCat] = useState(null);
 
   // Return inspection state
   const [returnOdometer, setReturnOdometer] = useState('');
@@ -408,41 +410,97 @@ export default function ActiveRentalPage() {
                       {REQUIRED_PHOTO_CATEGORIES.map((cat) => {
                         const hasUploaded = !!pickupPhotos[cat.key];
                         return (
-                          <label
+                          <div
                             key={cat.key}
                             style={{
                               border: hasUploaded ? '1px solid #10B981' : '1px dashed #D1D5DB',
                               background: hasUploaded ? '#ECFDF5' : '#F9FAFB',
-                              borderRadius: '10px',
+                              borderRadius: '12px',
                               padding: '10px',
                               textAlign: 'center',
-                              cursor: 'pointer',
                               display: 'flex',
                               flexDirection: 'column',
                               alignItems: 'center',
-                              justifyContent: 'center',
-                              gap: '4px',
+                              justifyContent: 'space-between',
+                              gap: '6px',
                             }}
                           >
-                            <input
-                              type="file"
-                              accept="image/*"
-                              capture="environment"
-                              style={{ display: 'none' }}
-                              onChange={(e) => handlePhotoUpload(cat.key, e.target.files[0])}
-                            />
-                            {hasUploaded ? (
-                              <Check size={18} color="#10B981" />
-                            ) : (
-                              <Camera size={18} color="#9CA3AF" />
-                            )}
-                            <span style={{ fontSize: '11px', fontWeight: '600', color: hasUploaded ? '#059669' : '#4B5563' }}>
-                              {cat.label}
-                            </span>
-                            {uploadingCategory === cat.key && (
-                              <span style={{ fontSize: '10px', color: 'var(--orange-primary)' }}>Uploading...</span>
-                            )}
-                          </label>
+                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3px' }}>
+                              {hasUploaded ? (
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '4px', color: '#10B981' }}>
+                                  <Check size={16} />
+                                  <span style={{ fontSize: '10px', fontWeight: '700' }}>Captured</span>
+                                </div>
+                              ) : (
+                                <Camera size={18} color="#9CA3AF" />
+                              )}
+                              <span style={{ fontSize: '11px', fontWeight: '700', color: hasUploaded ? '#059669' : '#334155' }}>
+                                {cat.label}
+                              </span>
+                              {uploadingCategory === cat.key && (
+                                <span style={{ fontSize: '10px', color: 'var(--orange-primary)' }}>Uploading...</span>
+                              )}
+                            </div>
+
+                            <div style={{ display: 'flex', gap: '6px', width: '100%', marginTop: '4px' }}>
+                              <button
+                                type="button"
+                                onClick={() => setCameraInspectionCat(cat)}
+                                style={{
+                                  flex: 1,
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  gap: '4px',
+                                  padding: '5px 4px',
+                                  borderRadius: '6px',
+                                  background: '#FFF7ED',
+                                  color: 'var(--orange-primary)',
+                                  border: '1px solid #FED7AA',
+                                  fontSize: '10.5px',
+                                  fontWeight: '700',
+                                  cursor: 'pointer',
+                                }}
+                                title="Open Live Camera"
+                              >
+                                <Camera size={11} />
+                                <span>Camera</span>
+                              </button>
+
+                              <label
+                                style={{
+                                  flex: 1,
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  gap: '4px',
+                                  padding: '5px 4px',
+                                  borderRadius: '6px',
+                                  background: '#FFFFFF',
+                                  color: '#475569',
+                                  border: '1px solid #CBD5E1',
+                                  fontSize: '10.5px',
+                                  fontWeight: '700',
+                                  cursor: 'pointer',
+                                }}
+                                title="Upload from Device"
+                              >
+                                <Upload size={11} />
+                                <span>Upload</span>
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  style={{ display: 'none' }}
+                                  onChange={(e) => {
+                                    if (e.target.files && e.target.files[0]) {
+                                      handlePhotoUpload(cat.key, e.target.files[0]);
+                                      e.target.value = '';
+                                    }
+                                  }}
+                                />
+                              </label>
+                            </div>
+                          </div>
                         );
                       })}
                     </div>
@@ -542,6 +600,21 @@ export default function ActiveRentalPage() {
           </div>
         </div>
       </div>
+      {/* Live Inspection Camera Modal */}
+      <LiveCameraModal
+        isOpen={Boolean(cameraInspectionCat)}
+        onClose={() => setCameraInspectionCat(null)}
+        title={cameraInspectionCat ? `Live Capture: ${cameraInspectionCat.label}` : 'Vehicle Condition Photo'}
+        guidanceText="Position the camera to clearly capture the vehicle angle or dashboard."
+        defaultFacingMode="environment"
+        filenamePrefix={cameraInspectionCat?.key?.toLowerCase() || 'inspection'}
+        onCapture={(file) => {
+          if (cameraInspectionCat) {
+            handlePhotoUpload(cameraInspectionCat.key, file);
+          }
+          setCameraInspectionCat(null);
+        }}
+      />
     </div>
   );
 }

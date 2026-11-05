@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { X, CheckCircle, ShieldCheck, MapPin, Calendar, Clock, CreditCard } from 'lucide-react';
+import VehicleImage from './vehicle/VehicleImage';
 
 export default function BookingModal({ vehicle, location, duration, onClose, onBookingSuccess }) {
   const [step, setStep] = useState(1);
@@ -45,7 +46,7 @@ export default function BookingModal({ vehicle, location, duration, onClose, onB
 
             <div className="modal-grid">
               <div className="modal-vehicle-preview">
-                <img src={vehicle.image} alt={vehicle.name} className="modal-vehicle-img" />
+                <VehicleImage vehicle={vehicle} alt={vehicle.name} className="modal-vehicle-img" />
                 <div className="modal-vehicle-meta">
                   <span><strong>Fuel:</strong> {vehicle.fuel || 'Petrol'}</span>
                   <span><strong>Rate:</strong> ₹{hourlyRate}/hour</span>

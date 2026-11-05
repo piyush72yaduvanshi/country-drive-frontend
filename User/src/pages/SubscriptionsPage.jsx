@@ -1,42 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { subscriptionService } from '../services/subscriptionService';
-import { Sparkles, Check, ShieldCheck, Clock, Zap, AlertCircle } from 'lucide-react';
-
-const FALLBACK_PLANS = [
-  {
-    id: 'plan_silver',
-    name: 'Silver Explorer',
-    category: 'SCOOTY',
-    price: 999,
-    durationDays: 30,
-    includedHours: 15,
-    discountPercent: 10,
-    features: ['15 Free Rental Hours', '10% Off All Additional Hours', 'Zero Security Deposit', 'Priority Hub Pickup'],
-  },
-  {
-    id: 'plan_gold',
-    name: 'Gold Nomad',
-    category: 'HATCHBACK',
-    price: 2499,
-    durationDays: 30,
-    includedHours: 40,
-    discountPercent: 15,
-    isPopular: true,
-    features: ['40 Free Rental Hours', '15% Off All Future Rides', 'Zero Security Deposit', 'Complimentary Fastag', '24/7 Roadside Assistance'],
-  },
-  {
-    id: 'plan_platinum',
-    name: 'Platinum Velocity',
-    category: 'SUV',
-    price: 4999,
-    durationDays: 30,
-    includedHours: 100,
-    discountPercent: 20,
-    features: ['100 Free Rental Hours', '20% Flat Discount', 'Unlimited Doorstep Handover', 'Zero Security Deposit', 'Dedicated Concierge Support'],
-  },
-];
+import { Sparkles, Check, ShieldCheck, Clock, AlertCircle } from 'lucide-react';
 
 export default function SubscriptionsPage() {
   const { isAuthenticated, openAuthModal } = useAuth();
@@ -45,25 +11,25 @@ export default function SubscriptionsPage() {
   const [plans, setPlans] = useState([]);
   const [mySubscription, setMySubscription] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [plansError, setPlansError] = useState('');
   const [subscribingId, setSubscribingId] = useState(null);
   const [cancelling, setCancelling] = useState(false);
 
-  useEffect(() => {
-    loadPlansAndSubscription();
-  }, [isAuthenticated]);
-
-  const loadPlansAndSubscription = async () => {
+  const loadPlansAndSubscription = useCallback(async () => {
     try {
       setLoading(true);
+      setPlansError('');
       const [plansData, subData] = await Promise.allSettled([
         subscriptionService.getActivePlans(),
         isAuthenticated ? subscriptionService.getMySubscription() : Promise.resolve(null),
       ]);
 
-      if (plansData.status === 'fulfilled' && Array.isArray(plansData.value) && plansData.value.length > 0) {
+      if (plansData.status === 'fulfilled') {
         setPlans(plansData.value);
       } else {
-        setPlans(FALLBACK_PLANS);
+        console.warn('Failed to load subscription plans:', plansData.reason);
+        setPlans([]);
+        setPlansError(plansData.reason?.message || 'Unable to load subscription plans. Please try again later.');
       }
 
       if (subData.status === 'fulfilled' && subData.value) {
@@ -73,11 +39,16 @@ export default function SubscriptionsPage() {
       }
     } catch (err) {
       console.warn('Error loading subscription data:', err);
-      setPlans(FALLBACK_PLANS);
+      setPlans([]);
+      setPlansError(err.message || 'Unable to load subscription plans. Please try again later.');
     } finally {
       setLoading(false);
     }
-  };
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    loadPlansAndSubscription();
+  }, [loadPlansAndSubscription]);
 
   const handleSubscribe = async (plan) => {
     if (!isAuthenticated) {
@@ -92,35 +63,44 @@ export default function SubscriptionsPage() {
         autoRenew: false,
       });
 
-      if (order && window.Razorpay && order.razorpayOrderId) {
-        const options = {
-          key: order.keyId || 'rzp_test_key',
-          amount: order.amount,
-          currency: 'INR',
-          name: 'CountryDrive Membership',
-          description: `Subscription: ${plan.name}`,
-          order_id: order.razorpayOrderId,
-          handler: async (response) => {
-            try {
-              await subscriptionService.verifyPayment({
-                orderId: response.razorpay_order_id,
-                paymentId: response.razorpay_payment_id,
-                signature: response.razorpay_signature,
-              });
-              showToast('Membership activated successfully! Enjoy your perks.', 'success');
-              loadPlansAndSubscription();
-            } catch (vErr) {
-              showToast(vErr.message || 'Payment verification failed', 'error');
-            }
-          },
-          theme: { color: '#FF7A00' },
-        };
-        const rzp = new window.Razorpay(options);
-        rzp.open();
-      } else {
-        // Fallback or dev activation
-        showToast(`Membership order initialized for ${plan.name}`, 'info');
+      if (order?.isMock) {
+        throw new Error('Membership payments are not configured yet. Please try again later.');
       }
+
+      const razorpayOrderId = order?.razorpayOrderId || order?.orderId;
+      if (!window.Razorpay) {
+        throw new Error('Payment gateway could not be loaded. Please refresh the page and try again.');
+      }
+      if (!razorpayOrderId || !order.keyId || !Number.isFinite(Number(order.amount)) || Number(order.amount) <= 0) {
+        throw new Error('The payment order was incomplete. Please try again or contact support.');
+      }
+
+      const rzp = new window.Razorpay({
+        key: order.keyId,
+        amount: Number(order.amount),
+        currency: order.currency || 'INR',
+        name: 'CountryDrive Membership',
+        description: `Subscription: ${plan.name}`,
+        order_id: razorpayOrderId,
+        handler: async (response) => {
+          try {
+            await subscriptionService.verifyPayment({
+              orderId: response.razorpay_order_id,
+              paymentId: response.razorpay_payment_id,
+              signature: response.razorpay_signature,
+            });
+            showToast('Membership activated successfully! Enjoy your perks.', 'success');
+            await loadPlansAndSubscription();
+          } catch (vErr) {
+            showToast(vErr.message || 'Payment verification failed', 'error');
+          }
+        },
+        theme: { color: '#FF7A00' },
+      });
+      rzp.on('payment.failed', (response) => {
+        showToast(response.error?.description || 'Membership payment failed. Please try again.', 'error');
+      });
+      rzp.open();
     } catch (err) {
       showToast(err.message || 'Failed to initiate membership order', 'error');
     } finally {
@@ -185,7 +165,9 @@ export default function SubscriptionsPage() {
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', fontSize: '13px', color: '#D1D5DB' }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
                   <Clock size={14} color="#FF7A00" />
-                  Expires: {mySubscription.endsAt ? new Date(mySubscription.endsAt).toLocaleDateString() : 'Active'}
+                  Expires: {mySubscription.currentPeriodEnd || mySubscription.endsAt
+                    ? new Date(mySubscription.currentPeriodEnd || mySubscription.endsAt).toLocaleDateString()
+                    : 'Active'}
                 </span>
                 <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
                   <ShieldCheck size={14} color="#10B981" />
@@ -214,14 +196,39 @@ export default function SubscriptionsPage() {
         )}
 
         {/* Pricing Cards Grid */}
+        {plansError && (
+          <div role="alert" style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '16px', marginBottom: '24px', borderRadius: '12px', background: '#FEF2F2', color: '#B91C1C' }}>
+            <AlertCircle size={18} />
+            <span>{plansError}</span>
+          </div>
+        )}
         <div style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
           gap: '28px',
           marginBottom: '50px',
         }}>
-          {plans.map((plan) => {
+          {loading ? (
+            <p style={{ gridColumn: '1 / -1', textAlign: 'center', color: '#6B7280', padding: '32px' }}>Loading membership plans...</p>
+          ) : plansError ? (
+            <p style={{ gridColumn: '1 / -1', textAlign: 'center', color: '#6B7280', padding: '32px' }}>Membership plans could not be loaded.</p>
+          ) : plans.length === 0 && !plansError ? (
+            <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '36px 20px', borderRadius: '18px', background: '#F9FAFB', color: '#4B5563' }}>
+              <AlertCircle size={28} color="#FF7A00" style={{ margin: '0 auto 10px' }} />
+              <h2 style={{ margin: '0 0 6px', color: '#111827', fontSize: '18px' }}>No plans available right now</h2>
+              <p style={{ margin: 0, fontSize: '14px' }}>Please check back soon for CountryDrive memberships.</p>
+            </div>
+          ) : plans.map((plan) => {
             const isPopular = plan.isPopular || plan.name?.toLowerCase().includes('gold');
+            const features = Array.isArray(plan.features) && plan.features.length > 0
+              ? plan.features
+              : Array.isArray(plan.benefits) && plan.benefits.length > 0
+                ? plan.benefits.map((benefit) => benefit.description).filter(Boolean)
+                : [
+                    `${Number(plan.includedHours) || 0} Free Rental Hours Included`,
+                    `${Number(plan.includedKm) || 0} KM Included`,
+                    `${plan.maxBookings || 'Flexible'} Maximum Bookings`,
+                  ].filter((feature) => !feature.startsWith('0 '));
             return (
               <div
                 key={plan.id}
@@ -259,22 +266,17 @@ export default function SubscriptionsPage() {
                   {plan.name}
                 </h3>
                 <p style={{ fontSize: '13px', color: '#6B7280', margin: '0 0 20px 0' }}>
-                  Perfect for frequent daily commuters and weekend explorers.
+                  {plan.description || 'Choose a membership plan that fits your travel needs.'}
                 </p>
 
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: '4px', marginBottom: '24px' }}>
                   <span style={{ fontSize: '32px', fontWeight: '900', color: '#111827' }}>₹{plan.price}</span>
-                  <span style={{ fontSize: '14px', color: '#6B7280' }}>/ month</span>
+                  <span style={{ fontSize: '14px', color: '#6B7280' }}>/ {plan.billingInterval?.toLowerCase() || `${plan.durationDays || 30} days`}</span>
                 </div>
 
                 <div style={{ borderTop: '1px solid #F3F4F6', paddingTop: '20px', marginBottom: '28px', flexGrow: 1 }}>
                   <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                    {(plan.features || [
-                      `${plan.includedHours || 20} Free Rental Hours Included`,
-                      `${plan.discountPercent || 15}% Discount on Additional Hours`,
-                      'Zero Security Deposit on all bookings',
-                      'Free Cancellation up to 2 hours before trip',
-                    ]).map((feat, idx) => (
+                    {features.map((feat, idx) => (
                       <li key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', fontSize: '13px', color: '#374151' }}>
                         <div style={{ width: '18px', height: '18px', borderRadius: '50%', background: '#FFF8F0', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: '2px' }}>
                           <Check size={12} color="#FF7A00" />

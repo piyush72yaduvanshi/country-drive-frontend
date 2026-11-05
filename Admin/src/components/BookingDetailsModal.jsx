@@ -77,7 +77,7 @@ export const BookingDetailsModal = ({
   const customerName = details?.customer?.name || details?.customerName || 'Customer';
   const customerPhone = details?.customer?.phone || details?.customerPhone || 'N/A';
   const customerEmail = details?.customer?.email || details?.customerEmail || '';
-  const verifiedDlNumber = details?.verifiedDlNumber || details?.customer?.dlNumber || 'DL-2023019842';
+  const verifiedDlNumber = details?.verifiedDlNumber || details?.customer?.customerProfile?.licenseNumber || details?.customer?.dlNumber || 'Not submitted';
   const verifiedDlCategory = details?.verifiedDlCategory || 'LMV (Light Motor Vehicle)';
 
   const vehicleName = details?.vehicle ? `${details.vehicle.make || ''} ${details.vehicle.model || ''} ${details.vehicle.variant || ''}`.trim() : details?.vehicleName || 'Vehicle';

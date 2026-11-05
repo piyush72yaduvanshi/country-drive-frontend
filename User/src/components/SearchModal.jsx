@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Search, ArrowRight } from 'lucide-react';
 import { vehicleService } from '../services/vehicleService';
+import VehicleImage from './vehicle/VehicleImage';
 
 export default function SearchModal({ onClose, onSelectVehicle }) {
   const [query, setQuery] = useState('');
@@ -59,7 +60,7 @@ export default function SearchModal({ onClose, onSelectVehicle }) {
                 onSelectVehicle(vehicle);
               }}
             >
-              <img src={vehicle.image} alt={vehicle.name} className="search-result-thumb" />
+              <VehicleImage vehicle={vehicle} alt={vehicle.name} className="search-result-thumb" />
               <div className="search-result-info">
                 <h4>{vehicle.name}</h4>
                 <span>{vehicle.type} • {vehicle.fuel} • {vehicle.transmission}</span>

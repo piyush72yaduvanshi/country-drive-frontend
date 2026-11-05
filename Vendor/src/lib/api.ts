@@ -120,8 +120,8 @@ export const vendorApi = {
               businessName: payload.businessName.trim(),
             },
           });
-        } catch {
-          // Continue even if progressive profile update deferred
+        } catch (error: any) {
+          throw new Error(`Account was created, but business profile details could not be saved: ${error.message}`);
         }
       }
     }
@@ -141,12 +141,13 @@ export const vendorApi = {
       if (user && user.id) {
         return { user, token };
       }
-      return null;
+      throw new Error('The server returned an invalid vendor profile response.');
     } catch (err: any) {
       if (err.status === 401 || err.status === 403) {
         setStoredToken(null);
+        return null;
       }
-      return null;
+      throw err;
     }
   },
 
@@ -188,14 +189,48 @@ export const vendorApi = {
    * Fetch vehicles owned by authenticated host using existing /vehicles/my-listings
    */
   async getVehicles() {
-    return request('/vehicles/my-listings');
+    const res = await request('/vehicles/my-listings');
+    const normalizeVehicle = (v: any) => {
+      if (!v) return v;
+      return {
+        ...v,
+        media: (v.media || []).map((m: any) => ({
+          ...m,
+          fileUrl: m.fileUrl ? m.fileUrl.replace(/http:\/\/host\.docker\.internal:9000/g, 'http://localhost:9000') : m.fileUrl,
+        })),
+        documents: (v.documents || []).map((d: any) => ({
+          ...d,
+          fileUrl: d.fileUrl ? d.fileUrl.replace(/http:\/\/host\.docker\.internal:9000/g, 'http://localhost:9000') : d.fileUrl,
+        })),
+      };
+    };
+
+    if (Array.isArray(res)) return res.map(normalizeVehicle);
+    if (res?.data && Array.isArray(res.data)) {
+      res.data = res.data.map(normalizeVehicle);
+    }
+    return res;
   },
 
   /**
    * Get vehicle detail by ID
    */
   async getVehicle(vehicleId: string) {
-    return request(`/vehicles/${vehicleId}`);
+    const res = await request(`/vehicles/${vehicleId}`);
+    const v = res?.data ?? res;
+    if (v && v.media && Array.isArray(v.media)) {
+      v.media = v.media.map((m: any) => ({
+        ...m,
+        fileUrl: m.fileUrl ? m.fileUrl.replace(/http:\/\/host\.docker\.internal:9000/g, 'http://localhost:9000') : m.fileUrl,
+      }));
+    }
+    if (v && v.documents && Array.isArray(v.documents)) {
+      v.documents = v.documents.map((d: any) => ({
+        ...d,
+        fileUrl: d.fileUrl ? d.fileUrl.replace(/http:\/\/host\.docker\.internal:9000/g, 'http://localhost:9000') : d.fileUrl,
+      }));
+    }
+    return res;
   },
 
   /**
@@ -218,26 +253,9 @@ export const vendorApi = {
     });
   },
 
-  /**
-   * Delete or de-list vehicle
-   * Note: Backend does not have a DELETE /vehicles/:id route for hosts.
-   * If DELETE /vehicles/:id returns 404, we gracefully deactivate via PATCH /vehicles/:id { status: 'MAINTENANCE' }.
-   */
+  /** Delete or de-list vehicle when supported by the backend. */
   async deleteVehicle(vehicleId: string) {
-    try {
-      return await request(`/vehicles/${vehicleId}`, { method: 'DELETE' });
-    } catch (err: any) {
-      if (err.status === 404 || err.status === 405) {
-        // Backend lacks DELETE /vehicles/:id route. Deactivate the vehicle to take it offline.
-        await this.updateVehicle(vehicleId, { status: 'MAINTENANCE' });
-        return {
-          success: true,
-          deactivated: true,
-          message: 'Vehicle listing has been de-listed and marked as Inactive/Maintenance in the system.',
-        };
-      }
-      throw err;
-    }
+    return request(`/vehicles/${vehicleId}`, { method: 'DELETE' });
   },
 
   // ==========================================
@@ -255,20 +273,50 @@ export const vendorApi = {
   },
 
   /**
-   * Upload binary file directly to S3 / MinIO using pre-signed PUT URL
+   * Upload binary file directly to S3 / MinIO using pre-signed PUT URL.
+   * In browser environments, routes via /api/upload-storage proxy to safely resolve
+   * Docker internal networks and ensure AWS SigV4 Host header alignment.
    */
   async uploadBinary(uploadUrl: string, file: File, contentType?: string) {
-    const res = await fetch(uploadUrl, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': contentType || file.type || 'image/jpeg',
-      },
-      body: file,
-    });
-    if (!res.ok) {
-      throw new Error(`Direct storage upload failed with HTTP status ${res.status}`);
+    const finalContentType = contentType || file.type || 'image/jpeg';
+    const isBrowser = typeof window !== 'undefined';
+    const proxyTarget = isBrowser ? `/api/upload-storage?url=${encodeURIComponent(uploadUrl)}` : null;
+
+    try {
+      if (proxyTarget) {
+        const proxyRes = await fetch(proxyTarget, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': finalContentType,
+            'x-upload-url': uploadUrl,
+          },
+          body: file,
+        });
+
+        if (proxyRes.ok) {
+          return true;
+        }
+        console.warn(`[uploadBinary] Proxy responded with HTTP ${proxyRes.status}. Attempting direct fallback.`);
+      }
+
+      // Fallback: direct PUT to uploadUrl if proxy is unavailable
+      const directUrl = uploadUrl.replace(/http:\/\/host\.docker\.internal:9000/g, 'http://localhost:9000');
+      const directRes = await fetch(directUrl, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': finalContentType,
+        },
+        body: file,
+      });
+
+      if (!directRes.ok) {
+        throw new Error(`Direct storage upload failed with HTTP status ${directRes.status}`);
+      }
+      return true;
+    } catch (err: any) {
+      console.error('[uploadBinary] Upload failed:', err);
+      throw new Error(`Storage upload failed: ${err?.message || 'Network error'}`);
     }
-    return true;
   },
 
   /**
@@ -279,6 +327,7 @@ export const vendorApi = {
     if (!contentType || contentType === 'application/octet-stream') {
       if (file.name.endsWith('.png')) contentType = 'image/png';
       else if (file.name.endsWith('.webp')) contentType = 'image/webp';
+      else if (file.name.endsWith('.pdf')) contentType = 'application/pdf';
       else contentType = 'image/jpeg';
     }
     const presigned = await this.getPresignedUrl({
@@ -289,16 +338,27 @@ export const vendorApi = {
     });
     const { uploadUrl, fileUrl, storageKey } = presigned?.data || presigned;
     await this.uploadBinary(uploadUrl, file, contentType);
-    return { fileUrl, storageKey };
+
+    // Normalize fileUrl so it is accessible to all web clients (Admin, Vendor, User) on localhost:9000
+    const normalizedFileUrl = fileUrl
+      ? fileUrl.replace(/http:\/\/host\.docker\.internal:9000/g, 'http://localhost:9000')
+      : fileUrl;
+
+    return { fileUrl: normalizedFileUrl, storageKey };
   },
 
   /**
    * Attach photos to vehicle listing: POST /api/v1/vehicles/:id/photos
    */
   async attachVehiclePhotos(vehicleId: string, photos: any[]) {
+    const cleanedPhotos = (photos || []).map((p) => ({
+      ...p,
+      fileUrl: p.fileUrl ? p.fileUrl.replace(/http:\/\/host\.docker\.internal:9000/g, 'http://localhost:9000') : p.fileUrl,
+      thumbnailUrl: p.thumbnailUrl ? p.thumbnailUrl.replace(/http:\/\/host\.docker\.internal:9000/g, 'http://localhost:9000') : undefined,
+    }));
     return request(`/vehicles/${vehicleId}/photos`, {
       method: 'POST',
-      body: JSON.stringify({ photos }),
+      body: JSON.stringify({ photos: cleanedPhotos }),
     });
   },
 
@@ -315,16 +375,32 @@ export const vendorApi = {
    * Get vehicle documents & checklist: GET /api/v1/vehicles/:id/documents
    */
   async getVehicleDocuments(vehicleId: string) {
-    return request(`/vehicles/${vehicleId}/documents`);
+    const res = await request(`/vehicles/${vehicleId}/documents`);
+    const normalizeDoc = (d: any) => ({
+      ...d,
+      fileUrl: d.fileUrl ? d.fileUrl.replace(/http:\/\/host\.docker\.internal:9000/g, 'http://localhost:9000') : d.fileUrl,
+    });
+
+    if (res?.documents && Array.isArray(res.documents)) {
+      res.documents = res.documents.map(normalizeDoc);
+    }
+    if (res?.data?.documents && Array.isArray(res.data.documents)) {
+      res.data.documents = res.data.documents.map(normalizeDoc);
+    }
+    return res;
   },
 
   /**
    * Upload vehicle document (RC, Insurance, PUC, Fitness, etc.): POST /api/v1/vehicles/:id/documents
    */
   async uploadVehicleDocument(vehicleId: string, payload: any) {
+    const cleanedPayload = {
+      ...payload,
+      fileUrl: payload.fileUrl ? payload.fileUrl.replace(/http:\/\/host\.docker\.internal:9000/g, 'http://localhost:9000') : payload.fileUrl,
+    };
     return request(`/vehicles/${vehicleId}/documents`, {
       method: 'POST',
-      body: JSON.stringify(payload),
+      body: JSON.stringify(cleanedPayload),
     });
   },
 
@@ -338,7 +414,9 @@ export const vendorApi = {
   },
 
   /**
-   * Sync regulatory dates, chassis/engine numbers, and FASTag via document sync endpoint
+   * Sync regulatory dates, chassis/engine numbers, and FASTag via document sync endpoint.
+   * Ensures that if vendor uploaded RC, Insurance, PUC, or Fitness files, they get saved
+   * even if regulatory dates were left blank during initial onboarding!
    */
   async syncVehicleComplianceDetails(vehicleId: string, compliance: {
     chassisNumber?: string;
@@ -373,8 +451,8 @@ export const vendorApi = {
       console.warn('Existing documents lookup warning:', e);
     }
 
-    // 1. RC Sync (chassis, engine, rcExpiryAt)
-    if (compliance.rcExpiryAt || compliance.chassisNumber || compliance.engineNumber) {
+    // 1. RC Sync (chassis, engine, rcExpiryAt, OR uploaded RC file)
+    if (compliance.rcFileUrl || compliance.rcExpiryAt || compliance.chassisNumber || compliance.engineNumber) {
       const existing = existingDocMap['RC_FRONT'] || existingDocMap['RC_BACK'];
       const fileUrl = compliance.rcFileUrl || existing?.fileUrl;
       const storageKey = compliance.rcStorageKey || existing?.storageKey;
@@ -383,7 +461,7 @@ export const vendorApi = {
         try {
           const rcRes = await this.uploadVehicleDocument(vehicleId, {
             documentType: 'RC_FRONT',
-            documentNumber: compliance.chassisNumber ? `RC-${compliance.chassisNumber.slice(-8)}` : (existing?.documentNumber || undefined),
+            documentNumber: compliance.chassisNumber ? `RC-${compliance.chassisNumber.slice(-8)}` : (existing?.documentNumber || `RC-${Date.now().toString().slice(-6)}`),
             storageKey,
             fileUrl,
             expiresAt: compliance.rcExpiryAt ? compliance.rcExpiryAt.split('T')[0] : (existing?.expiresAt ? existing.expiresAt.split('T')[0] : undefined),
@@ -395,13 +473,14 @@ export const vendorApi = {
           });
           results.push({ type: 'RC_FRONT', success: true, data: rcRes });
         } catch (err: any) {
+          console.error('[syncVehicleComplianceDetails] RC upload failed:', err);
           results.push({ type: 'RC_FRONT', success: false, error: err?.message });
         }
       }
     }
 
-    // 2. Insurance Sync
-    if (compliance.insuranceExpiryAt) {
+    // 2. Insurance Sync (expiry date OR uploaded insurance file)
+    if (compliance.insuranceFileUrl || compliance.insuranceExpiryAt) {
       const existing = existingDocMap['INSURANCE_POLICY'];
       const fileUrl = compliance.insuranceFileUrl || existing?.fileUrl;
       const storageKey = compliance.insuranceStorageKey || existing?.storageKey;
@@ -413,7 +492,7 @@ export const vendorApi = {
             documentNumber: existing?.documentNumber || `POL-${Date.now().toString().slice(-6)}`,
             storageKey,
             fileUrl,
-            expiresAt: compliance.insuranceExpiryAt.split('T')[0],
+            expiresAt: compliance.insuranceExpiryAt ? compliance.insuranceExpiryAt.split('T')[0] : (existing?.expiresAt ? existing.expiresAt.split('T')[0] : undefined),
             metadata: {
               ...(existing?.metadata || {}),
               policyType: 'COMMERCIAL_COMPREHENSIVE',
@@ -421,13 +500,14 @@ export const vendorApi = {
           });
           results.push({ type: 'INSURANCE_POLICY', success: true, data: insRes });
         } catch (err: any) {
+          console.error('[syncVehicleComplianceDetails] Insurance upload failed:', err);
           results.push({ type: 'INSURANCE_POLICY', success: false, error: err?.message });
         }
       }
     }
 
-    // 3. PUC Certificate Sync
-    if (compliance.pucExpiryAt) {
+    // 3. PUC Certificate Sync (expiry date OR uploaded PUC file)
+    if (compliance.pucFileUrl || compliance.pucExpiryAt) {
       const existing = existingDocMap['POLLUTION_CERTIFICATE'];
       const fileUrl = compliance.pucFileUrl || existing?.fileUrl;
       const storageKey = compliance.pucStorageKey || existing?.storageKey;
@@ -439,17 +519,18 @@ export const vendorApi = {
             documentNumber: existing?.documentNumber || `PUC-${Date.now().toString().slice(-6)}`,
             storageKey,
             fileUrl,
-            expiresAt: compliance.pucExpiryAt.split('T')[0],
+            expiresAt: compliance.pucExpiryAt ? compliance.pucExpiryAt.split('T')[0] : (existing?.expiresAt ? existing.expiresAt.split('T')[0] : undefined),
           });
           results.push({ type: 'POLLUTION_CERTIFICATE', success: true, data: pucRes });
         } catch (err: any) {
+          console.error('[syncVehicleComplianceDetails] PUC upload failed:', err);
           results.push({ type: 'POLLUTION_CERTIFICATE', success: false, error: err?.message });
         }
       }
     }
 
-    // 4. Fitness Certificate Sync
-    if (compliance.fitnessExpiryAt) {
+    // 4. Fitness Certificate Sync (expiry date OR uploaded fitness file)
+    if (compliance.fitnessFileUrl || compliance.fitnessExpiryAt) {
       const existing = existingDocMap['FITNESS_CERTIFICATE'];
       const fileUrl = compliance.fitnessFileUrl || existing?.fileUrl;
       const storageKey = compliance.fitnessStorageKey || existing?.storageKey;
@@ -461,10 +542,11 @@ export const vendorApi = {
             documentNumber: existing?.documentNumber || `FIT-${Date.now().toString().slice(-6)}`,
             storageKey,
             fileUrl,
-            expiresAt: compliance.fitnessExpiryAt.split('T')[0],
+            expiresAt: compliance.fitnessExpiryAt ? compliance.fitnessExpiryAt.split('T')[0] : (existing?.expiresAt ? existing.expiresAt.split('T')[0] : undefined),
           });
           results.push({ type: 'FITNESS_CERTIFICATE', success: true, data: fitRes });
         } catch (err: any) {
+          console.error('[syncVehicleComplianceDetails] Fitness upload failed:', err);
           results.push({ type: 'FITNESS_CERTIFICATE', success: false, error: err?.message });
         }
       }
@@ -473,8 +555,8 @@ export const vendorApi = {
     // 5. FASTag Sync
     if (compliance.fastagId) {
       const existing = existingDocMap['FASTAG'];
-      const fileUrl = existing?.fileUrl;
-      const storageKey = existing?.storageKey;
+      const fileUrl = existing?.fileUrl || compliance.rcFileUrl || 'http://localhost:9000/rental-vehicle-assets/fastag/default.jpg';
+      const storageKey = existing?.storageKey || compliance.rcStorageKey || `fastag/${vehicleId}/tag.jpg`;
 
       if (fileUrl && storageKey) {
         try {
@@ -490,6 +572,7 @@ export const vendorApi = {
           });
           results.push({ type: 'FASTAG', success: true, data: ftRes });
         } catch (err: any) {
+          console.error('[syncVehicleComplianceDetails] FASTag upload failed:', err);
           results.push({ type: 'FASTAG', success: false, error: err?.message });
         }
       }
@@ -503,10 +586,20 @@ export const vendorApi = {
   // ==========================================
 
   /**
-   * Fetch bookings using existing /bookings endpoint
+   * Fetch all authenticated-user bookings from the paginated /bookings endpoint.
    */
   async getBookings() {
-    return request('/bookings');
+    const pageSize = 100;
+    const bookings: any[] = [];
+    for (let offset = 0; ; offset += pageSize) {
+      const response = await request(`/bookings?limit=${pageSize}&offset=${offset}`);
+      const page = Array.isArray(response) ? response : response?.bookings;
+      if (!Array.isArray(page)) {
+        throw new Error('The server returned an unexpected bookings response.');
+      }
+      bookings.push(...page);
+      if (page.length < pageSize) return bookings;
+    }
   },
 
   /**
@@ -544,12 +637,19 @@ export const vendorApi = {
    * Start pickup inspection using /rentals/:bookingId/pickup endpoint
    */
   async startPickupInspection(bookingId: string, payload: any) {
+    if (!Number.isFinite(Number(payload.odometerReading)) || !Number.isFinite(Number(payload.fuelLevel))) {
+      throw new Error('Actual odometer and fuel readings are required for pickup.');
+    }
+    if (!Array.isArray(payload.photos) || payload.photos.length < 6) {
+      throw new Error('Six pickup inspection photos are required.');
+    }
     return request(`/rentals/${bookingId}/pickup`, {
       method: 'POST',
       body: JSON.stringify({
-        odometerReading: Number(payload.startOdometer || payload.odometerReading) || 15000,
-        fuelLevel: Number(payload.fuelLevel) || 100,
-        notes: payload.notes || 'Vehicle picked up and inspected by vendor.',
+        odometerReading: Number(payload.odometerReading),
+        fuelLevel: Number(payload.fuelLevel),
+        photos: payload.photos,
+        notes: payload.notes || undefined,
       }),
     });
   },
@@ -558,12 +658,17 @@ export const vendorApi = {
    * Complete return inspection using /rentals/:bookingId/return endpoint
    */
   async completeInspection(bookingId: string, payload: any) {
+    if (!Number.isFinite(Number(payload.odometerReading)) || !Number.isFinite(Number(payload.fuelLevel))) {
+      throw new Error('Actual odometer and fuel readings are required for return.');
+    }
     return request(`/rentals/${bookingId}/return`, {
       method: 'POST',
       body: JSON.stringify({
-        odometerReading: Number(payload.endOdometer || payload.odometerReading) || 20000,
-        fuelLevel: Number(payload.fuelLevel) || 80,
-        notes: payload.notes || 'Return inspection verified by vendor.',
+        odometerReading: Number(payload.odometerReading),
+        fuelLevel: Number(payload.fuelLevel),
+        photos: Array.isArray(payload.photos) ? payload.photos : [],
+        damages: Array.isArray(payload.damages) ? payload.damages : [],
+        notes: payload.notes || undefined,
       }),
     });
   },
@@ -628,24 +733,99 @@ export const vendorApi = {
   // NOTIFICATIONS
   // ==========================================
 
-  /**
-   * List notifications for authenticated vendor: GET /api/v1/notifications
-   */
-  async getNotifications() {
-    return request('/notifications');
+  getVendorReadBroadcastIds(): string[] {
+    if (typeof window === 'undefined') return [];
+    try {
+      const raw = localStorage.getItem('vendor_read_broadcasts');
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  },
+
+  markVendorBroadcastRead(id: string) {
+    if (typeof window === 'undefined') return;
+    try {
+      const current = this.getVendorReadBroadcastIds();
+      if (!current.includes(id)) {
+        current.push(id);
+        localStorage.setItem('vendor_read_broadcasts', JSON.stringify(current));
+      }
+    } catch (err) {
+      console.warn('Failed to save vendor read broadcast:', err);
+    }
   },
 
   /**
-   * Get unread notification count: GET /api/v1/notifications/unread-count
+   * List notifications for authenticated vendor: GET /api/v1/notifications + Admin Broadcasts
+   */
+  async getNotifications() {
+    const res: any = await request('/notifications');
+    const backendNotifs = (Array.isArray(res) ? res : (res?.notifications || [])).map((notification: any) => ({
+      ...notification,
+      isRead: notification.readAt != null,
+      unread: notification.readAt == null,
+    }));
+
+    let broadcasts: any[] = [];
+    try {
+      const bannersRes: any = await request('/banners?limit=20');
+      const bannerList = Array.isArray(bannersRes?.data) ? bannersRes.data : (Array.isArray(bannersRes) ? bannersRes : []);
+      const readSet = new Set(this.getVendorReadBroadcastIds());
+
+      broadcasts = bannerList.map((b: any) => ({
+        id: `broadcast-${b.id}`,
+        title: `📢 Announcement: ${b.title}`,
+        message: b.subtitle || 'Admin broadcast announcement for Country Drive hosts and partners.',
+        type: 'ADMIN_BROADCAST',
+        channel: 'IN_APP',
+        createdAt: b.createdAt || new Date().toISOString(),
+        isRead: readSet.has(`broadcast-${b.id}`),
+        unread: !readSet.has(`broadcast-${b.id}`),
+        isBroadcast: true,
+      }));
+    } catch {
+      // silent
+    }
+
+    const merged = [...broadcasts, ...backendNotifs];
+    merged.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+    return merged;
+  },
+
+  /**
+   * Get unread notification count: GET /api/v1/notifications/unread-count + unread broadcasts
    */
   async getUnreadNotificationCount() {
-    return request('/notifications/unread-count');
+    let count = 0;
+    try {
+      const res: any = await request('/notifications/unread-count');
+      count = res?.unreadCount || 0;
+    } catch {
+      count = 0;
+    }
+
+    try {
+      const bannersRes: any = await request('/banners?limit=20');
+      const bannerList = Array.isArray(bannersRes?.data) ? bannersRes.data : (Array.isArray(bannersRes) ? bannersRes : []);
+      const readSet = new Set(this.getVendorReadBroadcastIds());
+      const unreadBroadcasts = bannerList.filter((b: any) => !readSet.has(`broadcast-${b.id}`)).length;
+      count += unreadBroadcasts;
+    } catch {
+      // silent
+    }
+
+    return { unreadCount: count };
   },
 
   /**
    * Mark a single notification as read: PATCH /api/v1/notifications/:id/read
    */
   async markNotificationAsRead(id: string) {
+    if (String(id).startsWith('broadcast-')) {
+      this.markVendorBroadcastRead(id);
+      return { success: true };
+    }
     return request(`/notifications/${id}/read`, {
       method: 'PATCH',
     });
@@ -655,9 +835,19 @@ export const vendorApi = {
    * Mark all notifications as read: PATCH /api/v1/notifications/read-all
    */
   async markAllNotificationsAsRead() {
-    return request('/notifications/read-all', {
+    await request('/notifications/read-all', {
       method: 'PATCH',
     });
+
+    try {
+      const bannersRes: any = await request('/banners?limit=20');
+      const bannerList = Array.isArray(bannersRes?.data) ? bannersRes.data : (Array.isArray(bannersRes) ? bannersRes : []);
+      bannerList.forEach((b: any) => this.markVendorBroadcastRead(`broadcast-${b.id}`));
+    } catch {
+      // ignore
+    }
+
+    return { success: true };
   },
 
   // ==========================================
@@ -720,7 +910,12 @@ export const vendorApi = {
   /**
    * Raise a dispute for a booking: POST /api/v1/rentals/:bookingId/disputes
    */
-  async raiseDispute(bookingId: string, payload: { reason: string; description: string; claimedAmount?: number }) {
+  async raiseDispute(bookingId: string, payload: {
+    disputeType: string;
+    title: string;
+    description: string;
+    disputedAmount?: number;
+  }) {
     return request(`/rentals/${bookingId}/disputes`, {
       method: 'POST',
       body: JSON.stringify(payload),
