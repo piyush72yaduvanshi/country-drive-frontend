@@ -7,7 +7,10 @@ export const subscriptionService = {
    */
   async getActivePlans(params = {}) {
     const res = await apiClient.get('/subscriptions/plans', params);
-    return res.data || [];
+    const plans = res.data;
+    if (Array.isArray(plans)) return plans;
+    if (Array.isArray(plans?.plans)) return plans.plans;
+    throw new Error('Subscription plans response was invalid');
   },
 
   /**

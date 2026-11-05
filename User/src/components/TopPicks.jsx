@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { topPicks } from '../data/mockData';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
+import VehicleImage from './vehicle/VehicleImage';
 
 export default function TopPicks({ vehicles = [], onBookVehicle, onViewAll }) {
   const carouselRef = useRef(null);
@@ -15,7 +16,8 @@ export default function TopPicks({ vehicles = [], onBookVehicle, onViewAll }) {
     }
   };
 
-  const displayList = Array.isArray(vehicles) && vehicles.length > 0 ? vehicles : topPicks;
+  const rawList = Array.isArray(vehicles) && vehicles.length > 0 ? vehicles : topPicks;
+  const displayList = rawList.filter((v) => (!v.status || v.status === 'AVAILABLE') && v.isAvailable !== false);
   if (!displayList || displayList.length === 0) {
     return null;
   }
@@ -64,7 +66,7 @@ export default function TopPicks({ vehicles = [], onBookVehicle, onViewAll }) {
               const priceText = typeof vehicle.price === 'number' ? `₹${vehicle.price}/hour` : vehicle.price;
               const specs = Array.isArray(vehicle.specs)
                 ? vehicle.specs
-                : [vehicle.transmission || 'Manual', vehicle.fuel || 'Petrol', `${vehicle.seats || 5} Seater`];
+                : [vehicle.transmission || '—', vehicle.fuel || '—', `${vehicle.seats ?? '—'} Seater`];
 
               return (
                 <article className="top-picks-card" key={vehicle.id}>
@@ -74,15 +76,11 @@ export default function TopPicks({ vehicles = [], onBookVehicle, onViewAll }) {
                         {vehicle.badge}
                       </span>
                     )}
-                    <img
-                      src={vehicle.image || '/uploads/cards/White Modern SUV Studio Render.png'}
+                    <VehicleImage
+                      vehicle={vehicle}
                       alt={vehicle.name}
                       loading="lazy"
                       className="top-picks-vehicle-image"
-                      onError={(e) => {
-                        e.target.onerror = null;
-                        e.target.src = '/uploads/cards/White Modern SUV Studio Render.png';
-                      }}
                     />
                   </div>
                   <div className="top-picks-card-body">

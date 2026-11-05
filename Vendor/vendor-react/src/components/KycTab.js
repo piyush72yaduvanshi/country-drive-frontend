@@ -4,7 +4,6 @@
 import React, { useState, useEffect } from 'react';
 import {
   ShieldCheck,
-  ShieldAlert,
   Upload,
   CheckCircle2,
   FileText,
@@ -13,9 +12,15 @@ import {
   Camera,
   RefreshCw,
   ExternalLink,
-  Clock
 } from 'lucide-react';
 import { vendorApi } from '../lib/api';
+
+const loadKycData = () =>
+  Promise.all([
+    vendorApi.getKycStatus().catch(() => null),
+    vendorApi.getKycDocuments().catch(() => null),
+    vendorApi.getKycSelfie().catch(() => null),
+  ]);
 
 export default function KycTab({ currentHost }) {
   const [loading, setLoading] = useState(true);
@@ -25,23 +30,20 @@ export default function KycTab({ currentHost }) {
   const [uploading, setUploading] = useState(false);
   const [feedback, setFeedback] = useState({ type: '', message: '' });
 
-  const [docType, setDocType] = useState('DRIVING_LICENCE_FRONT');
+  const [docType, setDocType] = useState('DRIVING_LICENSE_FRONT');
   const [docNumber, setDocNumber] = useState('');
   const [selectedFile, setSelectedFile] = useState(null);
 
+  const applyKycData = ([statusRes, docsRes, selfieRes]) => {
+    if (statusRes) setKycStatus(statusRes);
+    if (Array.isArray(docsRes)) setDocuments(docsRes);
+    else if (docsRes?.documents) setDocuments(docsRes.documents);
+    if (selfieRes) setSelfie(selfieRes.selfie || null);
+  };
+
   const fetchKycData = async () => {
     try {
-      setLoading(true);
-      const [statusRes, docsRes, selfieRes] = await Promise.all([
-        vendorApi.getKycStatus().catch(() => null),
-        vendorApi.getKycDocuments().catch(() => null),
-        vendorApi.getKycSelfie().catch(() => null),
-      ]);
-
-      if (statusRes) setKycStatus(statusRes);
-      if (Array.isArray(docsRes)) setDocuments(docsRes);
-      else if (docsRes?.documents) setDocuments(docsRes.documents);
-      if (selfieRes) setSelfie(selfieRes);
+      applyKycData(await loadKycData());
     } catch (err) {
       console.warn('KYC fetch error:', err);
     } finally {
@@ -50,7 +52,21 @@ export default function KycTab({ currentHost }) {
   };
 
   useEffect(() => {
-    fetchKycData();
+    let active = true;
+    loadKycData()
+      .then((data) => {
+        if (active) applyKycData(data);
+      })
+      .catch((err) => {
+        console.warn('KYC fetch error:', err);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, [currentHost?.id]);
 
   const handleUploadDocument = async (e) => {
@@ -79,6 +95,8 @@ export default function KycTab({ currentHost }) {
         documentNumber: docNumber.trim() || undefined,
         fileUrl: uploadRes.fileUrl,
         storageKey: uploadRes.storageKey,
+        mimeType: selectedFile.type || undefined,
+        fileSize: selectedFile.size,
       });
 
       setFeedback({ type: 'success', message: 'KYC document uploaded successfully for review!' });
@@ -106,6 +124,11 @@ export default function KycTab({ currentHost }) {
     }
   };
 
+  const handleRefresh = () => {
+    setLoading(true);
+    fetchKycData();
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -120,17 +143,17 @@ export default function KycTab({ currentHost }) {
         <div className="flex items-center gap-2">
           <span
             className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold border ${
-              kycStatus?.overallStatus === 'VERIFIED' || currentHost?.kycStatus === 'VERIFIED'
+              kycStatus?.overallStatus === 'VERIFIED' || kycStatus?.kycStatus === 'VERIFIED' || currentHost?.kycStatus === 'VERIFIED'
                 ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
                 : 'border-amber-200 bg-amber-50 text-amber-700'
             }`}
           >
             <ShieldCheck className="h-4 w-4" />
-            {kycStatus?.overallStatus || currentHost?.kycStatus || 'VERIFIED'}
+            {kycStatus?.overallStatus || kycStatus?.kycStatus || currentHost?.kycStatus || 'PENDING'}
           </span>
           <button
             type="button"
-            onClick={fetchKycData}
+            onClick={handleRefresh}
             className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-50"
             title="Refresh KYC Status"
           >
@@ -160,12 +183,12 @@ export default function KycTab({ currentHost }) {
             <ShieldCheck className="h-4 w-4 text-emerald-600" />
           </div>
           <p className="text-lg font-bold text-slate-900">
-            {kycStatus?.overallStatus === 'VERIFIED' ? 'Identity Confirmed' : 'Verification Under Review'}
+            {kycStatus?.kycStatus === 'VERIFIED' ? 'Identity Confirmed' : kycStatus?.kycStatus === 'REJECTED' ? 'Verification Rejected' : 'Verification Under Review'}
           </p>
           <p className="text-xs text-slate-500 mt-1">
-            {kycStatus?.overallStatus === 'VERIFIED'
+            {kycStatus?.kycStatus === 'VERIFIED'
               ? 'All government documents have been authenticated.'
-              : 'Government ID verification ensures safety and marketplace trust.'}
+              : kycStatus?.rejectionReason || 'Government ID verification ensures safety and marketplace trust.'}
           </p>
         </div>
 
@@ -175,7 +198,7 @@ export default function KycTab({ currentHost }) {
             <FileText className="h-4 w-4 text-indigo-600" />
           </div>
           <p className="text-lg font-bold text-slate-900">
-            {documents.some((d) => d.documentType?.includes('LICENCE')) ? 'Uploaded & Logged' : 'Upload Required'}
+            {documents.some((d) => d.documentType?.includes('LICENSE')) ? 'Uploaded & Logged' : 'Upload Required'}
           </p>
           <p className="text-xs text-slate-500 mt-1">
             Valid Commercial or Non-Transport DL is mandatory for self-drive vehicle hosts.
@@ -188,7 +211,7 @@ export default function KycTab({ currentHost }) {
             <Camera className="h-4 w-4 text-purple-600" />
           </div>
           <p className="text-lg font-bold text-slate-900">
-            {selfie?.isVerified ? 'Facial Match 99.4%' : 'Liveness Active'}
+            {selfie?.status === 'VERIFIED' ? 'Facial Match Verified' : selfie?.status === 'REJECTED' ? 'Selfie Rejected' : selfie ? 'Under Review' : 'Not Submitted'}
           </p>
           <p className="text-xs text-slate-500 mt-1">
             Biometric verification prevents impersonation and protects your fleet revenue.
@@ -212,13 +235,13 @@ export default function KycTab({ currentHost }) {
                 onChange={(e) => setDocType(e.target.value)}
                 className="w-full rounded-lg border border-slate-300 p-2 text-slate-800 outline-none focus:border-indigo-500"
               >
-                <option value="DRIVING_LICENCE_FRONT">Driving Licence (Front)</option>
-                <option value="DRIVING_LICENCE_BACK">Driving Licence (Back)</option>
+                <option value="DRIVING_LICENSE_FRONT">Driving Licence (Front)</option>
+                <option value="DRIVING_LICENSE_BACK">Driving Licence (Back)</option>
                 <option value="AADHAAR_FRONT">Aadhaar Card (Front)</option>
                 <option value="AADHAAR_BACK">Aadhaar Card (Back)</option>
-                <option value="PAN_CARD">PAN Card / Business GSTIN</option>
-                <option value="PASSPORT">Passport</option>
+                <option value="PASSPORT_FRONT">Passport</option>
                 <option value="VOTER_ID">Voter ID</option>
+                <option value="OTHER">PAN Card / Business GSTIN / Other</option>
               </select>
             </div>
 
@@ -301,14 +324,14 @@ export default function KycTab({ currentHost }) {
                 <div className="flex items-center gap-3">
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                      doc.status === 'VERIFIED'
+                      doc.verificationStatus === 'VERIFIED'
                         ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                        : doc.status === 'REJECTED'
+                        : doc.verificationStatus === 'REJECTED'
                         ? 'bg-rose-50 text-rose-700 border border-rose-200'
                         : 'bg-amber-50 text-amber-700 border border-amber-200'
                     }`}
                   >
-                    {doc.status || 'VERIFIED'}
+                    {doc.verificationStatus || 'UNDER_REVIEW'}
                   </span>
 
                   {doc.fileUrl && (

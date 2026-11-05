@@ -36,7 +36,7 @@ export const VehicleDetailsModal = ({
   const [selectedPhotoIdx, setSelectedPhotoIdx] = useState(0);
   const [loading, setLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
-  const [selectedStatus, setSelectedStatus] = useState(vehicle?.status || 'AVAILABLE');
+  const [selectedStatus, setSelectedStatus] = useState(vehicle?.status || '');
   const [statusReason, setStatusReason] = useState('');
   const [rejectReason, setRejectReason] = useState('');
   const [verifyNotes, setVerifyNotes] = useState('');
@@ -48,8 +48,9 @@ export const VehicleDetailsModal = ({
   useEffect(() => {
     if (!vehicle?.id) return;
     setDetails(vehicle);
-    setSelectedStatus(vehicle.status || 'AVAILABLE');
+    setSelectedStatus(vehicle.status || '');
     setSelectedPhotoIdx(0);
+    setRevenueData(null);
 
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(vehicle.id);
     if (isUuid) {
@@ -278,7 +279,7 @@ export const VehicleDetailsModal = ({
             <div className="flex items-center gap-2">
               <span className="text-[#8ba398]">Operational Status:</span>
               <span className="font-bold text-white px-2.5 py-0.5 rounded-full bg-[#172721] border border-[#1c3229] text-[11px]">
-                {details.status}
+                {details.status || 'N/A'}
               </span>
               <span className="text-[#8ba398] ml-2">Verification:</span>
               <span
@@ -290,7 +291,7 @@ export const VehicleDetailsModal = ({
                     : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
                 }`}
               >
-                {details.verificationStatus || 'PENDING'}
+                {details.verificationStatus || 'N/A'}
               </span>
             </div>
 
@@ -557,13 +558,25 @@ export const VehicleDetailsModal = ({
                   </div>
                   <div className="bg-[#0a110e] p-3 rounded-xl border border-[#1c3229]">
                     <span className="text-[#577064] text-[10px] uppercase font-bold block">City & State</span>
-                    <span className="text-sm font-semibold text-white">{details.city || 'Delhi NCR'}, {details.state || 'Delhi'}</span>
+                    <span className="text-sm font-semibold text-white">
+                      {details.city ? `${details.city}${details.state ? `, ${details.state}` : ''}` : 'Not provided'}
+                    </span>
                   </div>
                   <div className="bg-[#0a110e] p-3 rounded-xl border border-[#1c3229]">
                     <span className="text-[#577064] text-[10px] uppercase font-bold block">Coordinates</span>
-                    <span className="text-xs font-mono text-zinc-400">
-                      {details.latitude ? `${details.latitude}, ${details.longitude}` : '28.6139° N, 77.2090° E'}
-                    </span>
+                    {details.latitude && details.longitude ? (
+                      <a
+                        href={`https://www.google.com/maps/search/?api=1&query=${details.latitude},${details.longitude}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs font-mono text-[#00D26A] hover:underline flex items-center gap-1"
+                      >
+                        <span>{Number(details.latitude).toFixed(4)}°, {Number(details.longitude).toFixed(4)}°</span>
+                        <ExternalLink size={10} />
+                      </a>
+                    ) : (
+                      <span className="text-xs font-mono text-zinc-500">Not configured</span>
+                    )}
                   </div>
                 </div>
               </div>
@@ -715,25 +728,31 @@ export const VehicleDetailsModal = ({
                 <div className="bg-[#121e19] p-3.5 rounded-xl border border-[#1c3229]">
                   <span className="text-[10px] text-[#577064] uppercase font-bold block">Gross Revenue</span>
                   <span className="text-lg font-bold text-white">
-                    ₹{Number(revenueData?.totalRevenue || (details.trips || 10) * details.pricePerDay).toLocaleString('en-IN')}
+                    {revenueData?.revenue?.totalRevenue != null
+                      ? `₹${Number(revenueData.revenue.totalRevenue).toLocaleString('en-IN')}`
+                      : '—'}
                   </span>
                 </div>
                 <div className="bg-[#121e19] p-3.5 rounded-xl border border-[#1c3229]">
                   <span className="text-[10px] text-[#577064] uppercase font-bold block">Completed Trips</span>
                   <span className="text-lg font-bold text-[#00D26A]">
-                    {revenueData?.totalBookings || details.trips || 12} Trips
+                    {revenueData?.bookings?.completed != null
+                      ? `${revenueData.bookings.completed} Trips`
+                      : '—'}
                   </span>
                 </div>
                 <div className="bg-[#121e19] p-3.5 rounded-xl border border-[#1c3229]">
                   <span className="text-[10px] text-[#577064] uppercase font-bold block">Host Payout Total</span>
                   <span className="text-lg font-bold text-emerald-400">
-                    ₹{Math.round(Number(revenueData?.totalRevenue || (details.trips || 10) * details.pricePerDay) * 0.8).toLocaleString('en-IN')}
+                    {revenueData?.revenue?.ownerShare != null
+                      ? `₹${Number(revenueData.revenue.ownerShare).toLocaleString('en-IN')}`
+                      : '—'}
                   </span>
                 </div>
               </div>
 
               <div className="p-4 bg-[#121e19] rounded-xl border border-[#1c3229] text-xs text-[#8ba398]">
-                <span>Historical performance and earnings calculated through automated settlement engine.</span>
+                <span>Revenue figures are based on recorded bookings and host commission data.</span>
               </div>
             </div>
           )}
@@ -748,6 +767,7 @@ export const VehicleDetailsModal = ({
               onChange={(e) => setSelectedStatus(e.target.value)}
               className="bg-[#0a110e] border border-[#1c3229] text-xs text-white rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-[#00D26A]"
             >
+              <option value="">Select status</option>
               <option value="AVAILABLE">AVAILABLE</option>
               <option value="MAINTENANCE">MAINTENANCE</option>
               <option value="BOOKED">BOOKED</option>

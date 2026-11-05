@@ -5,7 +5,21 @@ import VehicleCard from '../components/vehicle/VehicleCard';
 import { VehicleCardSkeleton } from '../components/common/SkeletonCard';
 import { useToast } from '../context/ToastContext';
 import { friendlyError } from '../utils/errorMessages';
-import { Search, Filter, SlidersHorizontal, RotateCcw, Car, MapPin } from 'lucide-react';
+import { Search, Filter, SlidersHorizontal, RotateCcw, Car, MapPin, Navigation } from 'lucide-react';
+
+function haversineKm(lat1, lon1, lat2, lon2) {
+  const R = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c;
+}
 
 export default function VehiclesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -27,6 +41,16 @@ export default function VehiclesPage() {
   // Geolocation / Near Me state
   const [locating, setLocating] = useState(false);
   const [isNearbyActive, setIsNearbyActive] = useState(false);
+  const [userCoords, setUserCoords] = useState(null);
+
+  useEffect(() => {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => setUserCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      () => {},
+      { timeout: 8000 }
+    );
+  }, []);
 
   const activeFilterCount = (category !== 'all' ? 1 : 0) +
     (fuel !== 'all' ? 1 : 0) +
@@ -122,10 +146,32 @@ export default function VehiclesPage() {
     fetchFleet();
   };
 
+  // Dynamic list of available cities from fleet listings + major hubs
+  const availableCities = useMemo(() => {
+    const set = new Set(['Mumbai', 'Delhi', 'Bangalore', 'Pune', 'Goa', 'Hyderabad', 'Jaipur', 'Ahmedabad', 'Chennai', 'Kolkata', 'Chandigarh', 'Noida', 'Gurgaon']);
+    vehicles.forEach((v) => {
+      if (v.city && v.city.trim()) {
+        set.add(v.city.trim());
+      }
+    });
+    return Array.from(set).sort();
+  }, [vehicles]);
+
   // Filter & sort logic
   const filteredVehicles = useMemo(() => {
     return vehicles
+      .map((v) => {
+        if (!v.distanceKm && userCoords && v.latitude && v.longitude) {
+          const d = haversineKm(userCoords.lat, userCoords.lng, Number(v.latitude), Number(v.longitude));
+          return { ...v, distanceKm: d.toFixed(1) };
+        }
+        return v;
+      })
       .filter((v) => {
+        // Hide booked, active rental, or inactive vehicles from user browsing
+        if (v.status && v.status !== 'AVAILABLE') return false;
+        if (v.isAvailable === false) return false;
+
         // Query text match
         if (searchQuery.trim()) {
           const q = searchQuery.toLowerCase();
@@ -134,8 +180,17 @@ export default function VehiclesPage() {
             v.make?.toLowerCase().includes(q) ||
             v.model?.toLowerCase().includes(q) ||
             v.category?.toLowerCase().includes(q) ||
-            v.fuel?.toLowerCase().includes(q);
+            v.fuel?.toLowerCase().includes(q) ||
+            v.city?.toLowerCase().includes(q) ||
+            v.area?.toLowerCase().includes(q);
           if (!matches) return false;
+        }
+
+        // City filter
+        if (city !== 'all') {
+          if (v.city?.toLowerCase() !== city.toLowerCase()) {
+            return false;
+          }
         }
 
         // Category filter
@@ -170,12 +225,15 @@ export default function VehiclesPage() {
         return true;
       })
       .sort((a, b) => {
+        if (sortBy === 'distance' || isNearbyActive) {
+          if (a.distanceKm && b.distanceKm) return Number(a.distanceKm) - Number(b.distanceKm);
+        }
         if (sortBy === 'price_asc') return a.price - b.price;
         if (sortBy === 'price_desc') return b.price - a.price;
         if (sortBy === 'rating') return (b.rating || 0) - (a.rating || 0);
         return 0; // Default popular / id order
       });
-  }, [vehicles, searchQuery, category, fuel, transmission, seats, sortBy]);
+  }, [vehicles, searchQuery, category, city, fuel, transmission, seats, sortBy, userCoords, isNearbyActive]);
 
   return (
     <div className="vehicles-page-container">
@@ -206,12 +264,9 @@ export default function VehiclesPage() {
               <label>Location:</label>
               <select value={city} onChange={(e) => { setCity(e.target.value); setIsNearbyActive(false); }}>
                 <option value="all">All Cities</option>
-                <option value="Mumbai">Mumbai</option>
-                <option value="Delhi">Delhi</option>
-                <option value="Bangalore">Bangalore</option>
-                <option value="Pune">Pune</option>
-                <option value="Goa">Goa</option>
-                <option value="Hyderabad">Hyderabad</option>
+                {availableCities.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
               </select>
             </div>
 
@@ -361,6 +416,9 @@ export default function VehiclesPage() {
               <label>Sort By:</label>
               <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
                 <option value="popular">Recommended</option>
+                {(userCoords || isNearbyActive) && (
+                  <option value="distance">Nearest to Me (GPS Distance)</option>
+                )}
                 <option value="price_asc">Price: Low to High</option>
                 <option value="price_desc">Price: High to Low</option>
                 <option value="rating">Highest Rated</option>

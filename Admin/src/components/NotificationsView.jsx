@@ -21,6 +21,8 @@ export const NotificationsView = () => {
   const [selectedNotif, setSelectedNotif] = useState(null);
   const [title, setTitle] = useState('');
   const [message, setMessage] = useState('');
+  const [audience, setAudience] = useState('ALL');
+  const [broadcastAlert, setBroadcastAlert] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const loadNotifications = async () => {
@@ -72,25 +74,29 @@ export const NotificationsView = () => {
 
   const handleBroadcast = async (e) => {
     e.preventDefault();
-    if (!title || !message) return;
+    if (!title.trim() || !message.trim()) return;
 
     setIsSubmitting(true);
     try {
-      // Optimistic addition
-      const newNotif = {
-        id: `local-${Date.now()}`,
-        title,
-        message,
+      await notificationsApi.sendBroadcast({
+        title: title.trim(),
+        message: message.trim(),
+        audience,
         channel: 'IN_APP',
-        status: 'SENT',
-        sentAt: new Date().toISOString(),
-        readAt: null,
-      };
+      });
 
-      setNotifications((prev) => [newNotif, ...prev]);
+      setBroadcastAlert('✅ Push Broadcast sent successfully! Dispatched to all users & hosts.');
+      setTimeout(() => setBroadcastAlert(null), 5000);
+
+      await loadNotifications();
       setBroadcastModalOpen(false);
       setTitle('');
       setMessage('');
+      setAudience('ALL');
+    } catch (err) {
+      console.error('Failed to send broadcast:', err);
+      setBroadcastAlert('❌ Error sending broadcast. Please try again.');
+      setTimeout(() => setBroadcastAlert(null), 5000);
     } finally {
       setIsSubmitting(false);
     }
@@ -144,6 +150,14 @@ export const NotificationsView = () => {
           </button>
         </div>
       </div>
+
+      {/* Broadcast Alert Banner */}
+      {broadcastAlert && (
+        <div className="bg-[#00D26A]/15 border border-[#00D26A]/30 rounded-xl p-3 text-xs text-[#00D26A] font-semibold flex items-center justify-between">
+          <span>{broadcastAlert}</span>
+          <button onClick={() => setBroadcastAlert(null)} className="text-[#8ba398] hover:text-white">✕</button>
+        </div>
+      )}
 
       {/* Notifications History List */}
       <div className="bg-[#121e19] border border-[#1c3229] rounded-2xl p-4 space-y-3">
@@ -199,6 +213,11 @@ export const NotificationsView = () => {
                         {n.title}
                         {isUnread && (
                           <span className="w-2 h-2 rounded-full bg-rose-500 inline-block animate-pulse" />
+                        )}
+                        {n.isBroadcast && (
+                          <span className="bg-[#FF7A00]/20 text-[#FFA048] text-[10px] font-bold px-2 py-0.2 rounded border border-[#FF7A00]/40">
+                            📢 BROADCAST
+                          </span>
                         )}
                         <span className="bg-[#0a110e] text-[#8ba398] text-[10px] px-2 py-0.2 rounded border border-[#1c3229]">
                           {n.channel || 'IN_APP'}
@@ -274,6 +293,19 @@ export const NotificationsView = () => {
             </div>
 
             <form onSubmit={handleBroadcast} className="space-y-3 text-xs">
+              <div>
+                <label className="block text-[#8ba398] mb-1 font-medium">Target Audience</label>
+                <select
+                  value={audience}
+                  onChange={(e) => setAudience(e.target.value)}
+                  className="w-full bg-[#0a110e] border border-[#1c3229] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#00D26A]"
+                >
+                  <option value="ALL">All Users &amp; Fleet Hosts (Global Broadcast)</option>
+                  <option value="CUSTOMER">Customers Only</option>
+                  <option value="HOST">Fleet Hosts &amp; Vendors Only</option>
+                </select>
+              </div>
+
               <div>
                 <label className="block text-[#8ba398] mb-1 font-medium">Notification Title</label>
                 <input

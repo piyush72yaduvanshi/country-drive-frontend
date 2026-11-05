@@ -2,12 +2,17 @@ import React, { useState, useEffect, useRef } from 'react';
 import { MapPin, ChevronDown, Check, X, Compass } from 'lucide-react';
 
 const CITIES = [
-  { id: 'Mumbai', name: 'Mumbai', subtitle: 'Airport T2, BKC, South Mumbai', icon: '🏙️' },
-  { id: 'Delhi', name: 'Delhi NCR', subtitle: 'IGI Airport T3, CP, Gurgaon', icon: '🏛️' },
-  { id: 'Bangalore', name: 'Bangalore', subtitle: 'KIA Airport, Indiranagar, Koramangala', icon: '💻' },
-  { id: 'Pune', name: 'Pune', subtitle: 'Airport, Viman Nagar, Koregaon Park', icon: '🎓' },
-  { id: 'Goa', name: 'Goa', subtitle: 'Mopa Airport, Panaji, North Goa', icon: '🏖️' },
-  { id: 'Hyderabad', name: 'Hyderabad', subtitle: 'RGIA Airport, Hitec City, Jubilee Hills', icon: '🏰' },
+  { id: 'Mumbai', name: 'Mumbai', subtitle: 'Airport T2, BKC, South Mumbai' },
+  { id: 'Delhi', name: 'Delhi NCR', subtitle: 'IGI Airport T3, CP, Gurgaon' },
+  { id: 'Bangalore', name: 'Bangalore', subtitle: 'KIA Airport, Indiranagar, Koramangala' },
+  { id: 'Pune', name: 'Pune', subtitle: 'Airport, Viman Nagar, Koregaon Park' },
+  { id: 'Goa', name: 'Goa', subtitle: 'Mopa Airport, Panaji, North Goa' },
+  { id: 'Hyderabad', name: 'Hyderabad', subtitle: 'RGIA Airport, Hitec City, Jubilee Hills' },
+  { id: 'Jaipur', name: 'Jaipur', subtitle: 'Airport, Malviya Nagar, MI Road' },
+  { id: 'Ahmedabad', name: 'Ahmedabad', subtitle: 'Airport, SG Highway, Bodakdev' },
+  { id: 'Chennai', name: 'Chennai', subtitle: 'Airport, OMR, T Nagar' },
+  { id: 'Kolkata', name: 'Kolkata', subtitle: 'Airport, Salt Lake, Park Street' },
+  { id: 'Chandigarh', name: 'Chandigarh', subtitle: 'Airport, Sector 17, Mohali' },
 ];
 
 export default function ModernCityPicker({
@@ -133,7 +138,7 @@ export default function ModernCityPicker({
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <span style={{ fontSize: '18px' }}>🌐</span>
+              <Compass size={18} color="var(--orange-primary)" />
               <div>
                 <strong style={{ fontSize: '13.5px', color: '#0F172A', display: 'block' }}>All Locations</strong>
                 <span style={{ fontSize: '11px', color: '#64748B' }}>Search fleet across all Indian cities</span>
@@ -171,7 +176,7 @@ export default function ModernCityPicker({
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <span style={{ fontSize: '18px' }}>{city.icon}</span>
+                    <MapPin size={18} color="var(--orange-primary)" />
                     <div>
                       <strong style={{ fontSize: '13.5px', color: '#0F172A', display: 'block' }}>{city.name}</strong>
                       <span style={{ fontSize: '11px', color: '#64748B' }}>{city.subtitle}</span>

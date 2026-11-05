@@ -1,21 +1,26 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Star, Users, Fuel, Settings, ArrowRight, Heart } from 'lucide-react';
+import { Star, Users, Fuel, Settings, ArrowRight, Heart, MapPin } from 'lucide-react';
 import { useWishlist } from '../../context/WishlistContext';
+import VehicleImage from './VehicleImage';
 
 export default function VehicleCard({ vehicle, onBookNow }) {
-  const imageUrl = vehicle.image || '/uploads/cards/White Modern SUV Studio Render.png';
   const { isInWishlist, toggleWishlist } = useWishlist();
   const isFavorite = isInWishlist(vehicle.id);
 
   return (
     <article className="vehicle-card-v2">
       <div className="vehicle-card-badge-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
           <span className="vehicle-fuel-badge">{vehicle.fuel}</span>
+          {vehicle.city && (
+            <span style={{ fontSize: '0.72rem', background: '#f1f5f9', color: '#475569', padding: '2px 8px', borderRadius: '12px', fontWeight: 600 }}>
+              <MapPin size={11} /> {vehicle.city}
+            </span>
+          )}
           {vehicle.distanceKm && (
-            <span style={{ fontSize: '0.72rem', background: '#e0f2fe', color: '#0369a1', padding: '2px 8px', borderRadius: '12px', fontWeight: 600 }}>
-              📍 {vehicle.distanceKm} km
+            <span style={{ fontSize: '0.72rem', background: '#dcfce7', color: '#166534', padding: '2px 8px', borderRadius: '12px', fontWeight: 700 }}>
+              {vehicle.distanceKm} km
             </span>
           )}
         </div>
@@ -64,15 +69,11 @@ export default function VehicleCard({ vehicle, onBookNow }) {
       </div>
 
       <Link to={`/vehicles/${vehicle.id}`} className="vehicle-card-image-box">
-        <img
-          src={imageUrl}
+        <VehicleImage
+          vehicle={vehicle}
           alt={vehicle.name}
           className="vehicle-card-img"
           loading="lazy"
-          onError={(e) => {
-            e.target.onerror = null;
-            e.target.src = '/uploads/cards/White Modern SUV Studio Render.png';
-          }}
         />
       </Link>
 
@@ -95,7 +96,7 @@ export default function VehicleCard({ vehicle, onBookNow }) {
         <div className="vehicle-specs-row">
           <div className="vehicle-spec-chip" title="Seating Capacity">
             <Users size={14} />
-            <span>{vehicle.seats} Seats</span>
+            <span>{vehicle.seats ?? '—'} Seats</span>
           </div>
           <div className="vehicle-spec-chip" title="Transmission">
             <Settings size={14} />

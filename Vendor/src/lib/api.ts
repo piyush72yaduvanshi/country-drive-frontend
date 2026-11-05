@@ -120,8 +120,8 @@ export const vendorApi = {
               businessName: payload.businessName.trim(),
             },
           });
-        } catch {
-          // Continue even if progressive profile update deferred
+        } catch (error: any) {
+          throw new Error(`Account was created, but business profile details could not be saved: ${error.message}`);
         }
       }
     }
@@ -141,12 +141,13 @@ export const vendorApi = {
       if (user && user.id) {
         return { user, token };
       }
-      return null;
+      throw new Error('The server returned an invalid vendor profile response.');
     } catch (err: any) {
       if (err.status === 401 || err.status === 403) {
         setStoredToken(null);
+        return null;
       }
-      return null;
+      throw err;
     }
   },
 
@@ -252,26 +253,9 @@ export const vendorApi = {
     });
   },
 
-  /**
-   * Delete or de-list vehicle
-   * Note: Backend does not have a DELETE /vehicles/:id route for hosts.
-   * If DELETE /vehicles/:id returns 404, we gracefully deactivate via PATCH /vehicles/:id { status: 'MAINTENANCE' }.
-   */
+  /** Delete or de-list vehicle when supported by the backend. */
   async deleteVehicle(vehicleId: string) {
-    try {
-      return await request(`/vehicles/${vehicleId}`, { method: 'DELETE' });
-    } catch (err: any) {
-      if (err.status === 404 || err.status === 405) {
-        // Backend lacks DELETE /vehicles/:id route. Deactivate the vehicle to take it offline.
-        await this.updateVehicle(vehicleId, { status: 'MAINTENANCE' });
-        return {
-          success: true,
-          deactivated: true,
-          message: 'Vehicle listing has been de-listed and marked as Inactive/Maintenance in the system.',
-        };
-      }
-      throw err;
-    }
+    return request(`/vehicles/${vehicleId}`, { method: 'DELETE' });
   },
 
   // ==========================================
@@ -602,10 +586,20 @@ export const vendorApi = {
   // ==========================================
 
   /**
-   * Fetch bookings using existing /bookings endpoint
+   * Fetch all authenticated-user bookings from the paginated /bookings endpoint.
    */
   async getBookings() {
-    return request('/bookings');
+    const pageSize = 100;
+    const bookings: any[] = [];
+    for (let offset = 0; ; offset += pageSize) {
+      const response = await request(`/bookings?limit=${pageSize}&offset=${offset}`);
+      const page = Array.isArray(response) ? response : response?.bookings;
+      if (!Array.isArray(page)) {
+        throw new Error('The server returned an unexpected bookings response.');
+      }
+      bookings.push(...page);
+      if (page.length < pageSize) return bookings;
+    }
   },
 
   /**
@@ -643,12 +637,19 @@ export const vendorApi = {
    * Start pickup inspection using /rentals/:bookingId/pickup endpoint
    */
   async startPickupInspection(bookingId: string, payload: any) {
+    if (!Number.isFinite(Number(payload.odometerReading)) || !Number.isFinite(Number(payload.fuelLevel))) {
+      throw new Error('Actual odometer and fuel readings are required for pickup.');
+    }
+    if (!Array.isArray(payload.photos) || payload.photos.length < 6) {
+      throw new Error('Six pickup inspection photos are required.');
+    }
     return request(`/rentals/${bookingId}/pickup`, {
       method: 'POST',
       body: JSON.stringify({
-        odometerReading: Number(payload.startOdometer || payload.odometerReading) || 15000,
-        fuelLevel: Number(payload.fuelLevel) || 100,
-        notes: payload.notes || 'Vehicle picked up and inspected by vendor.',
+        odometerReading: Number(payload.odometerReading),
+        fuelLevel: Number(payload.fuelLevel),
+        photos: payload.photos,
+        notes: payload.notes || undefined,
       }),
     });
   },
@@ -657,12 +658,17 @@ export const vendorApi = {
    * Complete return inspection using /rentals/:bookingId/return endpoint
    */
   async completeInspection(bookingId: string, payload: any) {
+    if (!Number.isFinite(Number(payload.odometerReading)) || !Number.isFinite(Number(payload.fuelLevel))) {
+      throw new Error('Actual odometer and fuel readings are required for return.');
+    }
     return request(`/rentals/${bookingId}/return`, {
       method: 'POST',
       body: JSON.stringify({
-        odometerReading: Number(payload.endOdometer || payload.odometerReading) || 20000,
-        fuelLevel: Number(payload.fuelLevel) || 80,
-        notes: payload.notes || 'Return inspection verified by vendor.',
+        odometerReading: Number(payload.odometerReading),
+        fuelLevel: Number(payload.fuelLevel),
+        photos: Array.isArray(payload.photos) ? payload.photos : [],
+        damages: Array.isArray(payload.damages) ? payload.damages : [],
+        notes: payload.notes || undefined,
       }),
     });
   },
@@ -727,24 +733,99 @@ export const vendorApi = {
   // NOTIFICATIONS
   // ==========================================
 
-  /**
-   * List notifications for authenticated vendor: GET /api/v1/notifications
-   */
-  async getNotifications() {
-    return request('/notifications');
+  getVendorReadBroadcastIds(): string[] {
+    if (typeof window === 'undefined') return [];
+    try {
+      const raw = localStorage.getItem('vendor_read_broadcasts');
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  },
+
+  markVendorBroadcastRead(id: string) {
+    if (typeof window === 'undefined') return;
+    try {
+      const current = this.getVendorReadBroadcastIds();
+      if (!current.includes(id)) {
+        current.push(id);
+        localStorage.setItem('vendor_read_broadcasts', JSON.stringify(current));
+      }
+    } catch (err) {
+      console.warn('Failed to save vendor read broadcast:', err);
+    }
   },
 
   /**
-   * Get unread notification count: GET /api/v1/notifications/unread-count
+   * List notifications for authenticated vendor: GET /api/v1/notifications + Admin Broadcasts
+   */
+  async getNotifications() {
+    const res: any = await request('/notifications');
+    const backendNotifs = (Array.isArray(res) ? res : (res?.notifications || [])).map((notification: any) => ({
+      ...notification,
+      isRead: notification.readAt != null,
+      unread: notification.readAt == null,
+    }));
+
+    let broadcasts: any[] = [];
+    try {
+      const bannersRes: any = await request('/banners?limit=20');
+      const bannerList = Array.isArray(bannersRes?.data) ? bannersRes.data : (Array.isArray(bannersRes) ? bannersRes : []);
+      const readSet = new Set(this.getVendorReadBroadcastIds());
+
+      broadcasts = bannerList.map((b: any) => ({
+        id: `broadcast-${b.id}`,
+        title: `📢 Announcement: ${b.title}`,
+        message: b.subtitle || 'Admin broadcast announcement for Country Drive hosts and partners.',
+        type: 'ADMIN_BROADCAST',
+        channel: 'IN_APP',
+        createdAt: b.createdAt || new Date().toISOString(),
+        isRead: readSet.has(`broadcast-${b.id}`),
+        unread: !readSet.has(`broadcast-${b.id}`),
+        isBroadcast: true,
+      }));
+    } catch {
+      // silent
+    }
+
+    const merged = [...broadcasts, ...backendNotifs];
+    merged.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+    return merged;
+  },
+
+  /**
+   * Get unread notification count: GET /api/v1/notifications/unread-count + unread broadcasts
    */
   async getUnreadNotificationCount() {
-    return request('/notifications/unread-count');
+    let count = 0;
+    try {
+      const res: any = await request('/notifications/unread-count');
+      count = res?.unreadCount || 0;
+    } catch {
+      count = 0;
+    }
+
+    try {
+      const bannersRes: any = await request('/banners?limit=20');
+      const bannerList = Array.isArray(bannersRes?.data) ? bannersRes.data : (Array.isArray(bannersRes) ? bannersRes : []);
+      const readSet = new Set(this.getVendorReadBroadcastIds());
+      const unreadBroadcasts = bannerList.filter((b: any) => !readSet.has(`broadcast-${b.id}`)).length;
+      count += unreadBroadcasts;
+    } catch {
+      // silent
+    }
+
+    return { unreadCount: count };
   },
 
   /**
    * Mark a single notification as read: PATCH /api/v1/notifications/:id/read
    */
   async markNotificationAsRead(id: string) {
+    if (String(id).startsWith('broadcast-')) {
+      this.markVendorBroadcastRead(id);
+      return { success: true };
+    }
     return request(`/notifications/${id}/read`, {
       method: 'PATCH',
     });
@@ -754,9 +835,19 @@ export const vendorApi = {
    * Mark all notifications as read: PATCH /api/v1/notifications/read-all
    */
   async markAllNotificationsAsRead() {
-    return request('/notifications/read-all', {
+    await request('/notifications/read-all', {
       method: 'PATCH',
     });
+
+    try {
+      const bannersRes: any = await request('/banners?limit=20');
+      const bannerList = Array.isArray(bannersRes?.data) ? bannersRes.data : (Array.isArray(bannersRes) ? bannersRes : []);
+      bannerList.forEach((b: any) => this.markVendorBroadcastRead(`broadcast-${b.id}`));
+    } catch {
+      // ignore
+    }
+
+    return { success: true };
   },
 
   // ==========================================
@@ -819,7 +910,12 @@ export const vendorApi = {
   /**
    * Raise a dispute for a booking: POST /api/v1/rentals/:bookingId/disputes
    */
-  async raiseDispute(bookingId: string, payload: { reason: string; description: string; claimedAmount?: number }) {
+  async raiseDispute(bookingId: string, payload: {
+    disputeType: string;
+    title: string;
+    description: string;
+    disputedAmount?: number;
+  }) {
     return request(`/rentals/${bookingId}/disputes`, {
       method: 'POST',
       body: JSON.stringify(payload),

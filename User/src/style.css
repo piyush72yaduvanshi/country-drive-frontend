@@ -50,37 +50,39 @@ img {
     left: 0;
     right: 0;
     z-index: 1000;
-    padding: 12px 0;
-    background: rgba(255, 255, 255, 0.90) !important;
+    padding: 7px 0;
+    background: rgba(255, 255, 255, 0.94) !important;
     backdrop-filter: blur(16px) saturate(180%);
     -webkit-backdrop-filter: blur(16px) saturate(180%);
     border-bottom: 1px solid rgba(226, 232, 240, 0.85);
-    box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.04);
+    box-shadow: 0 4px 18px -2px rgba(15, 23, 42, 0.04);
     transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease, padding 0.25s ease, background 0.25s ease;
     will-change: transform;
     transform: translateY(0);
 }
 
 .header.header-scrolled {
-    background: rgba(255, 255, 255, 0.97) !important;
-    box-shadow: 0 10px 30px -5px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(0, 0, 0, 0.02);
-    padding: 10px 0;
+    background: rgba(255, 255, 255, 0.98) !important;
+    box-shadow: 0 8px 25px -4px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(0, 0, 0, 0.02);
+    padding: 5px 0;
     border-bottom-color: #E2E8F0;
 }
 
 .header-inner {
-    max-width: 1320px;
+    max-width: 1560px;
+    width: 100%;
     margin: 0 auto;
-    padding: 0 32px;
+    padding: 0 20px;
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 10px;
 }
 
 .logo {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 6px;
     flex-shrink: 0;
     text-decoration: none;
     transition: transform 0.2s ease;
@@ -91,17 +93,17 @@ img {
 }
 
 .logo-img {
-    width: 42px;
-    height: 42px;
+    width: 28px;
+    height: 28px;
     object-fit: contain;
     flex-shrink: 0;
 }
 
 .logo-text {
-    font-size: 26px;
+    font-size: 18px;
     font-weight: 800;
     color: #0F172A !important;
-    letter-spacing: -0.5px;
+    letter-spacing: -0.4px;
     white-space: nowrap;
     line-height: 1;
 }
@@ -113,21 +115,21 @@ img {
 .nav-menu {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 2px;
     flex-shrink: 0;
-    background: rgba(248, 250, 252, 0.85);
-    padding: 4px 6px;
+    background: rgba(248, 250, 252, 0.9);
+    padding: 3px 4px;
     border-radius: 999px;
     border: 1px solid rgba(226, 232, 240, 0.85);
 }
 
 .nav-link {
-    font-size: 14px;
+    font-size: 12px;
     font-weight: 600;
     color: #475569 !important;
     transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     position: relative;
-    padding: 7px 16px;
+    padding: 5px 8px;
     border-radius: 999px;
     white-space: nowrap;
     text-decoration: none;
@@ -142,7 +144,7 @@ img {
     color: #FFFFFF !important;
     background: var(--orange-primary) !important;
     font-weight: 700;
-    box-shadow: 0 3px 10px rgba(255, 122, 0, 0.32);
+    box-shadow: 0 2px 8px rgba(255, 122, 0, 0.3);
 }
 
 .nav-link.active::after {
@@ -152,13 +154,13 @@ img {
 .header-actions {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 6px;
     flex-shrink: 0;
 }
 
 .search-btn {
-    width: 40px;
-    height: 40px;
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
     border: 1px solid #E2E8F0;
     background: #F1F5F9 !important;
@@ -168,7 +170,8 @@ img {
     align-items: center;
     justify-content: center;
     transition: all 0.2s;
-    font-size: 17px;
+    font-size: 14px;
+    flex-shrink: 0;
 }
 
 .search-btn:hover {
@@ -178,25 +181,26 @@ img {
 
 .btn-login {
     position: relative;
-    padding: 10px 24px;
+    padding: 6px 14px;
     border-radius: 999px;
     border: 1.5px solid #CBD5E1 !important;
     background: #F8FAFC !important;
     color: #0F172A !important;
-    font-size: 14.5px;
+    font-size: 12px;
     font-weight: 600;
     cursor: pointer;
-    letter-spacing: 0.2px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
-    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    letter-spacing: 0.1px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    white-space: nowrap;
 }
 
 .btn-login:hover {
     background: #F1F5F9 !important;
     border-color: #94A3B8 !important;
     color: #000000 !important;
-    transform: translateY(-1.5px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    transform: translateY(-1px);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.08);
 }
 
 .btn-login:active {
@@ -206,26 +210,27 @@ img {
 
 .btn-signup {
     position: relative;
-    padding: 10px 22px;
+    padding: 6px 14px;
     border-radius: 999px;
     border: 1px solid rgba(255, 122, 0, 0.3) !important;
     background: linear-gradient(180deg, #FF9838 0%, #FF7A00 100%) !important;
     color: #FFFFFF !important;
-    font-size: 14.5px;
+    font-size: 12px;
     font-weight: 700;
     cursor: pointer;
-    letter-spacing: 0.2px;
+    letter-spacing: 0.1px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 2px 8px rgba(255, 122, 0, 0.25);
-    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 2px 6px rgba(255, 122, 0, 0.22);
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    white-space: nowrap;
 }
 
 .btn-signup:hover {
     background: linear-gradient(180deg, #FFA742 0%, #E65C00 100%) !important;
-    transform: translateY(-1.5px);
-    box-shadow: 0 4px 14px rgba(255, 122, 0, 0.35);
+    transform: translateY(-1px);
+    box-shadow: 0 3px 10px rgba(255, 122, 0, 0.3);
 }
 
 .btn-signup:active {
@@ -235,16 +240,17 @@ img {
 .btn-navbar-logout {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 8px 16px;
+    gap: 4px;
+    padding: 5px 11px;
     border-radius: 999px;
     border: 1.5px solid #FCA5A5 !important;
     background: #FEF2F2 !important;
     color: #DC2626 !important;
-    font-size: 13.5px;
+    font-size: 11.5px;
     font-weight: 600;
     cursor: pointer;
     transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    white-space: nowrap;
 }
 
 .btn-navbar-logout:hover {
@@ -252,7 +258,7 @@ img {
     border-color: #EF4444 !important;
     color: #B91C1C !important;
     transform: translateY(-1px);
-    box-shadow: 0 2px 8px rgba(239, 68, 68, 0.15);
+    box-shadow: 0 2px 6px rgba(239, 68, 68, 0.15);
 }
 
 .btn-navbar-logout:active {
@@ -261,27 +267,29 @@ img {
 
 .btn-app {
     position: relative;
-    padding: 11px 26px;
+    padding: 6px 14px;
     border-radius: 999px;
     border: 1px solid rgba(255, 255, 255, 0.45);
     background: linear-gradient(180deg, #FFA742 0%, #FF7A00 52%, #E65C00 100%);
     color: #FFFFFF;
-    font-size: 15px;
+    font-size: 12px;
     font-weight: 700;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: 5px;
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
     box-shadow: 
         inset 0 1px 1px 0 rgba(255, 255, 255, 0.75),
         inset 0 -2px 0 0 rgba(0, 0, 0, 0.2),
-        0 4px 16px rgba(255, 122, 0, 0.4),
+        0 3px 12px rgba(255, 122, 0, 0.35),
         0 1px 2px rgba(0, 0, 0, 0.08);
-    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     overflow: hidden;
     isolation: isolate;
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .btn-app::before {
@@ -299,11 +307,10 @@ img {
 
 .btn-app:hover {
     background: linear-gradient(180deg, #FFB259 0%, #FF850A 52%, #F06800 100%);
-    transform: translateY(-2px);
+    transform: translateY(-1px);
     box-shadow: 
         inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.9),
-        0 8px 26px rgba(255, 122, 0, 0.52),
-        0 16px 36px -6px rgba(255, 122, 0, 0.3);
+        0 6px 20px rgba(255, 122, 0, 0.45);
     border-color: rgba(255, 255, 255, 0.75);
 }
 
@@ -315,13 +322,13 @@ img {
 }
 
 .btn-app svg {
-    width: 16px;
-    height: 16px;
+    width: 14px;
+    height: 14px;
     transition: transform 0.2s ease;
 }
 
 .btn-app:hover svg {
-    transform: translateX(3px);
+    transform: translateX(2px);
 }
 
 .hero {
@@ -788,22 +795,20 @@ select.booking-value::-ms-expand {
 }
 
 @media (max-width: 1100px) {
-    .nav-menu {
-        gap: 20px;
-    }
-
     .nav-link {
-        font-size: 14px;
+        font-size: 11.5px;
+        padding: 4px 6px;
     }
 
-    .btn-login {
-        padding: 9px 20px;
-        font-size: 14px;
+    .btn-login,
+    .btn-signup {
+        padding: 5px 10px;
+        font-size: 11.5px;
     }
 
     .btn-app {
-        padding: 11px 20px;
-        font-size: 14px;
+        padding: 5px 11px;
+        font-size: 11.5px;
     }
 
     .hero-benefits {
@@ -836,7 +841,7 @@ select.booking-value::-ms-expand {
 
 @media (max-width: 860px) {
     .header-inner {
-        padding: 0 20px;
+        padding: 0 16px;
     }
 
     .btn-login {
@@ -955,11 +960,6 @@ select.booking-value::-ms-expand {
 
     .search-btn {
         display: none;
-    }
-
-    .logo-img {
-        width: 36px;
-        height: 36px;
     }
 
     .logo-text {

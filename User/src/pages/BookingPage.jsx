@@ -8,6 +8,7 @@ import { kycService } from '../services/kycService';
 import { paymentService } from '../services/paymentService';
 import { offerService } from '../services/offerService';
 import ModernDateTimePicker from '../components/common/ModernDateTimePicker';
+import VehicleImage from '../components/vehicle/VehicleImage';
 import {
   Car,
   Calendar,
@@ -69,12 +70,14 @@ export default function BookingPage() {
   const { showToast } = useToast();
 
   const vehicleId = routeVehicleId || searchParams.get('vehicleId');
-  const initialCity = searchParams.get('city') || 'Mumbai';
+  const initialCity = searchParams.get('city') || '';
+  const initialHub = searchParams.get('hub') || '';
   const initialHours = Number(searchParams.get('hours') || 4);
 
   // Multi-step State
   const [currentStep, setCurrentStep] = useState(1);
   const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false);
+  const [mobileKeyboardOpen, setMobileKeyboardOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [vehicle, setVehicle] = useState(null);
   const [vehicleError, setVehicleError] = useState(null);
@@ -82,6 +85,7 @@ export default function BookingPage() {
   // Step 2: Rental Dates & Location
   // Hub is fixed to vehicle's city/location - user cannot change it
   const [distanceKm, setDistanceKm] = useState(null);
+  const [detectingLocation, setDetectingLocation] = useState(false);
   const [userLocation, setUserLocation] = useState(null); // { lat, lng }
   const [startDateTime, setStartDateTime] = useState(() => {
     const raw = searchParams.get('start');
@@ -111,6 +115,8 @@ export default function BookingPage() {
   const [couponCode, setCouponCode] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [validatingCoupon, setValidatingCoupon] = useState(false);
+  const [authoritativeQuote, setAuthoritativeQuote] = useState(null);
+  const [priceQuoteError, setPriceQuoteError] = useState('');
 
   // Step 5: Submission & Agreement
   const [agreedToTerms, setAgreedToTerms] = useState(false);
@@ -118,8 +124,28 @@ export default function BookingPage() {
 
   // Step 6 & 7: Booking & Payment state
   const [createdBooking, setCreatedBooking] = useState(null);
+  const [paymentOrderAmount, setPaymentOrderAmount] = useState(null);
   const [paymentStatus, setPaymentStatus] = useState('UNPAID'); // UNPAID, PROCESSING, SUCCESS, FAILED
   const [paymentError, setPaymentError] = useState(null);
+
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return undefined;
+
+    const updateKeyboardState = () => {
+      setMobileKeyboardOpen(
+        window.innerWidth < 768 && window.innerHeight - viewport.height > 150
+      );
+    };
+
+    updateKeyboardState();
+    viewport.addEventListener('resize', updateKeyboardState);
+    window.addEventListener('resize', updateKeyboardState);
+    return () => {
+      viewport.removeEventListener('resize', updateKeyboardState);
+      window.removeEventListener('resize', updateKeyboardState);
+    };
+  }, []);
 
   // Get user's GPS location once for distance calculation
   useEffect(() => {
@@ -143,6 +169,9 @@ export default function BookingPage() {
         setVehicleError(null);
         const data = await vehicleService.getVehicleById(vehicleId);
         if (data?.vehicle) {
+          if ((data.vehicle.status && data.vehicle.status !== 'AVAILABLE') || data.vehicle.isAvailable === false) {
+            setVehicleError(`This vehicle is currently booked (${data.vehicle.status || 'UNAVAILABLE'}) and actively on another rental. Please return to the fleet and select an available vehicle.`);
+          }
           setVehicle(data.vehicle);
         }
       } catch (err) {
@@ -159,11 +188,38 @@ export default function BookingPage() {
     if (!userLocation || !vehicle) return;
     const vLat = vehicle.latitude ?? vehicle.lat;
     const vLng = vehicle.longitude ?? vehicle.lng;
-    if (vLat && vLng) {
+    if (vLat != null && vLng != null) {
       const km = haversineKm(userLocation.lat, userLocation.lng, Number(vLat), Number(vLng));
       setDistanceKm(km.toFixed(1));
     }
   }, [userLocation, vehicle]);
+
+  const handleDetectDistance = () => {
+    if (!navigator.geolocation) {
+      showToast('Geolocation is not supported by your browser.', 'error');
+      return;
+    }
+    setDetectingLocation(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setDetectingLocation(false);
+        const loc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        setUserLocation(loc);
+        const vLat = vehicle?.latitude ?? vehicle?.lat;
+        const vLng = vehicle?.longitude ?? vehicle?.lng;
+        if (vLat != null && vLng != null) {
+          const km = haversineKm(loc.lat, loc.lng, Number(vLat), Number(vLng));
+          setDistanceKm(km.toFixed(1));
+          showToast(`Distance calculated: ${km.toFixed(1)} km from your location`, 'success');
+        }
+      },
+      () => {
+        setDetectingLocation(false);
+        showToast('Could not access GPS. Please check location permissions.', 'warning');
+      },
+      { timeout: 10000, enableHighAccuracy: true }
+    );
+  };
 
   // Calculated duration in hours
   const rentalHours = useMemo(() => {
@@ -174,7 +230,7 @@ export default function BookingPage() {
   }, [startDateTime, endDateTime]);
 
   // Backend matched pricing quote
-  const quote = useMemo(() => {
+  const localQuote = useMemo(() => {
     if (!vehicle) {
       return {
         rentalHours: 1,
@@ -192,20 +248,59 @@ export default function BookingPage() {
       vehicle.price,
       new Date(startDateTime).toISOString(),
       new Date(endDateTime).toISOString(),
-      vehicle.securityDeposit || 3000
+      vehicle.securityDeposit ?? 0
     );
 
-    const discountAmount = appliedCoupon?.discountAmount || 0;
-    const finalTotalPayable = Math.max(0, rawQuote.totalPayable - discountAmount);
-    const finalGrandTotal = Math.max(0, rawQuote.grandTotal - discountAmount);
+    const discountAmount = Number(appliedCoupon?.discountAmount ?? appliedCoupon?.coupon?.discountValue ?? 0);
+    const discountedSubtotal = Math.max(0, rawQuote.baseRentalAmount - discountAmount);
+    const platformFee = rawQuote.platformFee || 99;
+    const taxAmount = Math.round((discountedSubtotal + platformFee) * 0.18 * 100) / 100;
+    const finalTotalAmount = Math.round((discountedSubtotal + platformFee + taxAmount) * 100) / 100;
+    const deposit = Number(rawQuote.securityDeposit) || 0;
+    const finalGrandTotal = Math.round((finalTotalAmount + deposit) * 100) / 100;
 
     return {
       ...rawQuote,
+      baseRentalAmount: rawQuote.baseRentalAmount,
+      platformFee,
       discountAmount,
-      totalPayable: Math.round(finalTotalPayable * 100) / 100,
-      grandTotal: Math.round(finalGrandTotal * 100) / 100,
+      couponDiscount: discountAmount,
+      taxAmount,
+      totalAmount: finalTotalAmount,
+      totalPayable: finalGrandTotal,
+      securityDeposit: deposit,
+      securityDepositAmount: deposit,
+      grandTotal: finalGrandTotal,
     };
   }, [vehicle, startDateTime, endDateTime, appliedCoupon]);
+
+  const effectiveCouponCode = appliedCoupon?.code || appliedCoupon?.coupon?.code;
+
+  useEffect(() => {
+    if (!vehicle || !isAuthenticated) return undefined;
+    let active = true;
+    setAuthoritativeQuote(null);
+    setPriceQuoteError('');
+
+    bookingService.quoteBooking({
+      vehicleId: vehicle.id,
+      startAt: startDateTime,
+      endAt: endDateTime,
+      planType: 'PAY_AS_YOU_GO',
+      couponCode: effectiveCouponCode || undefined,
+    }).then((response) => {
+      const q = response?.data || response;
+      if (active && q) {
+        setAuthoritativeQuote(q);
+      }
+    }).catch((error) => {
+      if (active) setPriceQuoteError(error.message || 'Could not refresh the server price quote.');
+    });
+
+    return () => { active = false; };
+  }, [vehicle?.id, startDateTime, endDateTime, effectiveCouponCode, appliedCoupon?.discountAmount, isAuthenticated]);
+
+  const quote = authoritativeQuote || localQuote;
 
   // Check Availability with backend
   const handleCheckAvailability = async () => {
@@ -317,15 +412,33 @@ export default function BookingPage() {
         code: couponCode.trim(),
         vehicleId: vehicle.id,
         planType: 'PAY_AS_YOU_GO',
-        subtotal: quote.baseRentalAmount + quote.platformFee + quote.taxAmount,
+        subtotal: quote.baseRentalAmount,
       });
 
       const couponRes = res.data || res;
-      setAppliedCoupon(couponRes);
-      showToast(`Coupon applied! Saved ₹${couponRes.discountAmount || 0}`, 'success');
+      const validCode = couponRes.coupon?.code || couponRes.code || couponCode.trim().toUpperCase();
+      const validDiscount = Number(couponRes.discountAmount ?? couponRes.coupon?.discountValue ?? 0);
+
+      const normalizedCoupon = {
+        ...couponRes,
+        code: validCode,
+        discountAmount: validDiscount,
+      };
+
+      setAppliedCoupon(normalizedCoupon);
+      // Invalidate any previously initialized booking or gateway payment order
+      // so the new discounted quote is strictly applied to checkout
+      setCreatedBooking(null);
+      setPaymentOrderAmount(null);
+      setPaymentStatus('UNPAID');
+      setPaymentError(null);
+
+      showToast(`Coupon ${validCode} applied! Saved ₹${validDiscount}`, 'success');
     } catch (err) {
       showToast(err.message || 'Invalid or expired coupon code', 'error');
       setAppliedCoupon(null);
+      setCreatedBooking(null);
+      setPaymentOrderAmount(null);
     } finally {
       setValidatingCoupon(false);
     }
@@ -344,18 +457,20 @@ export default function BookingPage() {
 
     try {
       setSubmittingBooking(true);
+      const codeToSend = appliedCoupon?.code || appliedCoupon?.coupon?.code;
       const payload = {
         vehicleId: vehicle.id,
         startAt: new Date(startDateTime).toISOString(),
         endAt: new Date(endDateTime).toISOString(),
         planType: 'PAY_AS_YOU_GO',
-        couponCode: appliedCoupon?.code,
+        couponCode: codeToSend || undefined,
         pickupLocationId: undefined, // pickup location is vehicle's registered city
       };
 
       const res = await bookingService.createBooking(payload);
       const newBooking = res.data || res;
       setCreatedBooking(newBooking);
+      setPaymentOrderAmount(null);
 
       showToast(`Booking #${newBooking.bookingNumber || newBooking.id} created! Proceeding to payment.`, 'success');
       setCurrentStep(6);
@@ -385,6 +500,16 @@ export default function BookingPage() {
       // wrapped in successResponse so actual data may be nested under .data
       const order = orderRes.data || orderRes;
       const razorpayOrderId = order.orderId || order.razorpayOrderId;
+      const amountInPaise = Number(order.amountInPaise ?? Math.round(Number(order.amount) * 100));
+      const expectedPayableInPaise = Math.round(
+        (Number(createdBooking.totalAmount) + Number(createdBooking.securityDepositAmount)) * 100
+      );
+
+      if (!razorpayOrderId || !Number.isFinite(amountInPaise) || amountInPaise <= 0 ||
+          amountInPaise !== expectedPayableInPaise) {
+        throw new Error('The payment order response is incomplete. Please try again.');
+      }
+      setPaymentOrderAmount(amountInPaise / 100);
 
       if (!window.Razorpay) {
         throw new Error('Razorpay SDK not loaded. Please refresh the page and try again.');
@@ -393,7 +518,7 @@ export default function BookingPage() {
       if (razorpayOrderId) {
         const options = {
           key: order.keyId,
-          amount: order.amountInPaise || order.amount,
+          amount: amountInPaise,
           currency: order.currency || 'INR',
           name: 'CountryDrive Rental',
           description: `Booking #${createdBooking.bookingNumber || createdBooking.id}`,
@@ -484,9 +609,25 @@ export default function BookingPage() {
 
   const prevStep = () => {
     if (currentStep > 1 && currentStep < 6) {
+      if (currentStep >= 5) {
+        setCreatedBooking(null);
+        setPaymentOrderAmount(null);
+      }
       setCurrentStep(currentStep - 1);
     }
   };
+
+  const payableTotal = useMemo(() => {
+    if (currentStep === 6 && paymentOrderAmount != null) {
+      return paymentOrderAmount;
+    }
+    if (createdBooking && currentStep >= 5) {
+      const rentalFees = Number(createdBooking.totalAmount ?? 0);
+      const deposit = Number(createdBooking.securityDepositAmount ?? 0);
+      return Math.round((rentalFees + deposit) * 100) / 100;
+    }
+    return quote.grandTotal;
+  }, [currentStep, paymentOrderAmount, createdBooking, quote.grandTotal]);
 
   if (loading) {
     return (
@@ -522,6 +663,14 @@ export default function BookingPage() {
   // Vehicle's registered pickup location (set by vendor)
   const pickupLocationName = vehicle.city ? `${vehicle.city}${vehicle.state ? ', ' + vehicle.state : ''}` : 'Vendor Location';
   const pickupLocationAddress = vehicle.address || 'Contact vendor for exact address';
+  const mobileActionLabel = {
+    1: 'Confirm Vehicle & Rental Dates',
+    2: 'Continue to Customer Details',
+    3: 'Proceed to Price Breakdown',
+    4: 'Continue to Review & Confirm',
+    5: submittingBooking ? 'Submitting Reservation...' : 'Confirm & Pay',
+    6: paymentStatus === 'PROCESSING' ? 'Processing Gateway...' : 'Pay with Razorpay / UPI / Card',
+  }[currentStep];
 
   return (
     <div className="booking-page-root">
@@ -629,14 +778,11 @@ export default function BookingPage() {
         <div className="booking-stepper-mobile">
           {/* Quick Vehicle info snippet on mobile */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', paddingBottom: '10px', marginBottom: '10px', borderBottom: '1px solid #F1F5F9' }}>
-            <img
-              src={vehicle.image}
+            <VehicleImage
+              vehicle={vehicle}
               alt={vehicle.name}
+              loading="lazy"
               style={{ width: '48px', height: '32px', objectFit: 'contain' }}
-              onError={(e) => {
-                e.target.onerror = null;
-                e.target.src = '/uploads/cards/White Modern SUV Studio Render.png';
-              }}
             />
             <div style={{ minWidth: 0, flex: 1 }}>
               <div style={{ fontSize: '13px', fontWeight: 800, color: '#0F172A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -730,14 +876,10 @@ export default function BookingPage() {
                 </div>
 
                 <div style={{ display: 'flex', gap: '24px', alignItems: 'center', flexWrap: 'wrap', marginBottom: '24px', background: '#F8FAFC', padding: '20px', borderRadius: '14px', border: '1px solid #E2E8F0' }}>
-                  <img
-                    src={vehicle.image}
+                  <VehicleImage
+                    vehicle={vehicle}
                     alt={vehicle.name}
                     style={{ width: '180px', height: '110px', objectFit: 'contain', borderRadius: '8px' }}
-                    onError={(e) => {
-                      e.target.onerror = null;
-                      e.target.src = '/uploads/cards/White Modern SUV Studio Render.png';
-                    }}
                   />
                   <div style={{ flex: 1, minWidth: '220px' }}>
                     <span style={{ fontSize: '12px', textTransform: 'uppercase', color: 'var(--orange-primary)', fontWeight: 700 }}>
@@ -770,13 +912,13 @@ export default function BookingPage() {
                   <div style={{ background: '#F8FAFC', padding: '14px', borderRadius: '12px', border: '1px solid #E2E8F0' }}>
                     <div style={{ fontSize: '12px', color: '#64748B', fontWeight: 600 }}>REFUNDABLE DEPOSIT</div>
                     <div style={{ fontSize: '20px', fontWeight: 800, color: '#0F172A', marginTop: '2px' }}>
-                      ₹{vehicle.securityDeposit || 3000}
+                      ₹{vehicle.securityDeposit ?? '—'}
                     </div>
                   </div>
                   <div style={{ background: '#F8FAFC', padding: '14px', borderRadius: '12px', border: '1px solid #E2E8F0' }}>
                     <div style={{ fontSize: '12px', color: '#64748B', fontWeight: 600 }}>KILOMETERS INCLUDED</div>
                     <div style={{ fontSize: '20px', fontWeight: 800, color: '#0F172A', marginTop: '2px' }}>
-                      {vehicle.includedKm || 100} km free
+                      {vehicle.includedKm ?? '—'} km free
                     </div>
                   </div>
                 </div>
@@ -784,7 +926,7 @@ export default function BookingPage() {
                 <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '20px' }}>
                   <button
                     type="button"
-                    className="btn-app"
+                    className="btn-app booking-inline-primary"
                     onClick={nextStep}
                     style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '12px 28px', fontSize: '15px' }}
                   >
@@ -806,40 +948,71 @@ export default function BookingPage() {
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '20px', marginBottom: '24px' }}>
-                  {/* Pickup location - fixed to vendor's registered city/address, not editable */}
+                  {/* Pickup location - fixed to vendor's registered city/address */}
                   <div style={{ background: '#F0FDF4', padding: '16px', borderRadius: '14px', border: '1px solid #BBF7D0', gridColumn: 'span 2' }}>
                     <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#059669', textTransform: 'uppercase', marginBottom: '8px', letterSpacing: '0.04em' }}>
                       <MapPin size={13} style={{ display: 'inline', marginRight: '4px' }} />
-                      Pickup &amp; Drop Location (Set by Vehicle Owner)
+                      Pickup &amp; Return Station (Provided by Vehicle Owner)
                     </label>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
-                      <div>
+                    <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+                      <div style={{ flex: 1, minWidth: '240px' }}>
                         <div style={{ fontSize: '16px', fontWeight: 800, color: '#0F172A' }}>
-                          {vehicle.city}{vehicle.state ? `, ${vehicle.state}` : ''}
+                          {initialHub || (vehicle.area ? `${vehicle.area} Hub, ${vehicle.city}` : (vehicle.pickupHub || `${vehicle.city}${vehicle.state ? `, ${vehicle.state}` : ''}`))}
                         </div>
-                        {vehicle.address && (
-                          <div style={{ fontSize: '13px', color: '#475569', marginTop: '2px' }}>{vehicle.address}</div>
+                        {(vehicle.address || vehicle.landmark) && (
+                          <div style={{ fontSize: '13px', color: '#475569', marginTop: '3px' }}>
+                            {vehicle.address} {vehicle.landmark ? `(Near ${vehicle.landmark})` : ''}
+                            {vehicle.postalCode ? ` - ${vehicle.postalCode}` : ''}
+                          </div>
                         )}
                         <div style={{ fontSize: '12px', color: '#64748B', marginTop: '4px' }}>
-                          You must pick up and return the vehicle at this location.
+                          City: <strong>{vehicle.city}</strong> {vehicle.state ? `(${vehicle.state})` : ''} • Pickup and drop-off required at this registered hub.
                         </div>
                       </div>
-                      {distanceKm && (
+
+                      {distanceKm ? (
                         <div style={{ background: '#FFF', border: '1px solid #BBF7D0', borderRadius: '10px', padding: '10px 16px', textAlign: 'center', flexShrink: 0 }}>
                           <Navigation size={16} color="#059669" style={{ marginBottom: '2px' }} />
                           <div style={{ fontSize: '18px', fontWeight: 800, color: '#059669' }}>{distanceKm} km</div>
                           <div style={{ fontSize: '11px', color: '#64748B' }}>from your location</div>
                         </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={handleDetectDistance}
+                          disabled={detectingLocation}
+                          style={{ background: '#FFF', border: '1px solid #FED7AA', borderRadius: '10px', padding: '8px 14px', textAlign: 'center', cursor: 'pointer', flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' }}
+                        >
+                          <Navigation size={16} color="var(--orange-primary)" />
+                          <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--orange-primary)' }}>
+                            {detectingLocation ? 'Locating...' : 'Detect Distance'}
+                          </span>
+                          <span style={{ fontSize: '10px', color: '#64748B' }}>Use GPS</span>
+                        </button>
                       )}
                     </div>
-                    <a
-                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((vehicle.city || '') + ' ' + (vehicle.address || ''))}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', marginTop: '10px', fontSize: '12px', color: '#0369a1', fontWeight: 600, textDecoration: 'none' }}
-                    >
-                      <ExternalLink size={12} /> View on Google Maps
-                    </a>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginTop: '12px', flexWrap: 'wrap' }}>
+                      {vehicle.latitude != null && vehicle.longitude != null ? (
+                        <a
+                          href={`https://www.google.com/maps/dir/?api=1&destination=${vehicle.latitude},${vehicle.longitude}&travelmode=driving`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '12px', color: '#0369a1', fontWeight: 600, textDecoration: 'none' }}
+                        >
+                          <Navigation size={12} /> Get Directions to Pickup
+                        </a>
+                      ) : (
+                        <span style={{ fontSize: '11px', color: '#64748B' }}>
+                          Pickup directions are unavailable until the host adds an exact location.
+                        </span>
+                      )}
+                      {vehicle.latitude != null && vehicle.longitude != null && (
+                        <span style={{ fontSize: '11px', color: '#94A3B8' }}>
+                          GPS: {Number(vehicle.latitude).toFixed(4)}° N, {Number(vehicle.longitude).toFixed(4)}° E
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
 
@@ -847,7 +1020,11 @@ export default function BookingPage() {
                   <div style={{ background: '#F8FAFC', padding: '12px 16px', borderRadius: '14px', border: '1px solid #E2E8F0' }}>
                     <ModernDateTimePicker
                       value={startDateTime}
-                      onChange={(val) => setStartDateTime(val)}
+                      onChange={(val) => {
+                        setStartDateTime(val);
+                        setCreatedBooking(null);
+                        setPaymentOrderAmount(null);
+                      }}
                       label="Pickup Date & Time"
                     />
                   </div>
@@ -855,7 +1032,11 @@ export default function BookingPage() {
                   <div style={{ background: '#F8FAFC', padding: '12px 16px', borderRadius: '14px', border: '1px solid #E2E8F0' }}>
                     <ModernDateTimePicker
                       value={endDateTime}
-                      onChange={(val) => setEndDateTime(val)}
+                      onChange={(val) => {
+                        setEndDateTime(val);
+                        setCreatedBooking(null);
+                        setPaymentOrderAmount(null);
+                      }}
                       label="Return Date & Time"
                       minDate={startDateTime ? startDateTime.slice(0, 10) : undefined}
                     />
@@ -927,7 +1108,7 @@ export default function BookingPage() {
                   </button>
                   <button
                     type="button"
-                    className="btn-app"
+                    className="btn-app booking-inline-primary"
                     onClick={nextStep}
                     style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '12px 28px', fontSize: '15px' }}
                   >
@@ -1066,7 +1247,7 @@ export default function BookingPage() {
                   </button>
                   <button
                     type="button"
-                    className="btn-app"
+                    className="btn-app booking-inline-primary"
                     onClick={nextStep}
                     style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '12px 28px', fontSize: '15px' }}
                   >
@@ -1087,13 +1268,31 @@ export default function BookingPage() {
                   </h2>
                 </div>
 
+                {priceQuoteError && (
+                  <p role="alert" style={{ background: '#FEF2F2', color: '#B91C1C', padding: '10px 12px', borderRadius: '8px', fontSize: '12px', marginBottom: '16px' }}>
+                    {priceQuoteError} The displayed estimate may be stale; booking creation will validate the price again.
+                  </p>
+                )}
+                {!authoritativeQuote && !priceQuoteError && (
+                  <p aria-live="polite" style={{ color: '#64748B', fontSize: '12px', margin: '0 0 14px' }}>
+                    Refreshing price from the server…
+                  </p>
+                )}
+
                 {/* Coupon Code Input */}
-                <form onSubmit={handleApplyCoupon} style={{ display: 'flex', gap: '10px', marginBottom: '24px' }}>
+                <form onSubmit={handleApplyCoupon} className="booking-pricing-coupon" style={{ display: 'flex', gap: '10px', marginBottom: '24px' }}>
                   <input
                     type="text"
                     placeholder="Enter Coupon Code (e.g. DRIVE10, FIRSTTRIP)"
                     value={couponCode}
-                    onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                    onChange={(e) => {
+                      setCouponCode(e.target.value.toUpperCase());
+                      if (appliedCoupon) {
+                        setAppliedCoupon(null);
+                        setCreatedBooking(null);
+                        setPaymentOrderAmount(null);
+                      }
+                    }}
                     style={{ flex: 1, padding: '10px 14px', borderRadius: '10px', border: '1px solid #CBD5E1', fontSize: '14px', textTransform: 'uppercase' }}
                   />
                   <button
@@ -1115,6 +1314,8 @@ export default function BookingPage() {
                       onClick={() => {
                         setAppliedCoupon(null);
                         setCouponCode('');
+                        setCreatedBooking(null);
+                        setPaymentOrderAmount(null);
                       }}
                       style={{ background: 'none', border: 'none', color: '#EF4444', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}
                     >
@@ -1124,32 +1325,39 @@ export default function BookingPage() {
                 )}
 
                 {/* Itemized Table */}
-                <div style={{ border: '1px solid #E2E8F0', borderRadius: '12px', overflow: 'hidden', marginBottom: '24px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '14px 18px', borderBottom: '1px solid #F1F5F9', background: '#F8FAFC', fontSize: '13px', fontWeight: 700, color: '#475569' }}>
+                <div className="booking-pricing-table" style={{ border: '1px solid #E2E8F0', borderRadius: '12px', overflow: 'hidden', marginBottom: '24px' }}>
+                  <div className="booking-pricing-row booking-pricing-heading" style={{ display: 'flex', justifyContent: 'space-between', padding: '14px 18px', borderBottom: '1px solid #F1F5F9', background: '#F8FAFC', fontSize: '13px', fontWeight: 700, color: '#475569' }}>
                     <span>CHARGE COMPONENT</span>
                     <span>AMOUNT</span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 18px', borderBottom: '1px solid #F1F5F9', fontSize: '14px', color: '#334155' }}>
+                  <div className="booking-pricing-row" style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 18px', borderBottom: '1px solid #F1F5F9', fontSize: '14px', color: '#334155' }}>
                     <span>Base Rental ({rentalHours} Hours × ₹{quote.hourlyRate}/hr)</span>
                     <strong>₹{quote.baseRentalAmount}</strong>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 18px', borderBottom: '1px solid #F1F5F9', fontSize: '14px', color: '#334155' }}>
+                  <div className="booking-pricing-row" style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 18px', borderBottom: '1px solid #F1F5F9', fontSize: '14px', color: '#334155' }}>
                     <span>Platform Facilitation &amp; Telematics Fee</span>
                     <strong>₹{quote.platformFee}</strong>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 18px', borderBottom: '1px solid #F1F5F9', fontSize: '14px', color: '#334155' }}>
+                  <div className="booking-pricing-row" style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 18px', borderBottom: '1px solid #F1F5F9', fontSize: '14px', color: '#334155' }}>
                     <span>GST &amp; Government Regulatory Levies (18%)</span>
                     <strong>₹{quote.taxAmount}</strong>
                   </div>
 
+                  {quote.subscriptionDiscount > 0 && (
+                    <div className="booking-pricing-row" style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 18px', borderBottom: '1px solid #F1F5F9', fontSize: '14px', color: '#16A34A' }}>
+                      <span>Membership Discount</span>
+                      <strong>- ₹{quote.subscriptionDiscount}</strong>
+                    </div>
+                  )}
+
                   {quote.discountAmount > 0 && (
-                    <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 18px', borderBottom: '1px solid #F1F5F9', fontSize: '14px', color: '#16A34A' }}>
+                    <div className="booking-pricing-row" style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 18px', borderBottom: '1px solid #F1F5F9', fontSize: '14px', color: '#16A34A' }}>
                       <span>Promotional Coupon Discount</span>
                       <strong>- ₹{quote.discountAmount}</strong>
                     </div>
                   )}
 
-                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '14px 18px', borderBottom: '1px solid #F1F5F9', background: '#FEF3C7', fontSize: '14px', color: '#92400E' }}>
+                  <div className="booking-pricing-row booking-pricing-deposit" style={{ display: 'flex', justifyContent: 'space-between', padding: '14px 18px', borderBottom: '1px solid #F1F5F9', background: '#FEF3C7', fontSize: '14px', color: '#92400E' }}>
                     <span>
                       Refundable Security Deposit
                       <small style={{ display: 'block', fontSize: '11px', color: '#B45309' }}>
@@ -1159,7 +1367,7 @@ export default function BookingPage() {
                     <strong>₹{quote.securityDeposit}</strong>
                   </div>
 
-                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '16px 18px', background: '#F8FAFC', fontSize: '16px', color: '#0F172A' }}>
+                  <div className="booking-pricing-row booking-pricing-total" style={{ display: 'flex', justifyContent: 'space-between', padding: '16px 18px', background: '#F8FAFC', fontSize: '16px', color: '#0F172A' }}>
                     <strong>Total Amount Payable at Checkout</strong>
                     <strong style={{ fontSize: '20px', color: 'var(--orange-primary)' }}>₹{quote.grandTotal}</strong>
                   </div>
@@ -1175,7 +1383,7 @@ export default function BookingPage() {
                   </button>
                   <button
                     type="button"
-                    className="btn-app"
+                    className="btn-app booking-inline-primary"
                     onClick={nextStep}
                     style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '12px 28px', fontSize: '15px' }}
                   >
@@ -1224,6 +1432,22 @@ export default function BookingPage() {
                   </div>
                 </div>
 
+                <div style={{ border: '1px solid #E2E8F0', borderRadius: '12px', padding: '16px', marginBottom: '24px' }}>
+                  <strong style={{ display: 'block', marginBottom: '10px', color: '#0F172A' }}>Payment summary</strong>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', marginBottom: '6px', fontSize: '13px', color: '#475569' }}>
+                    <span>Rental and fees after discounts</span>
+                    <span>₹{quote.totalAmount || (quote.grandTotal - quote.securityDeposit)}</span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', marginBottom: '10px', fontSize: '13px', color: '#475569' }}>
+                    <span>Refundable security deposit</span>
+                    <span>₹{quote.securityDeposit}</span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', borderTop: '1px solid #E2E8F0', paddingTop: '10px', fontWeight: 800, color: '#0F172A' }}>
+                    <span>Total payable</span>
+                    <span style={{ color: 'var(--orange-primary)' }}>₹{payableTotal}</span>
+                  </div>
+                </div>
+
                 {/* Terms and Policies */}
                 <div style={{ background: '#FFF', border: '1px solid #E2E8F0', borderRadius: '12px', padding: '16px', marginBottom: '24px' }}>
                   <strong style={{ fontSize: '14px', color: '#0F172A', display: 'block', marginBottom: '8px' }}>
@@ -1259,7 +1483,7 @@ export default function BookingPage() {
                   </button>
                   <button
                     type="button"
-                    className="btn-app"
+                    className="btn-app booking-inline-primary"
                     onClick={handleCreateBooking}
                     disabled={submittingBooking || !agreedToTerms}
                     style={{
@@ -1293,7 +1517,7 @@ export default function BookingPage() {
                     <Lock size={32} color="var(--orange-primary)" />
                   </div>
                   <h3 style={{ fontSize: '22px', fontWeight: 800, color: '#0F172A', marginBottom: '6px' }}>
-                    Total Payable: ₹{quote.grandTotal}
+                    Total Payable: ₹{payableTotal}
                   </h3>
                   <p style={{ color: '#64748B', fontSize: '14px', maxWidth: '440px', margin: '0 auto 24px' }}>
                     Booking #{createdBooking?.bookingNumber || createdBooking?.id} is created. Complete payment via 256-bit encrypted gateway to confirm your vehicle.
@@ -1307,6 +1531,7 @@ export default function BookingPage() {
 
                   <button
                     type="button"
+                    className="booking-inline-primary"
                     onClick={handleTriggerPayment}
                     disabled={paymentStatus === 'PROCESSING'}
                     style={{
@@ -1410,14 +1635,10 @@ export default function BookingPage() {
               </span>
               
               <div style={{ display: 'flex', alignItems: 'center', gap: '14px', margin: '14px 0 18px', paddingBottom: '16px', borderBottom: '1px solid #F1F5F9' }}>
-                <img
-                  src={vehicle.image}
+                <VehicleImage
+                  vehicle={vehicle}
                   alt={vehicle.name}
                   style={{ width: '80px', height: '50px', objectFit: 'contain' }}
-                  onError={(e) => {
-                    e.target.onerror = null;
-                    e.target.src = '/uploads/cards/White Modern SUV Studio Render.png';
-                  }}
                 />
                 <div>
                   <h4 style={{ fontSize: '15px', fontWeight: 800, color: '#0F172A', margin: 0 }}>
@@ -1455,6 +1676,12 @@ export default function BookingPage() {
                   <span>Taxes (GST 18%)</span>
                   <span style={{ color: '#0F172A', fontWeight: 600 }}>₹{quote.taxAmount}</span>
                 </div>
+                {quote.subscriptionDiscount > 0 && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', color: '#16A34A' }}>
+                    <span>Membership Discount</span>
+                    <span style={{ fontWeight: 600 }}>- ₹{quote.subscriptionDiscount}</span>
+                  </div>
+                )}
                 {quote.discountAmount > 0 && (
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', color: '#16A34A' }}>
                     <span>Coupon Discount</span>
@@ -1467,7 +1694,7 @@ export default function BookingPage() {
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '10px', borderTop: '1px dashed #E2E8F0', fontSize: '15px', fontWeight: 800, color: '#0F172A' }}>
                   <span>Payable Total</span>
-                  <span style={{ color: 'var(--orange-primary)', fontSize: '18px' }}>₹{quote.grandTotal}</span>
+                  <span style={{ color: 'var(--orange-primary)', fontSize: '18px' }}>₹{payableTotal}</span>
                 </div>
               </div>
 
@@ -1479,16 +1706,18 @@ export default function BookingPage() {
           </aside>
         </div>
 
-        {/* Mobile Floating Action & Price Bar (< 768px on Steps 1 to 5) */}
-        {currentStep <= 5 && (
-          <div className="booking-mobile-floating-bar">
-            <div>
+        {/* Mobile action bar shares the same handlers and validation as inline actions. */}
+        {currentStep <= 6 && (
+          <div className={`booking-mobile-floating-bar${mobileKeyboardOpen ? ' keyboard-open' : ''}`}>
+            <div className="booking-mobile-action-summary">
               <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>TOTAL PAYABLE</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <strong style={{ fontSize: '18px', color: 'var(--orange-primary)' }}>₹{quote.grandTotal}</strong>
+                <strong style={{ fontSize: '18px', color: 'var(--orange-primary)' }}>₹{payableTotal}</strong>
                 <button
                   type="button"
                   onClick={() => setMobileSummaryOpen(!mobileSummaryOpen)}
+                  aria-expanded={mobileSummaryOpen}
+                  aria-controls="booking-mobile-price-details"
                   style={{ background: 'none', border: 'none', color: '#475569', fontSize: '11px', textDecoration: 'underline', cursor: 'pointer', padding: 0 }}
                 >
                   {mobileSummaryOpen ? 'Hide ▲' : 'Details ▼'}
@@ -1499,15 +1728,14 @@ export default function BookingPage() {
             <button
               type="button"
               className="btn-app"
-              onClick={currentStep === 5 ? handleCreateBooking : nextStep}
-              disabled={submittingBooking || (currentStep === 5 && !agreedToTerms)}
-              style={{ padding: '10px 18px', fontSize: '14px', borderRadius: '10px', display: 'flex', alignItems: 'center', gap: '6px' }}
+              onClick={currentStep === 5 ? handleCreateBooking : currentStep === 6 ? handleTriggerPayment : nextStep}
+              disabled={submittingBooking && currentStep === 5 || paymentStatus === 'PROCESSING' && currentStep === 6 || currentStep === 5 && !agreedToTerms}
+              aria-label={mobileActionLabel}
+              className="btn-app booking-mobile-primary"
             >
-              <span>
-                {currentStep === 5
-                  ? (submittingBooking ? 'Submitting...' : 'Confirm & Pay')
-                  : `Next Step →`}
-              </span>
+              <span>{mobileActionLabel}</span>
+              {currentStep < 5 && <ArrowRight size={18} aria-hidden="true" />}
+              {currentStep === 6 && <CreditCard size={18} aria-hidden="true" />}
             </button>
           </div>
         )}
@@ -1515,6 +1743,7 @@ export default function BookingPage() {
         {/* Mobile Summary Bottom Sheet Modal */}
         {mobileSummaryOpen && (
           <div
+            id="booking-mobile-price-details"
             style={{
               position: 'fixed',
               top: 0,
@@ -1590,7 +1819,7 @@ export default function BookingPage() {
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px dashed #CBD5E1', paddingTop: '10px', fontSize: '16px', fontWeight: 800, color: 'var(--orange-primary)' }}>
                     <span>Total Payable:</span>
-                    <span>₹{quote.grandTotal}</span>
+                    <span>₹{payableTotal}</span>
                   </div>
                 </div>
               </div>

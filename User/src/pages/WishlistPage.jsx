@@ -1,11 +1,39 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useWishlist } from '../context/WishlistContext';
-import { Heart, Trash2, ArrowRight, Car, Sparkles, Star, Users, Fuel, Settings } from 'lucide-react';
+import { Heart, Trash2, ArrowRight, Star, Users, Fuel, Settings } from 'lucide-react';
+import { vehicleService } from '../services/vehicleService';
+import VehicleImage from '../components/vehicle/VehicleImage';
 
 export default function WishlistPage() {
   const { wishlist, removeFromWishlist, clearWishlist } = useWishlist();
-  const navigate = useNavigate();
+  const [savedVehicleData, setSavedVehicleData] = useState({ key: '', vehicles: [], hasError: false });
+  const wishlistKey = wishlist.map(({ id }) => id).join('|');
+  const loading = wishlist.length > 0 && savedVehicleData.key !== wishlistKey;
+  const savedVehicles = savedVehicleData.key === wishlistKey ? savedVehicleData.vehicles : [];
+  const loadError = savedVehicleData.key === wishlistKey && savedVehicleData.hasError;
+
+  useEffect(() => {
+    if (!wishlistKey) return undefined;
+
+    let cancelled = false;
+    Promise.allSettled(wishlist.map(({ id }) => vehicleService.getVehicleById(id)))
+      .then((results) => {
+        if (cancelled) return;
+        const vehicles = results.flatMap((result) => {
+          if (result.status === 'fulfilled') return [result.value.vehicle];
+          console.warn('Unable to load saved vehicle details:', result.reason);
+          return [];
+        });
+        setSavedVehicleData({
+          key: wishlistKey,
+          vehicles,
+          hasError: vehicles.length !== results.length,
+        });
+      });
+
+    return () => { cancelled = true; };
+  }, [wishlist, wishlistKey]);
 
   return (
     <div className="wishlist-page-container" style={{ minHeight: '80vh', padding: '120px 20px 60px', maxWidth: '1280px', margin: '0 auto' }}>
@@ -103,13 +131,24 @@ export default function WishlistPage() {
             <ArrowRight size={18} />
           </Link>
         </div>
+      ) : loading ? (
+        <p role="status" style={{ color: '#64748b' }}>Loading current vehicle details…</p>
       ) : (
+        <>
+        {loadError && (
+          <div role="alert" style={{ color: '#9a3412', background: '#fff7ed', padding: '16px', borderRadius: '12px', marginBottom: '20px' }}>
+            Some saved vehicles are no longer available and could not be loaded. Clear your saved list to remove them.
+          </div>
+        )}
+        {savedVehicles.length === 0 ? (
+          <div role="status" style={{ color: '#64748b' }}>No saved vehicles are currently available.</div>
+        ) : (
         <div style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
           gap: '24px',
         }}>
-          {wishlist.map((v) => (
+          {savedVehicles.map((v) => (
             <div
               key={v.id}
               style={{
@@ -125,14 +164,11 @@ export default function WishlistPage() {
             >
               {/* Card Image Banner */}
               <div style={{ position: 'relative', height: '180px', background: '#f8fafc' }}>
-                <img
-                  src={v.image || '/uploads/cards/White Modern SUV Studio Render.png'}
+                <VehicleImage
+                  vehicle={v}
                   alt={v.name}
+                  loading="lazy"
                   style={{ width: '100%', height: '100%', objectFit: 'contain', padding: '16px' }}
-                  onError={(e) => {
-                    e.target.onerror = null;
-                    e.target.src = '/uploads/cards/White Modern SUV Studio Render.png';
-                  }}
                 />
                 <button
                   type="button"
@@ -158,7 +194,7 @@ export default function WishlistPage() {
                   <Trash2 size={16} />
                 </button>
                 <div style={{ position: 'absolute', bottom: '12px', left: '12px', background: 'rgba(15,23,42,0.75)', color: '#ffffff', padding: '2px 8px', borderRadius: '8px', fontSize: '0.75rem', fontWeight: 600 }}>
-                  {v.type || 'CAR'}
+                  {v.type || v.category || 'Vehicle'}
                 </div>
               </div>
 
@@ -169,7 +205,7 @@ export default function WishlistPage() {
                     {v.name}
                   </h3>
                   <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#FF7A00' }}>
-                    ₹{v.price}<span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 500 }}>/{v.priceUnit || 'hr'}</span>
+                    ₹{v.price}<span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 500 }}>/{v.priceUnit || 'hour'}</span>
                   </div>
                 </div>
 
@@ -236,6 +272,8 @@ export default function WishlistPage() {
             </div>
           ))}
         </div>
+        )}
+        </>
       )}
     </div>
   );

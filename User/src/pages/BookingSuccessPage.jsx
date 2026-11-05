@@ -1,6 +1,7 @@
 import React from 'react';
 import { useLocation, useParams, Link } from 'react-router-dom';
 import { CheckCircle, Calendar, MapPin, KeyRound, FileCheck, ArrowRight, Car, Clock, CreditCard } from 'lucide-react';
+import VehicleImage from '../components/vehicle/VehicleImage';
 
 export default function BookingSuccessPage() {
   const { id } = useParams();
@@ -61,19 +62,15 @@ export default function BookingSuccessPage() {
         <div className="success-details-card">
           {vehicle && (
             <div className="success-vehicle-row">
-              <img
-                src={vehicle.image}
+              <VehicleImage
+                vehicle={vehicle}
                 alt={vehicle.name}
                 className="success-vehicle-thumb"
-                onError={(e) => {
-                  e.target.onerror = null;
-                  e.target.src = '/uploads/cards/White Modern SUV Studio Render.png';
-                }}
               />
               <div className="success-vehicle-meta">
                 <h3>{vehicle.name}</h3>
-                <span>{vehicle.category?.toUpperCase() || 'CAR'} &bull; {vehicle.fuel || 'Petrol'} &bull; {vehicle.transmission || 'Automatic'}</span>
-                <span className="success-city"><MapPin size={13} /> {city || 'Mumbai'} CountryDrive Hub</span>
+                <span>{vehicle.category?.toUpperCase() || '—'} &bull; {vehicle.fuel || '—'} &bull; {vehicle.transmission || '—'}</span>
+                {city && <span className="success-city"><MapPin size={13} /> {city}</span>}
               </div>
             </div>
           )}

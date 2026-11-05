@@ -1,16 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Tag,
-  Clock,
-  MapPin,
-  Sparkles,
   CheckCircle,
   Plus,
-  Shield,
-  Zap,
   RefreshCw,
   Loader2,
-  Percent,
+  Pencil,
+  Trash2,
+  X,
+  Save,
+  AlertCircle,
 } from 'lucide-react';
 import { subscriptionsApi } from '@/services/subscriptionsApi.js';
 import { settingsApi } from '@/services/settingsApi.js';
@@ -22,6 +20,25 @@ export const PricingSubscriptionsView = () => {
   const [selectedRule, setSelectedRule] = useState(null);
   const [selectedSub, setSelectedSub] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [plansError, setPlansError] = useState('');
+  const [planActionError, setPlanActionError] = useState('');
+  const [isPlanEditorOpen, setIsPlanEditorOpen] = useState(false);
+  const [editingPlan, setEditingPlan] = useState(null);
+  const [isSavingPlan, setIsSavingPlan] = useState(false);
+  const [isDeletingPlan, setIsDeletingPlan] = useState(false);
+  const [planForm, setPlanForm] = useState({
+    code: '',
+    name: '',
+    description: '',
+    durationDays: '30',
+    price: '',
+    billingInterval: 'MONTHLY',
+    includedHours: '',
+    includedKm: '',
+    maxBookings: '',
+    maxActiveBookings: '',
+    isActive: true,
+  });
 
   const loadData = async () => {
     setIsLoading(true);
@@ -31,6 +48,12 @@ export const PricingSubscriptionsView = () => {
         subscriptionsApi.listPlans(),
         subscriptionsApi.listSubscriptions(),
       ]);
+      if (plansRes.status === 'rejected') {
+        setPlansError(plansRes.reason?.message || 'Failed to load subscription plans.');
+        setSubscriptions([]);
+      } else {
+        setPlansError('');
+      }
 
       // 1. Commission / Pricing Rules from DB
       if (rulesRes.status === 'fulfilled' && rulesRes.value?.data) {
@@ -81,14 +104,19 @@ export const PricingSubscriptionsView = () => {
           description: p.description,
           price: Number(p.price || 0),
           duration: `${p.durationDays || 30} Days (${p.billingInterval || 'Monthly'})`,
+          durationDays: p.durationDays || 30,
+          billingInterval: p.billingInterval || 'MONTHLY',
           includedKm: Number(p.includedKm || 500),
           includedHours: Number(p.includedHours || 60),
           maxBookings: p.maxBookings || 15,
+          maxActiveBookings: p.maxActiveBookings ?? '',
           vehicleCategory: 'Sedan, SUV & Compact',
-          activeSubscribers: activeSubscribersCountByPlan[p.id] || 1,
+          activeSubscribers: activeSubscribersCountByPlan[p.id] || 0,
           isActive: p.isActive !== false,
         }));
         setSubscriptions(mappedPlans);
+      } else if (plansRes.status === 'fulfilled') {
+        setSubscriptions([]);
       }
     } catch (err) {
       console.warn('Failed to load live pricing & subscription rules:', err);
@@ -100,6 +128,75 @@ export const PricingSubscriptionsView = () => {
   useEffect(() => {
     loadData();
   }, []);
+
+  const openPlanEditor = (plan = null) => {
+    setPlanActionError('');
+    setEditingPlan(plan);
+    setIsPlanEditorOpen(true);
+    setPlanForm({
+      code: plan?.code || '',
+      name: plan?.planName || '',
+      description: plan?.description || '',
+      durationDays: String(plan?.durationDays || 30),
+      price: plan ? String(plan.price) : '',
+      billingInterval: plan?.billingInterval || 'MONTHLY',
+      includedHours: plan?.includedHours !== undefined ? String(plan.includedHours) : '',
+      includedKm: plan?.includedKm !== undefined ? String(plan.includedKm) : '',
+      maxBookings: plan?.maxBookings ? String(plan.maxBookings) : '',
+      maxActiveBookings: plan?.maxActiveBookings ? String(plan.maxActiveBookings) : '',
+      isActive: plan?.isActive ?? true,
+    });
+  };
+
+  const handleSavePlan = async (event) => {
+    event.preventDefault();
+    setPlanActionError('');
+    setIsSavingPlan(true);
+    const payload = {
+      code: planForm.code.trim().toUpperCase(),
+      name: planForm.name.trim(),
+      description: planForm.description.trim() || undefined,
+      durationDays: Number(planForm.durationDays),
+      price: Number(planForm.price),
+      billingInterval: planForm.billingInterval,
+      includedHours: planForm.includedHours === '' ? undefined : Number(planForm.includedHours),
+      includedKm: planForm.includedKm === '' ? undefined : Number(planForm.includedKm),
+      maxBookings: planForm.maxBookings === '' ? undefined : Number(planForm.maxBookings),
+      maxActiveBookings: planForm.maxActiveBookings === '' ? undefined : Number(planForm.maxActiveBookings),
+      isActive: planForm.isActive,
+    };
+
+    try {
+      if (editingPlan) {
+        await subscriptionsApi.updatePlan(editingPlan.id, payload);
+      } else {
+        await subscriptionsApi.createPlan(payload);
+      }
+      setIsPlanEditorOpen(false);
+      setEditingPlan(null);
+      setSelectedSub(null);
+      await loadData();
+    } catch (err) {
+      setPlanActionError(err.message || 'Failed to save subscription plan.');
+    } finally {
+      setIsSavingPlan(false);
+    }
+  };
+
+  const handleDeletePlan = async (plan) => {
+    if (!window.confirm(`Delete "${plan.planName}"? Plans with active subscriptions cannot be deleted.`)) return;
+    setPlanActionError('');
+    setIsDeletingPlan(true);
+    try {
+      await subscriptionsApi.deletePlan(plan.id);
+      setSelectedSub(null);
+      await loadData();
+    } catch (err) {
+      setPlanActionError(err.message || 'Failed to delete subscription plan.');
+    } finally {
+      setIsDeletingPlan(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -146,8 +243,27 @@ export const PricingSubscriptionsView = () => {
               Subscription Plans ({subscriptions.length})
             </button>
           </div>
+          {subTab === 'subscriptions' && (
+            <button
+              onClick={() => openPlanEditor()}
+              className="btn-glossy btn-glossy-emerald inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-black"
+            >
+              <Plus size={14} /> Add Plan
+            </button>
+          )}
         </div>
       </div>
+
+      {plansError && (
+        <div role="alert" className="flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">
+          <AlertCircle size={16} /> {plansError}
+        </div>
+      )}
+      {planActionError && (
+        <div role="alert" className="flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">
+          <AlertCircle size={16} /> {planActionError}
+        </div>
+      )}
 
       {isLoading && pricingRules.length === 0 && subscriptions.length === 0 ? (
         <div className="py-16 flex flex-col items-center justify-center gap-2 text-[#8ba398]">
@@ -227,13 +343,13 @@ export const PricingSubscriptionsView = () => {
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-white text-lg group-hover:text-[#00D26A] transition-colors">{sub.planName}</span>
-                  <span className="bg-[#00D26A]/20 text-[#00D26A] text-xs font-bold px-2.5 py-0.5 rounded-full">
-                    {sub.duration}
+                  <span className={`${sub.isActive ? 'bg-[#00D26A]/20 text-[#00D26A]' : 'bg-slate-500/20 text-slate-300'} text-xs font-bold px-2.5 py-0.5 rounded-full`}>
+                    {sub.isActive ? 'ACTIVE' : 'INACTIVE'}
                   </span>
                 </div>
 
                 <div className="text-2xl font-extrabold text-white">
-                  ₹{sub.price.toLocaleString()} <span className="text-xs text-[#8ba398] font-normal">/ month</span>
+                  ₹{sub.price.toLocaleString()} <span className="text-xs text-[#8ba398] font-normal">/ {sub.duration}</span>
                 </div>
 
                 {sub.description && (
@@ -262,8 +378,34 @@ export const PricingSubscriptionsView = () => {
               >
                 Inspect Plan Details
               </button>
+              <div className="flex gap-2">
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openPlanEditor(sub);
+                  }}
+                  className="btn-glossy btn-glossy-dark inline-flex flex-1 items-center justify-center gap-2 py-2 text-xs"
+                >
+                  <Pencil size={13} /> Edit
+                </button>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleDeletePlan(sub);
+                  }}
+                  disabled={isDeletingPlan}
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 py-2 text-xs font-semibold text-red-300 hover:bg-red-500/20 disabled:opacity-50"
+                >
+                  <Trash2 size={13} /> Delete
+                </button>
+              </div>
             </div>
           ))}
+          {subscriptions.length === 0 && !isLoading && (
+            <div className="col-span-full rounded-2xl border border-[#1c3229] bg-[#121e19] p-10 text-center text-sm text-[#8ba398]">
+              No subscription plans yet. Add a plan to make it available to users.
+            </div>
+          )}
         </div>
       )}
 
@@ -366,6 +508,86 @@ export const PricingSubscriptionsView = () => {
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {isPlanEditorOpen && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
+          <form onSubmit={handleSavePlan} className="w-full max-w-xl space-y-4 rounded-2xl border border-[#1c3229] bg-[#0e1713] p-5 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[#1c3229] pb-3">
+              <h3 className="font-bold text-white">{editingPlan?.id ? 'Edit Subscription Plan' : 'Create Subscription Plan'}</h3>
+              <button type="button" onClick={() => setIsPlanEditorOpen(false)} className="text-[#8ba398] hover:text-white" aria-label="Close">
+                <X size={18} />
+              </button>
+            </div>
+            {planActionError && <p role="alert" className="rounded-lg bg-red-500/10 p-3 text-sm text-red-300">{planActionError}</p>}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {[
+                ['code', 'Plan code', 'text'],
+                ['name', 'Plan name', 'text'],
+                ['price', 'Price (INR)', 'number'],
+                ['durationDays', 'Duration (days)', 'number'],
+                ['includedHours', 'Included hours', 'number'],
+                ['includedKm', 'Included kilometres', 'number'],
+                ['maxBookings', 'Maximum bookings', 'number'],
+                ['maxActiveBookings', 'Maximum active bookings', 'number'],
+              ].map(([field, label, type]) => (
+                <label key={field} className="space-y-1 text-xs text-[#8ba398]">
+                  <span>{label}</span>
+                  <input
+                    type={type}
+                    min={type === 'number' ? (field === 'price' || field.startsWith('included') ? '0' : '1') : undefined}
+                    step={field === 'price' || field.startsWith('included') ? '0.01' : '1'}
+                    required={['code', 'name', 'price', 'durationDays'].includes(field)}
+                    disabled={Boolean(editingPlan?.id) && ['code', 'durationDays'].includes(field)}
+                    value={planForm[field]}
+                    onChange={(e) => setPlanForm((current) => ({ ...current, [field]: e.target.value }))}
+                    className="w-full rounded-lg border border-[#294337] bg-[#0a110e] px-3 py-2 text-sm text-white disabled:cursor-not-allowed disabled:opacity-50"
+                  />
+                </label>
+              ))}
+              <label className="space-y-1 text-xs text-[#8ba398]">
+                <span>Billing interval</span>
+                <select
+                  disabled={Boolean(editingPlan?.id)}
+                  value={planForm.billingInterval}
+                  onChange={(e) => setPlanForm((current) => ({ ...current, billingInterval: e.target.value }))}
+                  className="w-full rounded-lg border border-[#294337] bg-[#0a110e] px-3 py-2 text-sm text-white disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <option value="MONTHLY">Monthly</option>
+                  <option value="QUARTERLY">Quarterly</option>
+                  <option value="YEARLY">Yearly</option>
+                </select>
+              </label>
+              <label className="flex items-center gap-2 self-end pb-2 text-sm text-white">
+                <input
+                  type="checkbox"
+                  checked={planForm.isActive}
+                  onChange={(e) => setPlanForm((current) => ({ ...current, isActive: e.target.checked }))}
+                  className="accent-emerald-500"
+                />
+                Show this plan to users
+              </label>
+              <label className="space-y-1 text-xs text-[#8ba398] sm:col-span-2">
+                <span>Description</span>
+                <textarea
+                  rows={3}
+                  value={planForm.description}
+                  onChange={(e) => setPlanForm((current) => ({ ...current, description: e.target.value }))}
+                  className="w-full resize-y rounded-lg border border-[#294337] bg-[#0a110e] px-3 py-2 text-sm text-white"
+                />
+              </label>
+            </div>
+            <div className="flex justify-end gap-2 border-t border-[#1c3229] pt-3">
+              <button type="button" onClick={() => setIsPlanEditorOpen(false)} className="rounded-xl border border-[#294337] px-4 py-2 text-sm text-[#8ba398]">
+                Cancel
+              </button>
+              <button type="submit" disabled={isSavingPlan} className="btn-glossy btn-glossy-emerald inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold text-black disabled:opacity-50">
+                {isSavingPlan ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
+                {isSavingPlan ? 'Saving...' : 'Save Plan'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>

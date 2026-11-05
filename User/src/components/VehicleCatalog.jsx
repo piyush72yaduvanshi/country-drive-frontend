@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { vehiclesCatalog } from '../data/mockData';
 import { Star, Users, Fuel, Settings, Check, ArrowRight } from 'lucide-react';
+import VehicleImage from './vehicle/VehicleImage';
 
 export default function VehicleCatalog({ activeCategory, searchQuery, onBookVehicle }) {
   const [fuelFilter, setFuelFilter] = useState('all');
@@ -87,8 +88,8 @@ export default function VehicleCatalog({ activeCategory, searchQuery, onBookVehi
                 </div>
 
                 <div className="vehicle-card-image-box">
-                  <img
-                    src={vehicle.image}
+                  <VehicleImage
+                    vehicle={vehicle}
                     alt={vehicle.name}
                     className="vehicle-card-img"
                     loading="lazy"
