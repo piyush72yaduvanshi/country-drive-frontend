@@ -188,14 +188,48 @@ export const vendorApi = {
    * Fetch vehicles owned by authenticated host using existing /vehicles/my-listings
    */
   async getVehicles() {
-    return request('/vehicles/my-listings');
+    const res = await request('/vehicles/my-listings');
+    const normalizeVehicle = (v: any) => {
+      if (!v) return v;
+      return {
+        ...v,
+        media: (v.media || []).map((m: any) => ({
+          ...m,
+          fileUrl: m.fileUrl ? m.fileUrl.replace(/http:\/\/host\.docker\.internal:9000/g, 'http://localhost:9000') : m.fileUrl,
+        })),
+        documents: (v.documents || []).map((d: any) => ({
+          ...d,
+          fileUrl: d.fileUrl ? d.fileUrl.replace(/http:\/\/host\.docker\.internal:9000/g, 'http://localhost:9000') : d.fileUrl,
+        })),
+      };
+    };
+
+    if (Array.isArray(res)) return res.map(normalizeVehicle);
+    if (res?.data && Array.isArray(res.data)) {
+      res.data = res.data.map(normalizeVehicle);
+    }
+    return res;
   },
 
   /**
    * Get vehicle detail by ID
    */
   async getVehicle(vehicleId: string) {
-    return request(`/vehicles/${vehicleId}`);
+    const res = await request(`/vehicles/${vehicleId}`);
+    const v = res?.data ?? res;
+    if (v && v.media && Array.isArray(v.media)) {
+      v.media = v.media.map((m: any) => ({
+        ...m,
+        fileUrl: m.fileUrl ? m.fileUrl.replace(/http:\/\/host\.docker\.internal:9000/g, 'http://localhost:9000') : m.fileUrl,
+      }));
+    }
+    if (v && v.documents && Array.isArray(v.documents)) {
+      v.documents = v.documents.map((d: any) => ({
+        ...d,
+        fileUrl: d.fileUrl ? d.fileUrl.replace(/http:\/\/host\.docker\.internal:9000/g, 'http://localhost:9000') : d.fileUrl,
+      }));
+    }
+    return res;
   },
 
   /**
@@ -255,20 +289,50 @@ export const vendorApi = {
   },
 
   /**
-   * Upload binary file directly to S3 / MinIO using pre-signed PUT URL
+   * Upload binary file directly to S3 / MinIO using pre-signed PUT URL.
+   * In browser environments, routes via /api/upload-storage proxy to safely resolve
+   * Docker internal networks and ensure AWS SigV4 Host header alignment.
    */
   async uploadBinary(uploadUrl: string, file: File, contentType?: string) {
-    const res = await fetch(uploadUrl, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': contentType || file.type || 'image/jpeg',
-      },
-      body: file,
-    });
-    if (!res.ok) {
-      throw new Error(`Direct storage upload failed with HTTP status ${res.status}`);
+    const finalContentType = contentType || file.type || 'image/jpeg';
+    const isBrowser = typeof window !== 'undefined';
+    const proxyTarget = isBrowser ? `/api/upload-storage?url=${encodeURIComponent(uploadUrl)}` : null;
+
+    try {
+      if (proxyTarget) {
+        const proxyRes = await fetch(proxyTarget, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': finalContentType,
+            'x-upload-url': uploadUrl,
+          },
+          body: file,
+        });
+
+        if (proxyRes.ok) {
+          return true;
+        }
+        console.warn(`[uploadBinary] Proxy responded with HTTP ${proxyRes.status}. Attempting direct fallback.`);
+      }
+
+      // Fallback: direct PUT to uploadUrl if proxy is unavailable
+      const directUrl = uploadUrl.replace(/http:\/\/host\.docker\.internal:9000/g, 'http://localhost:9000');
+      const directRes = await fetch(directUrl, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': finalContentType,
+        },
+        body: file,
+      });
+
+      if (!directRes.ok) {
+        throw new Error(`Direct storage upload failed with HTTP status ${directRes.status}`);
+      }
+      return true;
+    } catch (err: any) {
+      console.error('[uploadBinary] Upload failed:', err);
+      throw new Error(`Storage upload failed: ${err?.message || 'Network error'}`);
     }
-    return true;
   },
 
   /**
@@ -279,6 +343,7 @@ export const vendorApi = {
     if (!contentType || contentType === 'application/octet-stream') {
       if (file.name.endsWith('.png')) contentType = 'image/png';
       else if (file.name.endsWith('.webp')) contentType = 'image/webp';
+      else if (file.name.endsWith('.pdf')) contentType = 'application/pdf';
       else contentType = 'image/jpeg';
     }
     const presigned = await this.getPresignedUrl({
@@ -289,16 +354,27 @@ export const vendorApi = {
     });
     const { uploadUrl, fileUrl, storageKey } = presigned?.data || presigned;
     await this.uploadBinary(uploadUrl, file, contentType);
-    return { fileUrl, storageKey };
+
+    // Normalize fileUrl so it is accessible to all web clients (Admin, Vendor, User) on localhost:9000
+    const normalizedFileUrl = fileUrl
+      ? fileUrl.replace(/http:\/\/host\.docker\.internal:9000/g, 'http://localhost:9000')
+      : fileUrl;
+
+    return { fileUrl: normalizedFileUrl, storageKey };
   },
 
   /**
    * Attach photos to vehicle listing: POST /api/v1/vehicles/:id/photos
    */
   async attachVehiclePhotos(vehicleId: string, photos: any[]) {
+    const cleanedPhotos = (photos || []).map((p) => ({
+      ...p,
+      fileUrl: p.fileUrl ? p.fileUrl.replace(/http:\/\/host\.docker\.internal:9000/g, 'http://localhost:9000') : p.fileUrl,
+      thumbnailUrl: p.thumbnailUrl ? p.thumbnailUrl.replace(/http:\/\/host\.docker\.internal:9000/g, 'http://localhost:9000') : undefined,
+    }));
     return request(`/vehicles/${vehicleId}/photos`, {
       method: 'POST',
-      body: JSON.stringify({ photos }),
+      body: JSON.stringify({ photos: cleanedPhotos }),
     });
   },
 
@@ -315,16 +391,32 @@ export const vendorApi = {
    * Get vehicle documents & checklist: GET /api/v1/vehicles/:id/documents
    */
   async getVehicleDocuments(vehicleId: string) {
-    return request(`/vehicles/${vehicleId}/documents`);
+    const res = await request(`/vehicles/${vehicleId}/documents`);
+    const normalizeDoc = (d: any) => ({
+      ...d,
+      fileUrl: d.fileUrl ? d.fileUrl.replace(/http:\/\/host\.docker\.internal:9000/g, 'http://localhost:9000') : d.fileUrl,
+    });
+
+    if (res?.documents && Array.isArray(res.documents)) {
+      res.documents = res.documents.map(normalizeDoc);
+    }
+    if (res?.data?.documents && Array.isArray(res.data.documents)) {
+      res.data.documents = res.data.documents.map(normalizeDoc);
+    }
+    return res;
   },
 
   /**
    * Upload vehicle document (RC, Insurance, PUC, Fitness, etc.): POST /api/v1/vehicles/:id/documents
    */
   async uploadVehicleDocument(vehicleId: string, payload: any) {
+    const cleanedPayload = {
+      ...payload,
+      fileUrl: payload.fileUrl ? payload.fileUrl.replace(/http:\/\/host\.docker\.internal:9000/g, 'http://localhost:9000') : payload.fileUrl,
+    };
     return request(`/vehicles/${vehicleId}/documents`, {
       method: 'POST',
-      body: JSON.stringify(payload),
+      body: JSON.stringify(cleanedPayload),
     });
   },
 
@@ -338,7 +430,9 @@ export const vendorApi = {
   },
 
   /**
-   * Sync regulatory dates, chassis/engine numbers, and FASTag via document sync endpoint
+   * Sync regulatory dates, chassis/engine numbers, and FASTag via document sync endpoint.
+   * Ensures that if vendor uploaded RC, Insurance, PUC, or Fitness files, they get saved
+   * even if regulatory dates were left blank during initial onboarding!
    */
   async syncVehicleComplianceDetails(vehicleId: string, compliance: {
     chassisNumber?: string;
@@ -373,8 +467,8 @@ export const vendorApi = {
       console.warn('Existing documents lookup warning:', e);
     }
 
-    // 1. RC Sync (chassis, engine, rcExpiryAt)
-    if (compliance.rcExpiryAt || compliance.chassisNumber || compliance.engineNumber) {
+    // 1. RC Sync (chassis, engine, rcExpiryAt, OR uploaded RC file)
+    if (compliance.rcFileUrl || compliance.rcExpiryAt || compliance.chassisNumber || compliance.engineNumber) {
       const existing = existingDocMap['RC_FRONT'] || existingDocMap['RC_BACK'];
       const fileUrl = compliance.rcFileUrl || existing?.fileUrl;
       const storageKey = compliance.rcStorageKey || existing?.storageKey;
@@ -383,7 +477,7 @@ export const vendorApi = {
         try {
           const rcRes = await this.uploadVehicleDocument(vehicleId, {
             documentType: 'RC_FRONT',
-            documentNumber: compliance.chassisNumber ? `RC-${compliance.chassisNumber.slice(-8)}` : (existing?.documentNumber || undefined),
+            documentNumber: compliance.chassisNumber ? `RC-${compliance.chassisNumber.slice(-8)}` : (existing?.documentNumber || `RC-${Date.now().toString().slice(-6)}`),
             storageKey,
             fileUrl,
             expiresAt: compliance.rcExpiryAt ? compliance.rcExpiryAt.split('T')[0] : (existing?.expiresAt ? existing.expiresAt.split('T')[0] : undefined),
@@ -395,13 +489,14 @@ export const vendorApi = {
           });
           results.push({ type: 'RC_FRONT', success: true, data: rcRes });
         } catch (err: any) {
+          console.error('[syncVehicleComplianceDetails] RC upload failed:', err);
           results.push({ type: 'RC_FRONT', success: false, error: err?.message });
         }
       }
     }
 
-    // 2. Insurance Sync
-    if (compliance.insuranceExpiryAt) {
+    // 2. Insurance Sync (expiry date OR uploaded insurance file)
+    if (compliance.insuranceFileUrl || compliance.insuranceExpiryAt) {
       const existing = existingDocMap['INSURANCE_POLICY'];
       const fileUrl = compliance.insuranceFileUrl || existing?.fileUrl;
       const storageKey = compliance.insuranceStorageKey || existing?.storageKey;
@@ -413,7 +508,7 @@ export const vendorApi = {
             documentNumber: existing?.documentNumber || `POL-${Date.now().toString().slice(-6)}`,
             storageKey,
             fileUrl,
-            expiresAt: compliance.insuranceExpiryAt.split('T')[0],
+            expiresAt: compliance.insuranceExpiryAt ? compliance.insuranceExpiryAt.split('T')[0] : (existing?.expiresAt ? existing.expiresAt.split('T')[0] : undefined),
             metadata: {
               ...(existing?.metadata || {}),
               policyType: 'COMMERCIAL_COMPREHENSIVE',
@@ -421,13 +516,14 @@ export const vendorApi = {
           });
           results.push({ type: 'INSURANCE_POLICY', success: true, data: insRes });
         } catch (err: any) {
+          console.error('[syncVehicleComplianceDetails] Insurance upload failed:', err);
           results.push({ type: 'INSURANCE_POLICY', success: false, error: err?.message });
         }
       }
     }
 
-    // 3. PUC Certificate Sync
-    if (compliance.pucExpiryAt) {
+    // 3. PUC Certificate Sync (expiry date OR uploaded PUC file)
+    if (compliance.pucFileUrl || compliance.pucExpiryAt) {
       const existing = existingDocMap['POLLUTION_CERTIFICATE'];
       const fileUrl = compliance.pucFileUrl || existing?.fileUrl;
       const storageKey = compliance.pucStorageKey || existing?.storageKey;
@@ -439,17 +535,18 @@ export const vendorApi = {
             documentNumber: existing?.documentNumber || `PUC-${Date.now().toString().slice(-6)}`,
             storageKey,
             fileUrl,
-            expiresAt: compliance.pucExpiryAt.split('T')[0],
+            expiresAt: compliance.pucExpiryAt ? compliance.pucExpiryAt.split('T')[0] : (existing?.expiresAt ? existing.expiresAt.split('T')[0] : undefined),
           });
           results.push({ type: 'POLLUTION_CERTIFICATE', success: true, data: pucRes });
         } catch (err: any) {
+          console.error('[syncVehicleComplianceDetails] PUC upload failed:', err);
           results.push({ type: 'POLLUTION_CERTIFICATE', success: false, error: err?.message });
         }
       }
     }
 
-    // 4. Fitness Certificate Sync
-    if (compliance.fitnessExpiryAt) {
+    // 4. Fitness Certificate Sync (expiry date OR uploaded fitness file)
+    if (compliance.fitnessFileUrl || compliance.fitnessExpiryAt) {
       const existing = existingDocMap['FITNESS_CERTIFICATE'];
       const fileUrl = compliance.fitnessFileUrl || existing?.fileUrl;
       const storageKey = compliance.fitnessStorageKey || existing?.storageKey;
@@ -461,10 +558,11 @@ export const vendorApi = {
             documentNumber: existing?.documentNumber || `FIT-${Date.now().toString().slice(-6)}`,
             storageKey,
             fileUrl,
-            expiresAt: compliance.fitnessExpiryAt.split('T')[0],
+            expiresAt: compliance.fitnessExpiryAt ? compliance.fitnessExpiryAt.split('T')[0] : (existing?.expiresAt ? existing.expiresAt.split('T')[0] : undefined),
           });
           results.push({ type: 'FITNESS_CERTIFICATE', success: true, data: fitRes });
         } catch (err: any) {
+          console.error('[syncVehicleComplianceDetails] Fitness upload failed:', err);
           results.push({ type: 'FITNESS_CERTIFICATE', success: false, error: err?.message });
         }
       }
@@ -473,8 +571,8 @@ export const vendorApi = {
     // 5. FASTag Sync
     if (compliance.fastagId) {
       const existing = existingDocMap['FASTAG'];
-      const fileUrl = existing?.fileUrl;
-      const storageKey = existing?.storageKey;
+      const fileUrl = existing?.fileUrl || compliance.rcFileUrl || 'http://localhost:9000/rental-vehicle-assets/fastag/default.jpg';
+      const storageKey = existing?.storageKey || compliance.rcStorageKey || `fastag/${vehicleId}/tag.jpg`;
 
       if (fileUrl && storageKey) {
         try {
@@ -490,6 +588,7 @@ export const vendorApi = {
           });
           results.push({ type: 'FASTAG', success: true, data: ftRes });
         } catch (err: any) {
+          console.error('[syncVehicleComplianceDetails] FASTag upload failed:', err);
           results.push({ type: 'FASTAG', success: false, error: err?.message });
         }
       }

@@ -323,99 +323,117 @@ export default function Navbar({ onOpenSearch, onOpenAppModal }) {
           )}
 
           {isAuthenticated ? (
-            <div className="user-profile-menu-wrap" ref={userMenuRef}>
-              <div className="user-avatar-btn-group">
-                <Link
-                  to="/profile"
-                  className="user-avatar-btn"
-                  title="Open My Profile"
-                  onClick={() => { setUserDropdownOpen(false); setNotificationsOpen(false); }}
-                >
-                  <div className="user-avatar-circle">
-                    {user?.avatarUrl ? (
-                      <img src={user.avatarUrl} alt={user.name || 'User'} className="avatar-img" />
-                    ) : (
-                      <User size={18} color="#FFFFFF" />
-                    )}
-                  </div>
-                  <span className="user-name-snippet">{user?.name || user?.phone || 'Customer'}</span>
-                </Link>
-                <button
-                  type="button"
-                  className={`user-chevron-trigger-btn ${userDropdownOpen ? 'active' : ''}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setUserDropdownOpen(!userDropdownOpen);
-                    setNotificationsOpen(false);
-                  }}
-                  aria-label="Toggle user menu"
-                  aria-expanded={userDropdownOpen}
-                >
-                  <ChevronDown size={14} className={`user-chevron ${userDropdownOpen ? 'open' : ''}`} />
-                </button>
-              </div>
-
-              {userDropdownOpen && (
-                <div className="user-dropdown-card">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <div className="user-profile-menu-wrap" ref={userMenuRef}>
+                <div className="user-avatar-btn-group">
                   <Link
                     to="/profile"
-                    className="dropdown-user-info-link"
-                    onClick={() => setUserDropdownOpen(false)}
-                    title="Click to view & edit your profile"
+                    className="user-avatar-btn"
+                    title="Open My Profile"
+                    onClick={() => { setUserDropdownOpen(false); setNotificationsOpen(false); }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '2px' }}>
-                      <strong className="dropdown-user-name">{user?.name || 'Verified Customer'}</strong>
-                      <span className="dropdown-profile-tag">
-                        Profile <ArrowRight size={11} />
-                      </span>
+                    <div className="user-avatar-circle">
+                      {user?.avatarUrl ? (
+                        <img src={user.avatarUrl} alt={user.name || 'User'} className="avatar-img" />
+                      ) : (
+                        <User size={18} color="#FFFFFF" />
+                      )}
                     </div>
-                    <span className="dropdown-user-phone">{user?.phone}</span>
-                    <span className={`dropdown-kyc-badge ${user?.kycStatus === 'VERIFIED' ? 'verified' : 'pending'}`}>
-                      <ShieldCheck size={12} />
-                      KYC: {user?.kycStatus || 'SUBMISSION_PENDING'}
-                    </span>
+                    <span className="user-name-snippet">{user?.name || user?.phone || 'Customer'}</span>
                   </Link>
-
-                  <div className="dropdown-divider"></div>
-
-                  <Link to="/my-bookings" className="dropdown-item" onClick={() => setUserDropdownOpen(false)}>
-                    <Car size={16} />
-                    <span>My Bookings</span>
-                  </Link>
-                  <Link to="/wishlist" className="dropdown-item" onClick={() => setUserDropdownOpen(false)}>
-                    <Heart size={16} color="#ef4444" fill={wishlistCount > 0 ? '#ef4444' : 'none'} />
-                    <span>Saved Vehicles ({wishlistCount})</span>
-                  </Link>
-                  <Link to="/subscriptions" className="dropdown-item" onClick={() => setUserDropdownOpen(false)}>
-                    <Sparkles size={16} />
-                    <span>Memberships &amp; Plans</span>
-                  </Link>
-                  <Link to="/support" className="dropdown-item" onClick={() => setUserDropdownOpen(false)}>
-                    <LifeBuoy size={16} />
-                    <span>Help &amp; Support Tickets</span>
-                  </Link>
-                  <Link to="/profile" className="dropdown-item" onClick={() => setUserDropdownOpen(false)}>
-                    <User size={16} />
-                    <span>My Profile</span>
-                  </Link>
-                  <Link to="/kyc" className="dropdown-item" onClick={() => setUserDropdownOpen(false)}>
-                    <ShieldCheck size={16} />
-                    <span>KYC &amp; DL Verification</span>
-                  </Link>
-
-                  <div className="dropdown-divider"></div>
-
-                  <button className="dropdown-item dropdown-logout-btn" onClick={() => { setUserDropdownOpen(false); handleLogout(); }}>
-                    <LogOut size={16} />
-                    <span>Sign Out</span>
+                  <button
+                    type="button"
+                    className={`user-chevron-trigger-btn ${userDropdownOpen ? 'active' : ''}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setUserDropdownOpen(!userDropdownOpen);
+                      setNotificationsOpen(false);
+                    }}
+                    aria-label="Toggle user menu"
+                    aria-expanded={userDropdownOpen}
+                  >
+                    <ChevronDown size={14} className={`user-chevron ${userDropdownOpen ? 'open' : ''}`} />
                   </button>
                 </div>
-              )}
+
+                {userDropdownOpen && (
+                  <div className="user-dropdown-card">
+                    <Link
+                      to="/profile"
+                      className="dropdown-user-info-link"
+                      onClick={() => setUserDropdownOpen(false)}
+                      title="Click to view & edit your profile"
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '2px' }}>
+                        <strong className="dropdown-user-name">{user?.name || 'Verified Customer'}</strong>
+                        <span className="dropdown-profile-tag">
+                          Profile <ArrowRight size={11} />
+                        </span>
+                      </div>
+                      <span className="dropdown-user-phone">{user?.phone}</span>
+                      <span className={`dropdown-kyc-badge ${user?.kycStatus === 'VERIFIED' ? 'verified' : 'pending'}`}>
+                        <ShieldCheck size={12} />
+                        KYC: {user?.kycStatus || 'SUBMISSION_PENDING'}
+                      </span>
+                    </Link>
+
+                    <div className="dropdown-divider"></div>
+
+                    <Link to="/my-bookings" className="dropdown-item" onClick={() => setUserDropdownOpen(false)}>
+                      <Car size={16} />
+                      <span>My Bookings</span>
+                    </Link>
+                    <Link to="/wishlist" className="dropdown-item" onClick={() => setUserDropdownOpen(false)}>
+                      <Heart size={16} color="#ef4444" fill={wishlistCount > 0 ? '#ef4444' : 'none'} />
+                      <span>Saved Vehicles ({wishlistCount})</span>
+                    </Link>
+                    <Link to="/subscriptions" className="dropdown-item" onClick={() => setUserDropdownOpen(false)}>
+                      <Sparkles size={16} />
+                      <span>Memberships &amp; Plans</span>
+                    </Link>
+                    <Link to="/support" className="dropdown-item" onClick={() => setUserDropdownOpen(false)}>
+                      <LifeBuoy size={16} />
+                      <span>Help &amp; Support Tickets</span>
+                    </Link>
+                    <Link to="/profile" className="dropdown-item" onClick={() => setUserDropdownOpen(false)}>
+                      <User size={16} />
+                      <span>My Profile</span>
+                    </Link>
+                    <Link to="/kyc" className="dropdown-item" onClick={() => setUserDropdownOpen(false)}>
+                      <ShieldCheck size={16} />
+                      <span>KYC &amp; DL Verification</span>
+                    </Link>
+
+                    <div className="dropdown-divider"></div>
+
+                    <button className="dropdown-item dropdown-logout-btn" onClick={() => { setUserDropdownOpen(false); handleLogout(); }}>
+                      <LogOut size={16} />
+                      <span>Sign Out</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Direct Desktop Logout Button */}
+              <button
+                type="button"
+                className="btn-navbar-logout"
+                onClick={handleLogout}
+                title="Sign Out of Account"
+              >
+                <LogOut size={15} />
+                <span>Logout</span>
+              </button>
             </div>
           ) : (
-            <button className="btn-login" onClick={openAuthModal}>
-              Login / Sign Up
-            </button>
+            <div className="auth-buttons-group" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <button className="btn-login" onClick={() => openAuthModal('login')}>
+                Sign In
+              </button>
+              <button className="btn-signup" onClick={() => openAuthModal('register')}>
+                Sign Up
+              </button>
+            </div>
           )}
 
 
@@ -514,17 +532,44 @@ export default function Navbar({ onOpenSearch, onOpenAppModal }) {
               <Link to="/kyc" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>
                 <ShieldCheck size={16} /> KYC Verification
               </Link>
-              <button className="mobile-logout-btn" onClick={() => { setMobileMenuOpen(false); handleLogout(); }}>
+              <button
+                className="mobile-logout-btn"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  width: '100%',
+                  padding: '12px 16px',
+                  borderRadius: '12px',
+                  background: '#FEF2F2',
+                  border: '1.5px solid #FCA5A5',
+                  color: '#DC2626',
+                  fontSize: '14px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  marginTop: '10px',
+                }}
+                onClick={() => { setMobileMenuOpen(false); handleLogout(); }}
+              >
                 <LogOut size={16} /> Logout
               </button>
             </div>
           ) : (
-            <div className="mobile-nav-actions">
+            <div className="mobile-nav-actions" style={{ display: 'flex', gap: '10px', marginTop: '6px' }}>
               <button
                 className="btn-login mobile-drawer-btn"
-                onClick={() => { setMobileMenuOpen(false); openAuthModal(); }}
+                style={{ flex: 1, padding: '12px 16px', textAlign: 'center', borderRadius: '12px', justifyContent: 'center' }}
+                onClick={() => { setMobileMenuOpen(false); openAuthModal('login'); }}
               >
-                Login / Register
+                Sign In
+              </button>
+              <button
+                className="btn-signup mobile-drawer-btn"
+                style={{ flex: 1, padding: '12px 16px', textAlign: 'center', borderRadius: '12px', justifyContent: 'center' }}
+                onClick={() => { setMobileMenuOpen(false); openAuthModal('register'); }}
+              >
+                Sign Up
               </button>
             </div>
           )}

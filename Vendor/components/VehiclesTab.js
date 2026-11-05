@@ -29,6 +29,11 @@ import EditVehicleModal from './EditVehicleModal';
 const DEFAULT_VEHICLE_IMAGE =
   'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=800&q=80';
 
+const normalizeMediaUrl = (url) => {
+  if (!url || typeof url !== 'string') return url;
+  return url.replace(/http:\/\/host\.docker\.internal:9000/g, 'http://localhost:9000');
+};
+
 // =====================================================
 // VEHICLE PHOTO HELPER
 // =====================================================
@@ -41,7 +46,7 @@ const getVehiclePhotos = (vehicle) => {
   const addPhoto = (src, label, id = null, isPrimary = false) => {
     if (!src || typeof src !== 'string') return;
 
-    const normalizedSrc = src.trim();
+    const normalizedSrc = normalizeMediaUrl(src.trim());
 
     if (!normalizedSrc) return;
 
@@ -1480,7 +1485,7 @@ export default function VehiclesTab({
                             type="button"
                             onClick={() => setActiveDocPreview({
                               title: doc.documentType || 'Document',
-                              src: doc.fileUrl,
+                              src: normalizeMediaUrl(doc.fileUrl),
                             })}
                             className="flex items-center gap-1 text-xs bg-white text-indigo-700 border px-2.5 py-1.5 rounded-lg font-semibold"
                           >

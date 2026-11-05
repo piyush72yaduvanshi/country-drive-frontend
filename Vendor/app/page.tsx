@@ -379,7 +379,7 @@ export default function VendorDashboard() {
               });
             }
           } catch (err) {
-            console.warn('MinIO photo upload notice:', err);
+            console.error('[handleAddVehicle] Photo upload failed:', err);
           }
         }
       }
@@ -387,8 +387,9 @@ export default function VendorDashboard() {
       if (photosToAttach.length > 0) {
         try {
           await vendorApi.attachVehiclePhotos(created.id, photosToAttach);
+          console.log(`[handleAddVehicle] Attached ${photosToAttach.length} photos to vehicle ${created.id}`);
         } catch (attachErr) {
-          console.warn('Failed to attach photos to vehicle:', attachErr);
+          console.error('[handleAddVehicle] Failed to attach photos to vehicle:', attachErr);
         }
       }
 
@@ -406,7 +407,7 @@ export default function VendorDashboard() {
             vehicleId: created.id,
           });
         } catch (err) {
-          console.warn('RC upload notice:', err);
+          console.error('[handleAddVehicle] RC upload error:', err);
         }
       }
 
@@ -417,7 +418,7 @@ export default function VendorDashboard() {
             vehicleId: created.id,
           });
         } catch (err) {
-          console.warn('Insurance upload notice:', err);
+          console.error('[handleAddVehicle] Insurance upload error:', err);
         }
       }
 
@@ -428,7 +429,7 @@ export default function VendorDashboard() {
             vehicleId: created.id,
           });
         } catch (err) {
-          console.warn('PUC upload notice:', err);
+          console.error('[handleAddVehicle] PUC upload error:', err);
         }
       }
 
@@ -439,11 +440,11 @@ export default function VendorDashboard() {
             vehicleId: created.id,
           });
         } catch (err) {
-          console.warn('Fitness upload notice:', err);
+          console.error('[handleAddVehicle] Fitness upload error:', err);
         }
       }
 
-      // 4. Sync compliance data (chassis, engine, fastag, expiries) onto the vehicle record
+      // 4. Sync compliance data (chassis, engine, fastag, expiries & uploaded documents) onto the vehicle record
       await vendorApi.syncVehicleComplianceDetails(created.id, {
         chassisNumber: newVehicle.chassisNumber || undefined,
         engineNumber: newVehicle.engineNumber || undefined,
@@ -460,9 +461,9 @@ export default function VendorDashboard() {
         pucStorageKey: pucUploadRes?.storageKey,
         fitnessFileUrl: fitUploadRes?.fileUrl,
         fitnessStorageKey: fitUploadRes?.storageKey,
-      }).catch((err) => console.warn('Compliance sync notice:', err));
+      }).catch((err) => console.error('[handleAddVehicle] Compliance sync error:', err));
 
-      setBannerNotice(`Vehicle ${newVehicle.make} ${newVehicle.model} (${newVehicle.registrationNumber}) listed and compliance data submitted for Admin verification!`);
+      setBannerNotice(`Vehicle ${newVehicle.make} ${newVehicle.model} (${newVehicle.registrationNumber}) listed! Photos and compliance documents submitted for Admin verification.`);
       setTimeout(() => setBannerNotice(''), 6000);
 
       // Refresh listings from backend

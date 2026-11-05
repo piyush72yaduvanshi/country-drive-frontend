@@ -32,7 +32,8 @@ import {
   Smartphone,
   MapPin,
   Trash2,
-  RefreshCw
+  RefreshCw,
+  LogOut,
 } from 'lucide-react';
 
 const PROFILE_TABS = [
@@ -47,11 +48,17 @@ const PROFILE_TABS = [
 ];
 
 export default function ProfilePage() {
-  const { user, updateProfile, refreshUser, isAuthenticated, openAuthModal } = useAuth();
+  const { user, updateProfile, refreshUser, isAuthenticated, openAuthModal, logout } = useAuth();
   const { wishlist, count: wishlistCount, removeFromWishlist } = useWishlist();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+
+  const handleLogout = () => {
+    logout();
+    showToast('You have been logged out successfully', 'info');
+    navigate('/');
+  };
 
   const validTabs = ['personal', 'subscription', 'bookings', 'saved', 'kyc', 'emergency', 'security', 'preferences', 'activity'];
   const tabFromUrl = searchParams.get('tab');
@@ -460,6 +467,30 @@ export default function ProfilePage() {
               <ShieldCheck size={15} />
               <span>KYC: {kycStatusLabel}</span>
             </button>
+
+            {/* Logout Button */}
+            <button
+              type="button"
+              onClick={handleLogout}
+              style={{
+                padding: '7px 16px',
+                borderRadius: '10px',
+                fontSize: '12.5px',
+                fontWeight: 700,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                background: 'rgba(239, 68, 68, 0.2)',
+                color: '#FECACA',
+                border: '1px solid rgba(239, 68, 68, 0.4)',
+                cursor: 'pointer',
+                transition: 'all 0.15s ease',
+              }}
+              title="Sign out of Country Drive"
+            >
+              <LogOut size={14} />
+              <span>Logout</span>
+            </button>
           </div>
         </div>
 
@@ -570,6 +601,31 @@ export default function ProfilePage() {
                 </div>
                 <ExternalLink size={14} />
               </Link>
+
+              <button
+                type="button"
+                onClick={handleLogout}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  width: '100%',
+                  padding: '12px 14px',
+                  borderRadius: '12px',
+                  background: '#FEF2F2',
+                  border: '1.5px solid #FCA5A5',
+                  color: '#DC2626',
+                  fontSize: '13.5px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  marginTop: '10px',
+                  transition: 'all 0.15s ease',
+                }}
+              >
+                <LogOut size={16} />
+                <span>Logout Account</span>
+              </button>
             </div>
           </aside>
 

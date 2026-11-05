@@ -102,10 +102,12 @@ export const vehicleService = {
  * Normalizes backend Prisma vehicle schema to frontend component format
  */
 function adaptBackendVehicle(bv) {
-  const mediaImg = bv.media?.[0]?.fileUrl ||
+  const rawMediaImg = bv.media?.[0]?.fileUrl ||
     bv.media?.find((m) => m.type === 'IMAGE')?.fileUrl ||
     bv.media?.[0]?.url ||
     bv.coverImageUrl;
+
+  const mediaImg = rawMediaImg ? rawMediaImg.replace(/http:\/\/host\.docker\.internal:9000/g, 'http://localhost:9000') : rawMediaImg;
 
   const categoryName = (bv.category || 'CAR').toLowerCase();
 
@@ -134,7 +136,10 @@ function adaptBackendVehicle(bv) {
     longitude: bv.longitude || null,
     description: bv.description || 'Clean, well-maintained self-drive rental vehicle.',
     image: mediaImg || '/uploads/cards/White Modern SUV Studio Render.png',
-    allMedia: bv.media || [],
+    allMedia: (bv.media || []).map((m) => ({
+      ...m,
+      fileUrl: m.fileUrl ? m.fileUrl.replace(/http:\/\/host\.docker\.internal:9000/g, 'http://localhost:9000') : m.fileUrl,
+    })),
     rating: bv.rating ? Number(bv.rating) : null,
     reviews: bv.reviewsCount || 0,
     status: bv.status,

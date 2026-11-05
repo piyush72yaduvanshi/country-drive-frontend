@@ -89,7 +89,10 @@ export function AuthProvider({ children }) {
         authModalOpen,
         authModalMode,
         openAuthModal: (mode = 'login') => {
-          setAuthModalMode(mode);
+          const validMode = typeof mode === 'string' && ['login', 'register', 'verify-otp', 'forgot'].includes(mode)
+            ? mode
+            : 'login';
+          setAuthModalMode(validMode);
           setAuthModalOpen(true);
         },
         closeAuthModal: () => {
