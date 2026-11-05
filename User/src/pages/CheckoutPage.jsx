@@ -147,10 +147,23 @@ export default function CheckoutPage() {
         subtotal: rawQuote.totalPayable,
       });
 
-      const couponRes = res.data || res;
-      setAppliedCoupon(couponRes);
-      showToast(`Coupon ${couponRes.code || couponCode.toUpperCase()} applied! Saved ₹${couponRes.discountAmount || 0}`, 'success');
+      // Backend returns: { valid, coupon: {...}, discountAmount, finalSubtotal }
+      const couponData = res.data || res;
+      
+      if (!couponData || !couponData.valid) {
+        throw new Error('Coupon validation failed');
+      }
+
+      // Store structured coupon info for discount calculation
+      setAppliedCoupon({
+        code: couponData.coupon?.code || couponCode.toUpperCase(),
+        discountAmount: couponData.discountAmount || 0,
+        couponDetails: couponData.coupon || {},
+      });
+      
+      showToast(`Coupon ${couponData.coupon?.code || couponCode.toUpperCase()} applied! Saved ₹${couponData.discountAmount || 0}`, 'success');
     } catch (err) {
+      console.error('Coupon validation error:', err);
       showToast(err.message || 'Invalid or expired coupon code', 'error');
       setAppliedCoupon(null);
     } finally {
