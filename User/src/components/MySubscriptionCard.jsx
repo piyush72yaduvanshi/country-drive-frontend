@@ -7,16 +7,72 @@ export default function MySubscriptionCard() {
   const [subscription, setSubscription] = useState(null);
   const [loading, setLoading] = useState(true);
   const [canceling, setCanceling] = useState(false);
+  const [debugInfo, setDebugInfo] = useState(null); // Debug state
   const { showToast } = useToast();
 
   const loadSubscription = async () => {
     try {
       setLoading(true);
+      console.log('🔍 MySubscriptionCard: Fetching subscription...');
+      
+      // Check if user is authenticated
+      const token = localStorage.getItem('cd_user_token');
+      console.log('🔑 JWT Token present:', token ? `Yes (${token.substring(0, 20)}...)` : 'No');
+      
+      if (!token) {
+        setDebugInfo({ error: 'NO_TOKEN', message: 'JWT token not found in localStorage' });
+        console.error('❌ No JWT token found! User might not be logged in.');
+        setLoading(false);
+        return;
+      }
+      
       const response = await subscriptionService.getMySubscription();
-      // Backend returns { success: true, data: subscription }
-      setSubscription(response?.data || null);
+      console.log('📦 MySubscriptionCard: Full API Response:', response);
+      
+      // Backend can return in two formats:
+      // Format 1: { success: true, data: subscription }
+      // Format 2: Direct subscription object
+      let subscriptionData = null;
+      
+      if (response?.data) {
+        // Format 1: Wrapped response
+        subscriptionData = response.data;
+        console.log('✨ Format 1: Extracted from response.data');
+      } else if (response?.id && response?.plan) {
+        // Format 2: Direct subscription object (current case!)
+        subscriptionData = response;
+        console.log('✨ Format 2: Direct subscription object');
+      }
+      
+      console.log('🎯 Final subscription data:', subscriptionData);
+      
+      setSubscription(subscriptionData);
+      
+      if (!subscriptionData) {
+        console.warn('⚠️ MySubscriptionCard: No subscription data found in response');
+        setDebugInfo({ 
+          warning: true, 
+          message: 'Could not extract subscription data from response',
+          response: JSON.stringify(response, null, 2)
+        });
+      } else {
+        console.log('✅ MySubscriptionCard: Subscription loaded successfully!');
+        console.log('📊 Plan:', subscriptionData.plan?.name);
+        console.log('📊 Status:', subscriptionData.status);
+        setDebugInfo(null); // Clear debug info on success
+      }
     } catch (error) {
-      console.error('Failed to load subscription:', error);
+      console.error('❌ MySubscriptionCard: Failed to load subscription:', error);
+      console.error('Error details:', error.response || error.message);
+      
+      setDebugInfo({
+        error: true,
+        errorType: error.name,
+        errorMessage: error.message,
+        errorStatus: error.status,
+        errorCode: error.code,
+        errorDetails: error.response ? JSON.stringify(error.response, null, 2) : 'No response details'
+      });
     } finally {
       setLoading(false);
     }
@@ -54,22 +110,94 @@ export default function MySubscriptionCard() {
 
   if (!subscription) {
     return (
-      <div style={{ background: 'linear-gradient(135deg, #FFF7ED 0%, #FFFBEB 100%)', borderRadius: '16px', padding: '32px', textAlign: 'center', border: '1px dashed #FED7AA' }}>
-        <Crown size={48} style={{ color: '#F59E0B', marginBottom: '16px' }} />
-        <h3 style={{ fontSize: '20px', fontWeight: 800, color: '#92400E', marginBottom: '8px' }}>
-          No Active Subscription
-        </h3>
-        <p style={{ fontSize: '14px', color: '#78350F', marginBottom: '20px', lineHeight: 1.6 }}>
-          Subscribe to unlock exclusive discounts, free hours, and priority support.
-        </p>
-        <a
-          href="/subscriptions"
-          className="btn-app"
-          style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '12px 24px' }}
-        >
-          <Crown size={18} />
-          <span>View Subscription Plans</span>
-        </a>
+      <div>
+        <div style={{ background: 'linear-gradient(135deg, #FFF7ED 0%, #FFFBEB 100%)', borderRadius: '16px', padding: '32px', textAlign: 'center', border: '1px dashed #FED7AA' }}>
+          <Crown size={48} style={{ color: '#F59E0B', marginBottom: '16px' }} />
+          <h3 style={{ fontSize: '20px', fontWeight: 800, color: '#92400E', marginBottom: '8px' }}>
+            No Active Subscription
+          </h3>
+          <p style={{ fontSize: '14px', color: '#78350F', marginBottom: '20px', lineHeight: 1.6 }}>
+            Subscribe to unlock exclusive discounts, free hours, and priority support.
+          </p>
+          <a
+            href="/subscriptions"
+            className="btn-app"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '12px 24px' }}
+          >
+            <Crown size={18} />
+            <span>View Subscription Plans</span>
+          </a>
+        </div>
+
+        {/* Debug Information Panel */}
+        {debugInfo && (
+          <div style={{ 
+            marginTop: '20px', 
+            background: '#1E293B', 
+            border: '2px solid #DC2626', 
+            borderRadius: '12px', 
+            padding: '20px',
+            fontFamily: 'monospace',
+            fontSize: '12px',
+            color: '#FFFFFF'
+          }}>
+            <h4 style={{ color: '#EF4444', marginBottom: '12px', fontSize: '14px', fontWeight: 'bold' }}>
+              🐛 DEBUG INFORMATION (For Developer)
+            </h4>
+            
+            {debugInfo.error === 'NO_TOKEN' && (
+              <div style={{ marginBottom: '12px', padding: '12px', background: '#DC2626', borderRadius: '8px' }}>
+                <strong>❌ JWT Token Missing!</strong>
+                <p style={{ marginTop: '8px', lineHeight: 1.6 }}>
+                  User is not authenticated. Please logout and login again.
+                </p>
+              </div>
+            )}
+            
+            {debugInfo.error && debugInfo.error !== 'NO_TOKEN' && (
+              <div style={{ marginBottom: '12px', padding: '12px', background: '#DC2626', borderRadius: '8px' }}>
+                <strong>❌ API Error!</strong>
+                <p style={{ marginTop: '4px' }}>Type: {debugInfo.errorType}</p>
+                <p>Message: {debugInfo.errorMessage}</p>
+                <p>Status: {debugInfo.errorStatus || 'N/A'}</p>
+                <p>Code: {debugInfo.errorCode || 'N/A'}</p>
+                {debugInfo.errorDetails && (
+                  <pre style={{ marginTop: '8px', padding: '8px', background: '#0F172A', borderRadius: '4px', overflow: 'auto', maxHeight: '200px' }}>
+                    {debugInfo.errorDetails}
+                  </pre>
+                )}
+              </div>
+            )}
+            
+            {debugInfo.warning && (
+              <div style={{ marginBottom: '12px', padding: '12px', background: '#D97706', borderRadius: '8px' }}>
+                <strong>⚠️ Warning: {debugInfo.message}</strong>
+                {debugInfo.response && (
+                  <pre style={{ marginTop: '8px', padding: '8px', background: '#0F172A', borderRadius: '4px', overflow: 'auto', maxHeight: '200px' }}>
+                    {debugInfo.response}
+                  </pre>
+                )}
+              </div>
+            )}
+            
+            {debugInfo.success && (
+              <div style={{ marginBottom: '12px', padding: '12px', background: '#059669', borderRadius: '8px' }}>
+                <strong>✅ API Success But No Data</strong>
+                <p style={{ marginTop: '8px' }}>Data Path: {debugInfo.dataPath}</p>
+                <p>Data Value: {JSON.stringify(debugInfo.dataValue)}</p>
+                {debugInfo.response && (
+                  <pre style={{ marginTop: '8px', padding: '8px', background: '#0F172A', borderRadius: '4px', overflow: 'auto', maxHeight: '200px' }}>
+                    {debugInfo.response}
+                  </pre>
+                )}
+              </div>
+            )}
+            
+            <p style={{ marginTop: '12px', fontSize: '11px', color: '#94A3B8' }}>
+              💡 Check browser console (F12) for detailed logs
+            </p>
+          </div>
+        )}
       </div>
     );
   }
