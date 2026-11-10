@@ -148,7 +148,7 @@ export const vehicleService = {
 /**
  * Normalizes backend Prisma vehicle schema to frontend component format
  */
-function adaptBackendVehicle(bv) {
+export function adaptBackendVehicle(bv) {
   const sortedMedia = sortVehicleMedia(bv.media);
   const rawMediaImg = getVehicleImage({ ...bv, media: sortedMedia });
   const mediaImg = normalizeMediaUrl(rawMediaImg);
@@ -217,17 +217,31 @@ function adaptBackendVehicle(bv) {
 export function getVehicleImage(vehicle) {
   if (!vehicle) return null;
 
-  const media = sortVehicleMedia(vehicle.media?.length ? vehicle.media : vehicle.allMedia);
+  const rawMedia = vehicle.media?.length ? vehicle.media : (vehicle.allMedia || vehicle.images || vehicle.photos || []);
+  const media = sortVehicleMedia(rawMedia);
   const primaryImage = media.find((item) =>
-    (item.mediaType || item.type || 'IMAGE') === 'IMAGE' && item.isPrimary
+    (item.mediaType || item.type || 'IMAGE') === 'IMAGE' && (item.isPrimary || item.isCover)
   );
   const firstImage = media.find((item) =>
     (item.mediaType || item.type || 'IMAGE') === 'IMAGE'
   );
-  const selectedMedia = primaryImage || firstImage;
+  const selectedMedia = primaryImage || firstImage || media[0];
 
-  return selectedMedia?.fileUrl || selectedMedia?.url || selectedMedia?.thumbnailUrl ||
-    vehicle.coverImageUrl || vehicle.image || null;
+  const rawUrl = selectedMedia?.fileUrl
+    || selectedMedia?.url
+    || selectedMedia?.imageUrl
+    || selectedMedia?.secureUrl
+    || selectedMedia?.thumbnailUrl
+    || selectedMedia?.storageKey && normalizeMediaUrl(`/storage/${selectedMedia.storageKey}`)
+    || vehicle.coverImageUrl
+    || vehicle.coverImage
+    || vehicle.imageUrl
+    || vehicle.image
+    || vehicle.thumbnailUrl
+    || vehicle.photoUrl
+    || null;
+
+  return normalizeMediaUrl(rawUrl);
 }
 
 function sortVehicleMedia(media) {
@@ -241,8 +255,40 @@ function sortVehicleMedia(media) {
   });
 }
 
-function normalizeMediaUrl(url) {
-  return url ? url.replace(/http:\/\/host\.docker\.internal:9000/g, 'http://localhost:9000') : url;
+export function normalizeMediaUrl(url) {
+  if (!url || typeof url !== 'string') return null;
+  const raw = url.trim();
+  if (!raw) return null;
+
+  if (raw.startsWith('data:') || raw.startsWith('blob:')) return raw;
+
+  const pageHost = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
+  const pageProto = typeof window !== 'undefined' ? window.location.protocol : 'http:';
+
+  // Relative API/static paths
+  if (raw.startsWith('/')) {
+    if (typeof window !== 'undefined' && raw.startsWith('/uploads')) {
+      return `${window.location.origin}${raw}`;
+    }
+    return raw;
+  }
+
+  try {
+    const parsed = new URL(raw);
+    const host = parsed.hostname;
+    const isLocalMinio = (host === '127.0.0.1' || host === 'localhost' || host === 'host.docker.internal' || host === 'minio')
+      && (parsed.port === '9000' || parsed.port === '9001' || parsed.pathname.includes('/rental-vehicle-assets/'));
+
+    if (isLocalMinio) {
+      parsed.protocol = pageProto;
+      parsed.hostname = pageHost;
+      return parsed.toString();
+    }
+
+    return parsed.toString();
+  } catch {
+    return raw;
+  }
 }
 
 function filterMockVehicles(list, filters) {

@@ -25,6 +25,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { bookingsApi } from '../services/bookingsApi.js';
+import { normalizeMediaUrl } from '../utils/adapters.js';
 
 export const BookingDetailsModal = ({
   booking,
@@ -68,11 +69,18 @@ export const BookingDetailsModal = ({
   if (!booking) return null;
 
   const totalAmount = Number(details?.totalAmount || details?.amount || 0);
-  const subtotal = Number(details?.subtotal || Math.round(totalAmount / 1.18));
-  const taxAmount = Number(details?.taxAmount || Math.round(totalAmount - subtotal));
-  const platformFee = Number(details?.platformFee || Math.round(totalAmount * 0.2));
-  const ownerShare = Math.max(0, totalAmount - platformFee);
-  const securityDeposit = Number(details?.securityDepositAmount || details?.securityDeposit || 0);
+  const subtotal = Number(details?.subtotal || details?.pricingSnapshot?.baseRentalAmount || (totalAmount > 0 ? Math.round(totalAmount / 1.18) : 0));
+  const discountAmount = Number(details?.discountAmount || details?.pricingSnapshot?.couponDiscount || 0);
+  const platformFee = Number(details?.platformFee || details?.pricingSnapshot?.platformFee || 99);
+  const taxAmount = Number(details?.taxAmount || details?.pricingSnapshot?.taxAmount || (subtotal > 0 ? Math.round((subtotal - discountAmount + platformFee) * 0.18) : 0));
+  const securityDeposit = Number(details?.securityDepositAmount || details?.pricingSnapshot?.securityDepositAmount || details?.securityDeposit || 0);
+
+  const paidPayment = Array.isArray(details?.payments) ? details.payments.find((p) => p.status === 'SUCCESS') : null;
+  const customerPaid = paidPayment?.amount != null
+    ? Number(paidPayment.amount)
+    : Number(details?.customerPaidAmount || (totalAmount + securityDeposit));
+
+  const ownerShare = Number(details?.ownerPayable?.netPayableAmount || Math.round(Math.max(0, subtotal * 0.8)));
 
   const customerName = details?.customer?.name || details?.customerName || 'Customer';
   const customerPhone = details?.customer?.phone || details?.customerPhone || 'N/A';
@@ -84,10 +92,8 @@ export const BookingDetailsModal = ({
   const vehicleReg = details?.vehicle?.registrationNumber || details?.registrationNo || 'N/A';
   const vehicleCategory = details?.vehicle?.category || details?.vehicleType || 'Car';
   const vehicleFuel = details?.vehicle?.fuelType || 'PETROL';
-  const vehicleImage =
-    details?.vehicle?.media?.[0]?.fileUrl ||
-    details?.vehicleImage ||
-    'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&q=80&w=400';
+  const rawVehicleImg = details?.vehicle?.media?.[0]?.fileUrl || details?.vehicle?.coverImageUrl || details?.vehicleImage;
+  const vehicleImage = normalizeMediaUrl(rawVehicleImg);
 
   const hostName = details?.owner?.name || details?.hostName || 'Fleet Host Partner';
   const hostPhone = details?.owner?.phone || '';
@@ -298,11 +304,20 @@ export const BookingDetailsModal = ({
 
               {/* Vehicle Box */}
               <div className="p-3.5 bg-[#121e19] border border-[#1c3229] rounded-xl flex items-center gap-3.5">
-                <img
-                  src={vehicleImage}
-                  alt={vehicleName}
-                  className="w-20 h-14 rounded-lg object-cover border border-[#1c3229]"
-                />
+                {vehicleImage ? (
+                  <img
+                    src={vehicleImage}
+                    alt={vehicleName}
+                    className="w-20 h-14 rounded-lg object-cover border border-[#1c3229] flex-shrink-0"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                    }}
+                  />
+                ) : (
+                  <div className="w-20 h-14 rounded-lg bg-[#0a110e] border border-[#1c3229] flex items-center justify-center text-[#577064] flex-shrink-0">
+                    <Car size={24} />
+                  </div>
+                )}
                 <div className="flex-1">
                   <div className="flex items-center justify-between">
                     <h3 className="font-bold text-white text-sm">{vehicleName}</h3>
@@ -315,7 +330,7 @@ export const BookingDetailsModal = ({
                       {vehicleReg}
                     </span>
                     <span>Fuel: {vehicleFuel}</span>
-                    <span>• {details.vehicle?.city || 'Delhi NCR'}</span>
+                    <span>• {details.vehicle?.city ? `${details.vehicle.city}${details.vehicle?.state ? `, ${details.vehicle.state}` : ''}` : 'Station Hub'}</span>
                   </div>
                 </div>
               </div>
@@ -340,7 +355,7 @@ export const BookingDetailsModal = ({
                     {details.startDate || details.startAt ? new Date(details.startDate || details.startAt).toLocaleString() : 'N/A'}
                   </span>
                   <span className="text-[11px] text-[#8ba398] flex items-center gap-1 mt-0.5">
-                    <MapPin size={11} className="text-[#00D26A]" /> {details.pickupLocation || details.vehicle?.city || 'Delhi Metro Hub'}
+                    <MapPin size={11} className="text-[#00D26A]" /> {details.pickupLocation || (details.vehicle?.city ? `${details.vehicle.city}${details.vehicle?.state ? `, ${details.vehicle.state}` : ''}` : 'Station Hub')}
                   </span>
                 </div>
                 <div>
@@ -349,7 +364,7 @@ export const BookingDetailsModal = ({
                     {details.endDate || details.endAt ? new Date(details.endDate || details.endAt).toLocaleString() : 'N/A'}
                   </span>
                   <span className="text-[11px] text-[#8ba398] flex items-center gap-1 mt-0.5">
-                    <MapPin size={11} className="text-amber-400" /> {details.returnLocation || details.vehicle?.city || 'Delhi Metro Hub'}
+                    <MapPin size={11} className="text-amber-400" /> {details.returnLocation || details.pickupLocation || (details.vehicle?.city ? `${details.vehicle.city}${details.vehicle?.state ? `, ${details.vehicle.state}` : ''}` : 'Station Hub')}
                   </span>
                 </div>
               </div>
@@ -380,7 +395,7 @@ export const BookingDetailsModal = ({
                     Gross Invoice Breakdown
                   </span>
                   <span className="font-mono font-bold text-white text-sm">
-                    Total: ₹{totalAmount.toLocaleString('en-IN')}
+                    Total Paid: ₹{customerPaid.toLocaleString('en-IN')}
                   </span>
                 </div>
 
@@ -389,19 +404,27 @@ export const BookingDetailsModal = ({
                     <span>Base Vehicle Rental:</span>
                     <span className="text-white font-mono">₹{subtotal.toLocaleString('en-IN')}</span>
                   </div>
-                  {details.discountAmount > 0 && (
+                  {discountAmount > 0 && (
                     <div className="flex justify-between text-emerald-400">
                       <span>Promo Discount Applied:</span>
-                      <span className="font-mono">-₹{Number(details.discountAmount).toLocaleString('en-IN')}</span>
+                      <span className="font-mono">-₹{discountAmount.toLocaleString('en-IN')}</span>
                     </div>
                   )}
+                  <div className="flex justify-between">
+                    <span>Platform & Facilitation Fee:</span>
+                    <span className="text-white font-mono">₹{platformFee.toLocaleString('en-IN')}</span>
+                  </div>
                   <div className="flex justify-between">
                     <span>GST (18% Goods & Services Tax):</span>
                     <span className="text-white font-mono">₹{taxAmount.toLocaleString('en-IN')}</span>
                   </div>
-                  <div className="flex justify-between border-t border-[#1c3229] pt-1 text-white font-bold">
-                    <span>Gross Customer Payable:</span>
-                    <span className="text-[#00D26A] font-mono">₹{totalAmount.toLocaleString('en-IN')}</span>
+                  <div className="flex justify-between text-sky-400">
+                    <span>Refundable Security Deposit:</span>
+                    <span className="font-mono">₹{securityDeposit.toLocaleString('en-IN')}</span>
+                  </div>
+                  <div className="flex justify-between border-t border-[#1c3229] pt-1.5 text-white font-bold text-sm">
+                    <span>Total Amount Paid by Customer:</span>
+                    <span className="text-[#00D26A] font-mono">₹{customerPaid.toLocaleString('en-IN')}</span>
                   </div>
                 </div>
               </div>

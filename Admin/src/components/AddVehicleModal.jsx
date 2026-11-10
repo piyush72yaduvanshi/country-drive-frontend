@@ -52,7 +52,7 @@ export const AddVehicleModal = ({
   const [imageMode, setImageMode] = useState('file'); // 'file' | 'url'
   const [selectedFile, setSelectedFile] = useState(null);
   const [filePreview, setFilePreview] = useState(null);
-  const [imageUrl, setImageUrl] = useState('https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&q=80&w=800');
+  const [imageUrl, setImageUrl] = useState('');
 
   // --- Submission State ---
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -356,7 +356,7 @@ export const AddVehicleModal = ({
                     type="url"
                     value={imageUrl}
                     onChange={(e) => setImageUrl(e.target.value)}
-                    placeholder="https://images.unsplash.com/..."
+                    placeholder="https://... (Direct image or asset URL)"
                     className="w-full bg-[#121e19] border border-[#1c3229] rounded-xl pl-9 pr-3 py-2 text-white focus:outline-none focus:border-[#00D26A]"
                   />
                 </div>

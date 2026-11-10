@@ -96,7 +96,7 @@ if (-not $apiReady) {
 $apps = @(
   @{ Name = 'User'; Directory = (Join-Path $frontendPath 'User'); Port = 5173; Command = 'npm run dev -- --host 0.0.0.0' },
   @{ Name = 'Admin'; Directory = (Join-Path $frontendPath 'Admin'); Port = 5174; Command = 'npm run dev -- --host 0.0.0.0' },
-  @{ Name = 'Vendor'; Directory = (Join-Path $frontendPath 'Vendor'); Port = 3000; Command = 'npm run dev -- --hostname 0.0.0.0' }
+  @{ Name = 'Vendor'; Directory = (Join-Path $frontendPath 'Vendor'); Port = 5175; Command = 'npm run dev -- --hostname 0.0.0.0' }
 )
 
 foreach ($app in $apps) {
@@ -129,7 +129,7 @@ Write-Host ''
 Write-Host 'CountryDrive development stack is ready:' -ForegroundColor Green
 Write-Host '  User:    http://localhost:5173'
 Write-Host '  Admin:   http://localhost:5174'
-Write-Host '  Vendor:  http://localhost:3000'
+Write-Host '  Vendor:  http://localhost:5175'
 Write-Host '  API:     http://localhost:4000/api/v1/health'
 Write-Host '  MinIO:   http://localhost:9001'
 Write-Host '  Mailpit: http://localhost:8025'

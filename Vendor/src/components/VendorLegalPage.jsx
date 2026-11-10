@@ -23,8 +23,8 @@ export default function VendorLegalPage({ slug }) {
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
-          <a href="/legal/vendor-terms" className="text-sm font-extrabold tracking-tight text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600">CountryDrive <span className="text-indigo-600">Vendor</span></a>
-          <a href="/" className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600">Vendor portal</a>
+          <a href="/legal/vendor-terms" className="text-sm font-extrabold tracking-tight text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#FF7900]">CountryDrive <span className="text-[#FF7A00]">Vendor</span></a>
+          <a href="/" className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#FF7900]">Vendor portal</a>
         </div>
       </header>
       <div className="px-4 sm:px-6"><CookieConsent /></div>
@@ -33,7 +33,7 @@ export default function VendorLegalPage({ slug }) {
         {policy ? (
           <>
             <header className="max-w-3xl">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-indigo-600">CountryDrive Vendor · Legal &amp; Trust</p>
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#FF7A00]">CountryDrive Vendor · Legal &amp; Trust</p>
               <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">{policy.title}</h1>
               <p className="mt-4 text-sm leading-7 text-slate-600 sm:text-base">{policy.intro}</p>
               <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-xs font-medium text-slate-500"><span>Effective date: {LEGAL_UPDATED}</span><span>Last updated: {LEGAL_UPDATED}</span></div>
@@ -43,15 +43,15 @@ export default function VendorLegalPage({ slug }) {
                 <h2 className="text-sm font-bold">Legal and support</h2>
                 <nav aria-label="Vendor legal pages" className="mt-3 grid gap-1">
                   {vendorLegalLinks.map((item) => (
-                    <a key={item.slug} href={`/legal/${item.slug}`} aria-current={slug === item.slug ? 'page' : undefined} className={`rounded-lg px-2.5 py-2 text-xs leading-5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600 ${slug === item.slug ? 'bg-indigo-50 font-semibold text-indigo-800' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}>{item.label}</a>
+                    <a key={item.slug} href={`/legal/${item.slug}`} aria-current={slug === item.slug ? 'page' : undefined} className={`rounded-lg px-2.5 py-2 text-xs leading-5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#FF7900] ${slug === item.slug ? 'bg-orange-50 font-semibold text-[#C2410C]' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}>{item.label}</a>
                   ))}
-                  <button type="button" className="mt-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-indigo-700 hover:bg-indigo-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600" onClick={() => window.dispatchEvent(new Event('countrydrive:open-cookie-settings'))}>Cookie settings</button>
+                  <button type="button" className="mt-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-[#E56A00] hover:bg-orange-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#FF7900]" onClick={() => window.dispatchEvent(new Event('countrydrive:open-cookie-settings'))}>Cookie settings</button>
                 </nav>
               </aside>
               <article className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 sm:p-8">
                 <nav className="mb-8 rounded-xl bg-slate-50 p-4" aria-label="On this page">
                   <h2 className="text-sm font-bold">On this page</h2>
-                  <ol className="mt-2 grid gap-1 sm:grid-cols-2">{policy.sections.map(([heading], index) => <li key={heading}><a className="text-xs leading-5 text-indigo-700 underline decoration-indigo-200 underline-offset-2 hover:decoration-indigo-700" href={`#section-${index + 1}`}>{heading}</a></li>)}</ol>
+                  <ol className="mt-2 grid gap-1 sm:grid-cols-2">{policy.sections.map(([heading], index) => <li key={heading}><a className="text-xs leading-5 text-[#E56A00] underline decoration-[#FF7A00]-200 underline-offset-2 hover:decoration-[#FF7A00]-700" href={`#section-${index + 1}`}>{heading}</a></li>)}</ol>
                 </nav>
                 {policy.sections.map(([heading, content], index) => (
                   <section key={heading} id={`section-${index + 1}`} className="border-b border-slate-100 py-5 first:pt-0 last:border-0">
@@ -63,7 +63,7 @@ export default function VendorLegalPage({ slug }) {
             </div>
           </>
         ) : (
-          <section className="rounded-2xl border border-slate-200 bg-white p-6"><h1 className="text-2xl font-bold">Policy not found</h1><p className="mt-2 text-sm text-slate-600">This policy link is not available.</p><a className="mt-4 inline-block text-sm font-semibold text-indigo-700 underline" href="/legal/vendor-terms">View Vendor Terms</a></section>
+          <section className="rounded-2xl border border-slate-200 bg-white p-6"><h1 className="text-2xl font-bold">Policy not found</h1><p className="mt-2 text-sm text-slate-600">This policy link is not available.</p><a className="mt-4 inline-block text-sm font-semibold text-[#E56A00] underline" href="/legal/vendor-terms">View Vendor Terms</a></section>
         )}
       </main>
       <footer className="border-t border-slate-200 bg-white">
@@ -71,18 +71,18 @@ export default function VendorLegalPage({ slug }) {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p>© {currentYear} CountryDrive</p>
             <nav className="flex flex-wrap gap-x-4 gap-y-2" aria-label="Vendor legal links">
-              <a className="hover:text-indigo-700" href="/legal/vendor-terms">Vendor Terms</a>
-              <a className="hover:text-indigo-700" href="/legal/privacy">Privacy</a>
-              <a className="hover:text-indigo-700" href="/legal/cookies">Cookie Policy</a>
-              <a className="hover:text-indigo-700" href="/legal/commission-payouts">Payouts</a>
-              <a className="hover:text-indigo-700" href="/legal/vendor-cancellations">Cancellations &amp; Claims</a>
-              <a className="hover:text-indigo-700" href="/legal/contact">Support</a>
+              <a className="hover:text-[#E56A00]" href="/legal/vendor-terms">Vendor Terms</a>
+              <a className="hover:text-[#E56A00]" href="/legal/privacy">Privacy</a>
+              <a className="hover:text-[#E56A00]" href="/legal/cookies">Cookie Policy</a>
+              <a className="hover:text-[#E56A00]" href="/legal/commission-payouts">Payouts</a>
+              <a className="hover:text-[#E56A00]" href="/legal/vendor-cancellations">Cancellations &amp; Claims</a>
+              <a className="hover:text-[#E56A00]" href="/legal/contact">Support</a>
             </nav>
           </div>
           <div>
             <button
               type="button"
-              className="inline-flex min-h-10 items-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+              className="inline-flex min-h-10 items-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:border-orange-300 hover:bg-orange-50 hover:text-[#C2410C] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF7900]"
               onClick={() => window.dispatchEvent(new Event('countrydrive:open-cookie-settings'))}
             >
               Cookie settings

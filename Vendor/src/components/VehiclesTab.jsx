@@ -610,7 +610,7 @@ export default function VehiclesTab({
           <button
             type="button"
             onClick={onOpenAddModal}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 sm:w-auto"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-lg cd-vendor-brand-gradient px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:opacity-95 sm:w-auto"
           >
             <Plus className="h-4 w-4" />
             Add New Vehicle
@@ -635,7 +635,7 @@ export default function VehiclesTab({
               setSearchQuery(e.target.value);
               setCurrentPage(1);
             }}
-            className="w-full rounded-lg border border-gray-200 bg-gray-50 pl-9 pr-3 py-2 text-xs text-gray-800 outline-none focus:border-indigo-500 focus:bg-white"
+            className="w-full rounded-lg border border-gray-200 bg-gray-50 pl-9 pr-3 py-2 text-xs text-gray-800 outline-none focus:border-[#FF7A00] focus:bg-white"
           />
 
         </div>
@@ -661,7 +661,7 @@ export default function VehiclesTab({
               }}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap ${
                 statusFilter === status
-                  ? 'bg-indigo-600 text-white'
+                  ? 'cd-vendor-brand-gradient text-white'
                   : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
               }`}
             >
@@ -692,7 +692,7 @@ export default function VehiclesTab({
           <button
             type="button"
             onClick={onOpenAddModal}
-            className="mt-5 inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white"
+            className="mt-5 inline-flex items-center gap-2 rounded-lg cd-vendor-brand-gradient px-4 py-2 text-xs font-semibold text-white"
           >
             <Plus className="h-4 w-4" />
             Add Vehicle
@@ -811,7 +811,7 @@ export default function VehiclesTab({
                     <button
                       type="button"
                       onClick={() => openVehicleGallery(vehicle, 0)}
-                      className="text-xs font-medium text-gray-500 flex items-center gap-1 hover:text-indigo-600"
+                      className="text-xs font-medium text-gray-500 flex items-center gap-1 hover:text-[#FF7A00]"
                     >
                       <ImageIcon className="h-3 w-3" />
                       Gallery ({photos.length})
@@ -820,7 +820,7 @@ export default function VehiclesTab({
                     <button
                       type="button"
                       onClick={() => openDocumentsModal(vehicle)}
-                      className="text-[11px] font-semibold text-indigo-600 hover:underline flex items-center gap-1 bg-indigo-50 px-2 py-0.5 rounded"
+                      className="text-[11px] font-semibold text-[#FF7A00] hover:underline flex items-center gap-1 bg-orange-50 px-2 py-0.5 rounded"
                     >
                       <FileText className="h-3 w-3" />
                       Manage Docs ({vehicle.documents?.length || 0})
@@ -849,7 +849,7 @@ export default function VehiclesTab({
                           />
 
                           {photo.isPrimary && (
-                            <span className="absolute bottom-0 left-0 right-0 bg-indigo-600 text-white text-[8px] text-center">
+                            <span className="absolute bottom-0 left-0 right-0 cd-vendor-brand-gradient text-white text-[8px] text-center">
                               Primary
                             </span>
                           )}
@@ -950,7 +950,7 @@ export default function VehiclesTab({
                           Daily
                         </span>
 
-                        <span className="font-bold text-indigo-700">
+                        <span className="font-bold text-[#E56A00]">
                           {vehicle.dailyRate
                             ? `₹${formatCurrency(vehicle.dailyRate)}`
                             : '--'}
@@ -1014,7 +1014,7 @@ export default function VehiclesTab({
                         onClick={() => setEditingVehicle(vehicle)}
                         className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-100"
                       >
-                        <Edit3 className="h-3.5 w-3.5 text-indigo-600" />
+                        <Edit3 className="h-3.5 w-3.5 text-[#FF7A00]" />
                         Edit
                       </button>
 
@@ -1197,7 +1197,7 @@ export default function VehiclesTab({
 
                 {galleryPhotos[currentIndex]?.isPrimary && (
 
-                  <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-full">
+                  <span className="text-[10px] font-bold text-[#E56A00] bg-orange-50 border border-orange-200 px-2 py-0.5 rounded-full">
                     Primary Photo
                   </span>
 
@@ -1211,7 +1211,7 @@ export default function VehiclesTab({
                   type="button"
                   onClick={() => setLiveCameraGalleryOpen(true)}
                   disabled={uploadingPhoto}
-                  className={`inline-flex items-center gap-1 bg-indigo-50 text-indigo-700 text-xs font-semibold px-3 py-1 rounded-lg border border-indigo-200 hover:bg-indigo-100 transition shadow-xs ${uploadingPhoto ? 'opacity-50 pointer-events-none' : ''}`}
+                  className={`inline-flex items-center gap-1 bg-orange-50 text-[#E56A00] text-xs font-semibold px-3 py-1 rounded-lg border border-orange-200 hover:bg-orange-100 transition shadow-xs ${uploadingPhoto ? 'opacity-50 pointer-events-none' : ''}`}
                   title="Capture live photo with camera"
                 >
                   <Camera className="h-3.5 w-3.5" />
@@ -1308,7 +1308,7 @@ export default function VehiclesTab({
                   title={photo.label}
                   className={`relative h-12 w-16 shrink-0 rounded-lg overflow-hidden border-2 transition ${
                     currentIndex === index
-                      ? 'border-indigo-600 scale-105'
+                      ? 'border-[#FF7A00] scale-105'
                       : 'border-gray-200 opacity-60'
                   }`}
                 >
@@ -1355,7 +1355,7 @@ export default function VehiclesTab({
 
               <div className="flex items-center gap-2.5">
 
-                <div className="p-2 rounded-xl bg-indigo-50 text-indigo-600">
+                <div className="p-2 rounded-xl bg-orange-50 text-[#FF7A00]">
                   <ShieldCheck size={20} />
                 </div>
 
@@ -1415,7 +1415,7 @@ export default function VehiclesTab({
 
                 {docsLoading && (
 
-                  <RefreshCw size={13} className="animate-spin text-indigo-600" />
+                  <RefreshCw size={13} className="animate-spin text-[#FF7A00]" />
 
                 )}
 
@@ -1440,7 +1440,7 @@ export default function VehiclesTab({
 
                       <div className="flex items-start gap-3">
 
-                        <FileText size={16} className="text-indigo-600 mt-1" />
+                        <FileText size={16} className="text-[#FF7A00] mt-1" />
 
                         <div>
 
@@ -1480,7 +1480,7 @@ export default function VehiclesTab({
                               title: doc.documentType || 'Document',
                               src: normalizeMediaUrl(doc.fileUrl),
                             })}
-                            className="flex items-center gap-1 text-xs bg-white text-indigo-700 border px-2.5 py-1.5 rounded-lg font-semibold"
+                            className="flex items-center gap-1 text-xs bg-white text-[#E56A00] border px-2.5 py-1.5 rounded-lg font-semibold"
                           >
                             <Eye size={13} />
                             View
@@ -1656,7 +1656,7 @@ export default function VehiclesTab({
               <div className="border border-dashed border-gray-300 rounded-xl p-3 bg-gray-50 flex items-center justify-between gap-2">
 
                 <div className="flex items-center gap-2 text-xs text-gray-600 min-w-0">
-                  <Upload size={16} className="text-indigo-600 shrink-0" />
+                  <Upload size={16} className="text-[#FF7A00] shrink-0" />
                   <span className="truncate">
                     {newDocFile
                       ? newDocFile.name
@@ -1668,7 +1668,7 @@ export default function VehiclesTab({
                   <button
                     type="button"
                     onClick={() => setLiveCameraDocOpen(true)}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-3 py-1.5 rounded-lg hover:bg-indigo-100 transition shadow-xs"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#E56A00] bg-orange-50 border border-orange-200 px-3 py-1.5 rounded-lg hover:bg-orange-100 transition shadow-xs"
                     title="Scan document live with camera"
                   >
                     <Camera className="h-3.5 w-3.5" />
@@ -1707,7 +1707,7 @@ export default function VehiclesTab({
                 <button
                   type="submit"
                   disabled={uploadingDoc || !newDocFile}
-                  className="px-5 py-2 bg-indigo-600 text-white rounded-lg text-xs font-semibold hover:bg-indigo-700 disabled:opacity-50 flex items-center gap-1.5"
+                  className="px-5 py-2 cd-vendor-brand-gradient text-white rounded-lg text-xs font-semibold hover:opacity-95 disabled:opacity-50 flex items-center gap-1.5"
                 >
                   {uploadingDoc ? (
                     <>
@@ -1798,7 +1798,7 @@ export default function VehiclesTab({
         guidanceText="Capture a clear live angle of this vehicle."
         defaultFacingMode="environment"
         filenamePrefix="vehicle_gallery"
-        themeColor="#4F46E5"
+        themeColor="#FF7900"
         onCapture={(file) => {
           setLiveCameraGalleryOpen(false);
           uploadVehiclePhotoFile(file);
@@ -1813,7 +1813,7 @@ export default function VehiclesTab({
         guidanceText="Position the physical document flat and clearly inside the frame."
         defaultFacingMode="environment"
         filenamePrefix="vehicle_doc"
-        themeColor="#4F46E5"
+        themeColor="#FF7900"
         onCapture={(file) => {
           setNewDocFile(file);
           setLiveCameraDocOpen(false);

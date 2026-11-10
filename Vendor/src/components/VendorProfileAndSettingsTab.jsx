@@ -109,7 +109,7 @@ export default function VendorProfileAndSettingsTab({ ownerData, onUpdateProfile
             onClick={() => setIsEditingProfile(!isEditingProfile)}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
-            <Edit3 className="h-3.5 w-3.5 text-indigo-600" />
+            <Edit3 className="h-3.5 w-3.5 text-[#FF7A00]" />
             {isEditingProfile ? 'Cancel' : 'Edit Profile'}
           </button>
         </div>
@@ -196,7 +196,7 @@ export default function VendorProfileAndSettingsTab({ ownerData, onUpdateProfile
               <button
                 type="submit"
                 disabled={saving}
-                className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 text-white rounded-lg font-semibold hover:bg-indigo-700 shadow-sm"
+                className="inline-flex items-center gap-1.5 px-4 py-2 cd-vendor-brand-gradient text-white rounded-lg font-semibold hover:opacity-95 shadow-sm"
               >
                 <Save className="h-4 w-4" /> {saving ? 'Saving…' : 'Save Changes'}
               </button>
@@ -256,7 +256,7 @@ export default function VendorProfileAndSettingsTab({ ownerData, onUpdateProfile
               disabled
               checked={settings.pushNotif}
               onChange={(e) => setSettings({ ...settings, pushNotif: e.target.checked })}
-              className="h-4 w-4 rounded accent-indigo-600"
+              className="h-4 w-4 rounded accent-[#FF7A00]-600"
             />
           </div>
 
@@ -270,7 +270,7 @@ export default function VendorProfileAndSettingsTab({ ownerData, onUpdateProfile
               disabled
               checked={settings.whatsappUpdates}
               onChange={(e) => setSettings({ ...settings, whatsappUpdates: e.target.checked })}
-              className="h-4 w-4 rounded accent-indigo-600"
+              className="h-4 w-4 rounded accent-[#FF7A00]-600"
             />
           </div>
 

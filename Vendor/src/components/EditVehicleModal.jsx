@@ -209,7 +209,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-5 py-3.5">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100">
+            <div className="p-2 rounded-xl bg-orange-50 text-[#FF7A00] border border-orange-100">
               <Edit3 size={18} />
             </div>
             <div>
@@ -248,7 +248,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
                 onClick={() => setActiveTab(tab.id)}
                 className={`flex items-center gap-1.5 py-3 px-3 font-semibold border-b-2 transition-colors whitespace-nowrap ${
                   activeTab === tab.id
-                    ? 'border-indigo-600 text-indigo-600'
+                    ? 'border-[#FF7A00] text-[#FF7A00]'
                     : 'border-transparent text-slate-500 hover:text-slate-900'
                 }`}
               >
@@ -287,7 +287,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
                     value={formData.make}
                     onChange={(e) => handleChange('make', e.target.value)}
                     placeholder="e.g. Honda, Hyundai, Maruti, Tata"
-                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-medium outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-medium outline-none focus:border-[#FF7A00] focus:ring-1 focus:ring-[#FF7A00]"
                   />
                 </div>
 
@@ -299,7 +299,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
                     value={formData.model}
                     onChange={(e) => handleChange('model', e.target.value)}
                     placeholder="e.g. Activa, City, Creta, Nexon"
-                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-medium outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-medium outline-none focus:border-[#FF7A00] focus:ring-1 focus:ring-[#FF7A00]"
                   />
                 </div>
 
@@ -310,7 +310,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
                     value={formData.variant}
                     onChange={(e) => handleChange('variant', e.target.value)}
                     placeholder="e.g. 5g, ZX, SX(O), VXi"
-                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-medium outline-none focus:border-indigo-500"
+                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-medium outline-none focus:border-[#FF7A00]"
                   />
                 </div>
 
@@ -319,7 +319,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
                   <select
                     value={formData.category}
                     onChange={(e) => handleChange('category', e.target.value)}
-                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-medium outline-none focus:border-indigo-500"
+                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-medium outline-none focus:border-[#FF7A00]"
                   >
                     <option value="HATCHBACK">HATCHBACK</option>
                     <option value="SEDAN">SEDAN</option>
@@ -336,7 +336,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
                   <select
                     value={formData.fuelType}
                     onChange={(e) => handleChange('fuelType', e.target.value)}
-                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-medium outline-none focus:border-indigo-500"
+                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-medium outline-none focus:border-[#FF7A00]"
                   >
                     <option value="PETROL">PETROL</option>
                     <option value="DIESEL">DIESEL</option>
@@ -351,7 +351,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
                   <select
                     value={formData.transmission}
                     onChange={(e) => handleChange('transmission', e.target.value)}
-                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-medium outline-none focus:border-indigo-500"
+                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-medium outline-none focus:border-[#FF7A00]"
                   >
                     <option value="Manual">Manual</option>
                     <option value="Automatic">Automatic</option>
@@ -370,7 +370,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
                     value={formData.seatingCapacity}
                     onChange={(e) => handleChange('seatingCapacity', e.target.value ? Number(e.target.value) : '')}
                     placeholder="e.g. 5"
-                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-medium outline-none focus:border-indigo-500"
+                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-medium outline-none focus:border-[#FF7A00]"
                   />
                 </div>
 
@@ -381,7 +381,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
                     value={formData.color}
                     onChange={(e) => handleChange('color', e.target.value)}
                     placeholder="e.g. White, Black, Silver, Pearl Blue"
-                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-medium outline-none focus:border-indigo-500"
+                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-medium outline-none focus:border-[#FF7A00]"
                   />
                 </div>
 
@@ -394,7 +394,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
                     value={formData.manufacturingYear}
                     onChange={(e) => handleChange('manufacturingYear', e.target.value ? Number(e.target.value) : '')}
                     placeholder="e.g. 2023"
-                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-mono outline-none focus:border-indigo-500"
+                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-mono outline-none focus:border-[#FF7A00]"
                   />
                 </div>
 
@@ -407,7 +407,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
                     value={formData.registrationYear}
                     onChange={(e) => handleChange('registrationYear', e.target.value ? Number(e.target.value) : '')}
                     placeholder="e.g. 2023"
-                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-mono outline-none focus:border-indigo-500"
+                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-mono outline-none focus:border-[#FF7A00]"
                   />
                 </div>
 
@@ -418,7 +418,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
                     value={formData.engineCapacity}
                     onChange={(e) => handleChange('engineCapacity', e.target.value ? Number(e.target.value) : '')}
                     placeholder="e.g. 1498 (Leave empty for EV)"
-                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-mono outline-none focus:border-indigo-500"
+                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-mono outline-none focus:border-[#FF7A00]"
                   />
                 </div>
 
@@ -430,7 +430,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
                     value={formData.batteryCapacity}
                     onChange={(e) => handleChange('batteryCapacity', e.target.value ? Number(e.target.value) : '')}
                     placeholder="e.g. 40.5 (For EV / Hybrid)"
-                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-mono outline-none focus:border-indigo-500"
+                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-mono outline-none focus:border-[#FF7A00]"
                   />
                 </div>
               </div>
@@ -443,7 +443,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
                   value={formData.description}
                   onChange={(e) => handleChange('description', e.target.value)}
                   placeholder="Describe vehicle condition, features (Sunroof, Bluetooth, Apple CarPlay), and pickup guidelines..."
-                  className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 outline-none focus:border-indigo-500"
+                  className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 outline-none focus:border-[#FF7A00]"
                 />
               </div>
             </div>
@@ -483,7 +483,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
                     value={formData.chassisNumber}
                     onChange={(e) => handleChange('chassisNumber', e.target.value.toUpperCase())}
                     placeholder="e.g. MA1TA2BK8391024"
-                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-mono font-medium outline-none focus:border-indigo-500 uppercase"
+                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-mono font-medium outline-none focus:border-[#FF7A00] uppercase"
                   />
                 </div>
 
@@ -495,7 +495,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
                     value={formData.engineNumber}
                     onChange={(e) => handleChange('engineNumber', e.target.value.toUpperCase())}
                     placeholder="e.g. ENG-782194"
-                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-mono font-medium outline-none focus:border-indigo-500 uppercase"
+                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-mono font-medium outline-none focus:border-[#FF7A00] uppercase"
                   />
                 </div>
 
@@ -507,20 +507,20 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
                     value={formData.fastagId}
                     onChange={(e) => handleChange('fastagId', e.target.value)}
                     placeholder="e.g. FT-34982104"
-                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-mono font-medium outline-none focus:border-indigo-500"
+                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-mono font-medium outline-none focus:border-[#FF7A00]"
                   />
                 </div>
 
                 <div>
                   <label className="block text-slate-700 font-semibold mb-1 flex items-center gap-1">
-                    <Calendar size={13} className="text-indigo-600" />
+                    <Calendar size={13} className="text-[#FF7A00]" />
                     <span>RC Valid Until</span>
                   </label>
                   <input
                     type="date"
                     value={formData.rcExpiryAt}
                     onChange={(e) => handleChange('rcExpiryAt', e.target.value)}
-                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-medium outline-none focus:border-indigo-500"
+                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-medium outline-none focus:border-[#FF7A00]"
                   />
                 </div>
 
@@ -533,7 +533,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
                     type="date"
                     value={formData.insuranceExpiryAt}
                     onChange={(e) => handleChange('insuranceExpiryAt', e.target.value)}
-                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-medium outline-none focus:border-indigo-500"
+                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-medium outline-none focus:border-[#FF7A00]"
                   />
                 </div>
 
@@ -546,27 +546,27 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
                     type="date"
                     value={formData.pucExpiryAt}
                     onChange={(e) => handleChange('pucExpiryAt', e.target.value)}
-                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-medium outline-none focus:border-indigo-500"
+                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-medium outline-none focus:border-[#FF7A00]"
                   />
                 </div>
 
                 <div>
                   <label className="block text-slate-700 font-semibold mb-1 flex items-center gap-1">
-                    <Calendar size={13} className="text-purple-600" />
+                    <Calendar size={13} className="text-[#FF7900]" />
                     <span>Fitness Valid Until</span>
                   </label>
                   <input
                     type="date"
                     value={formData.fitnessExpiryAt}
                     onChange={(e) => handleChange('fitnessExpiryAt', e.target.value)}
-                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-medium outline-none focus:border-indigo-500"
+                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-medium outline-none focus:border-[#FF7A00]"
                   />
                 </div>
               </div>
 
-              <div className="p-3 bg-indigo-50/70 border border-indigo-200/80 rounded-xl text-indigo-900 text-xs flex items-center justify-between gap-3">
+              <div className="p-3 bg-orange-50/70 border border-orange-200/80 rounded-xl text-[#102A43] text-xs flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
-                  <ShieldCheck size={16} className="text-indigo-600 shrink-0" />
+                  <ShieldCheck size={16} className="text-[#FF7A00] shrink-0" />
                   <span>To view, download, or upload scanned certificate files (PDF/JPG), click <strong>Manage Docs</strong> on your vehicle card in the fleet list.</span>
                 </div>
               </div>
@@ -586,7 +586,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
                     value={formData.hourlyRate}
                     onChange={(e) => handleChange('hourlyRate', e.target.value ? Number(e.target.value) : '')}
                     placeholder="e.g. 250"
-                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-bold font-mono outline-none focus:border-indigo-500"
+                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-bold font-mono outline-none focus:border-[#FF7A00]"
                   />
                 </div>
 
@@ -598,7 +598,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
                     value={formData.dailyRate}
                     onChange={(e) => handleChange('dailyRate', e.target.value ? Number(e.target.value) : '')}
                     placeholder="e.g. 2500"
-                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-bold font-mono text-indigo-700 outline-none focus:border-indigo-500"
+                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-bold font-mono text-[#E56A00] outline-none focus:border-[#FF7A00]"
                   />
                 </div>
 
@@ -610,7 +610,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
                     value={formData.securityDeposit}
                     onChange={(e) => handleChange('securityDeposit', e.target.value ? Number(e.target.value) : 0)}
                     placeholder="e.g. 2000"
-                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-mono outline-none focus:border-indigo-500"
+                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-mono outline-none focus:border-[#FF7A00]"
                   />
                 </div>
 
@@ -622,7 +622,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
                     value={formData.includedKm}
                     onChange={(e) => handleChange('includedKm', e.target.value ? Number(e.target.value) : 0)}
                     placeholder="e.g. 10"
-                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-mono outline-none focus:border-indigo-500"
+                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-mono outline-none focus:border-[#FF7A00]"
                   />
                 </div>
 
@@ -634,7 +634,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
                     value={formData.extraKmRate}
                     onChange={(e) => handleChange('extraKmRate', e.target.value ? Number(e.target.value) : 15)}
                     placeholder="e.g. 15"
-                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-mono outline-none focus:border-indigo-500"
+                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-mono outline-none focus:border-[#FF7A00]"
                   />
                 </div>
 
@@ -646,7 +646,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
                     value={formData.extraHourRate}
                     onChange={(e) => handleChange('extraHourRate', e.target.value ? Number(e.target.value) : '')}
                     placeholder="e.g. 350"
-                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-mono outline-none focus:border-indigo-500"
+                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-mono outline-none focus:border-[#FF7A00]"
                   />
                 </div>
               </div>
@@ -663,7 +663,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
                   <select
                     value={formData.state}
                     onChange={handleStateSelect}
-                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-medium outline-none focus:border-indigo-500"
+                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-medium outline-none focus:border-[#FF7A00]"
                     required
                   >
                     <option value="">-- Select State --</option>
@@ -682,7 +682,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
                     <select
                       value={formData.city}
                       onChange={handleCitySelect}
-                      className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-medium outline-none focus:border-indigo-500"
+                      className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-medium outline-none focus:border-[#FF7A00]"
                       required
                     >
                       <option value="">-- Select City in {formData.state} --</option>
@@ -700,7 +700,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
                       value={formData.city}
                       onChange={(e) => handleChange('city', e.target.value)}
                       placeholder="e.g. Jaipur, Mumbai, Bengaluru"
-                      className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-medium outline-none focus:border-indigo-500"
+                      className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-medium outline-none focus:border-[#FF7A00]"
                     />
                   )}
                 </div>
@@ -714,7 +714,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
                       required
                       placeholder="Enter city name..."
                       onChange={(e) => handleChange('city', e.target.value)}
-                      className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-medium outline-none focus:border-indigo-500"
+                      className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-medium outline-none focus:border-[#FF7A00]"
                     />
                   </div>
                 )}
@@ -728,7 +728,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
                     value={formData.area}
                     onChange={(e) => handleChange('area', e.target.value)}
                     placeholder="e.g. Malviya Nagar Hub, Airport Station"
-                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-medium outline-none focus:border-indigo-500"
+                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-medium outline-none focus:border-[#FF7A00]"
                   />
                 </div>
 
@@ -741,7 +741,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
                     onChange={(e) => handleChange('pincode', e.target.value)}
                     placeholder="e.g. 302017"
                     maxLength={6}
-                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-medium outline-none focus:border-indigo-500"
+                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-medium outline-none focus:border-[#FF7A00]"
                   />
                 </div>
 
@@ -753,7 +753,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
                     value={formData.addressLine}
                     onChange={(e) => handleChange('addressLine', e.target.value)}
                     placeholder="e.g. Plot No 42, Main Road, Near Metro Gate 3"
-                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-medium outline-none focus:border-indigo-500"
+                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-medium outline-none focus:border-[#FF7A00]"
                   />
                 </div>
 
@@ -765,7 +765,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
                     value={formData.landmark}
                     onChange={(e) => handleChange('landmark', e.target.value)}
                     placeholder="e.g. Opposite Central Mall / Railway Station Parking"
-                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-medium outline-none focus:border-indigo-500"
+                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-medium outline-none focus:border-[#FF7A00]"
                   />
                 </div>
               </div>
@@ -783,7 +783,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
 
                 <div>
                   <label className="block text-slate-700 font-semibold mb-1 flex items-center gap-1">
-                    <Gauge size={13} className="text-indigo-600" />
+                    <Gauge size={13} className="text-[#FF7A00]" />
                     <span>Odometer Reading (KM)</span>
                   </label>
                   <input
@@ -792,7 +792,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
                     value={formData.odometerReading}
                     onChange={(e) => handleChange('odometerReading', e.target.value !== '' ? Number(e.target.value) : 0)}
                     placeholder="e.g. 15400"
-                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-mono outline-none focus:border-indigo-500"
+                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-mono outline-none focus:border-[#FF7A00]"
                   />
                 </div>
 
@@ -808,7 +808,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
                     value={formData.fuelLevel}
                     onChange={(e) => handleChange('fuelLevel', e.target.value !== '' ? Number(e.target.value) : '')}
                     placeholder="e.g. 85"
-                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-mono outline-none focus:border-indigo-500"
+                    className="w-full border border-slate-300 rounded-lg p-2 bg-white text-slate-900 font-mono outline-none focus:border-[#FF7A00]"
                   />
                 </div>
               </div>
@@ -834,7 +834,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
               <button
                 type="submit"
                 disabled={loading}
-                className="px-5 py-2 bg-indigo-600 text-white rounded-lg font-semibold hover:bg-indigo-700 disabled:opacity-50 transition flex items-center gap-1.5 shadow-sm"
+                className="px-5 py-2 cd-vendor-brand-gradient text-white rounded-lg font-semibold hover:opacity-95 disabled:opacity-50 transition flex items-center gap-1.5 shadow-sm"
               >
                 {loading ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
                 <span>{loading ? 'Saving...' : 'Save All Changes'}</span>

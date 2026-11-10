@@ -118,7 +118,7 @@ export const notificationsApi = {
       const bannerPayload = {
         title: title.trim(),
         subtitle: message.trim(),
-        imageUrl: 'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80',
+        imageUrl: '',
         position: 'POPUP',
         isActive: true,
       };

@@ -225,7 +225,7 @@ export default function VendorReportsAndSupportTab({
                 onClick={() => setActiveSubTab(tab.id)}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition ${
                   activeSubTab === tab.id
-                    ? 'bg-indigo-600 text-white shadow-sm'
+                    ? 'cd-vendor-brand-gradient text-white shadow-sm'
                     : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
                 }`}
               >
@@ -337,7 +337,7 @@ export default function VendorReportsAndSupportTab({
             </div>
             <button
               onClick={markAllRead}
-              className="text-xs font-semibold text-indigo-600 hover:underline bg-indigo-50 px-3 py-1.5 rounded-lg"
+              className="text-xs font-semibold text-[#FF7A00] hover:underline bg-orange-50 px-3 py-1.5 rounded-lg"
             >
               Mark all as read
             </button>
@@ -347,8 +347,8 @@ export default function VendorReportsAndSupportTab({
           <div className="divide-y">
             {notifications.length === 0 && <p className="p-8 text-center text-xs text-slate-500">No notifications returned by the backend.</p>}
             {notifications.map((n) => (
-              <div key={n.id} className={`p-4 flex items-start gap-3 transition ${(n.unread ?? !n.isRead) ? 'bg-indigo-50/40' : 'bg-white'}`}>
-                <div className={`mt-0.5 p-2 rounded-xl ${(n.unread ?? !n.isRead) ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-500'}`}>
+              <div key={n.id} className={`p-4 flex items-start gap-3 transition ${(n.unread ?? !n.isRead) ? 'bg-orange-50/40' : 'bg-white'}`}>
+                <div className={`mt-0.5 p-2 rounded-xl ${(n.unread ?? !n.isRead) ? 'cd-vendor-brand-gradient text-white' : 'bg-slate-100 text-slate-500'}`}>
                   <Bell className="h-4 w-4" />
                 </div>
                 <div className="flex-1">
@@ -374,7 +374,7 @@ export default function VendorReportsAndSupportTab({
             </div>
             <button
               onClick={() => supportSection === 'TICKETS' ? setShowNewTicketModal(true) : setShowNewDisputeModal(true)}
-              className="inline-flex items-center gap-1.5 bg-indigo-600 text-white px-4 py-2 rounded-lg text-xs font-semibold hover:bg-indigo-700 shadow-sm"
+              className="inline-flex items-center gap-1.5 cd-vendor-brand-gradient text-white px-4 py-2 rounded-lg text-xs font-semibold hover:opacity-95 shadow-sm"
             >
               <Plus className="h-4 w-4" /> {supportSection === 'TICKETS' ? 'Raise New Ticket' : 'Raise Dispute'}
             </button>
@@ -389,7 +389,7 @@ export default function VendorReportsAndSupportTab({
                 key={section}
                 type="button"
                 onClick={() => setSupportSection(section)}
-                className={`rounded-lg px-3 py-2 text-xs font-semibold ${supportSection === section ? 'bg-indigo-600 text-white' : 'border border-slate-200 bg-white text-slate-600'}`}
+                className={`rounded-lg px-3 py-2 text-xs font-semibold ${supportSection === section ? 'cd-vendor-brand-gradient text-white' : 'border border-slate-200 bg-white text-slate-600'}`}
               >
                 {label}
               </button>
@@ -450,7 +450,7 @@ export default function VendorReportsAndSupportTab({
                           <td className="p-4">{dispute.disputeType || 'Unavailable'}</td>
                           <td className="p-4">{dispute.createdAt ? new Date(dispute.createdAt).toLocaleDateString('en-IN') : 'Unavailable'}</td>
                           <td className="p-4">{dispute.status || 'Unavailable'}</td>
-                          <td className="p-4"><button type="button" onClick={() => void openDispute(dispute)} className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 font-semibold text-indigo-700"><MessageSquare className="h-3.5 w-3.5" /> View</button></td>
+                          <td className="p-4"><button type="button" onClick={() => void openDispute(dispute)} className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 font-semibold text-[#E56A00]"><MessageSquare className="h-3.5 w-3.5" /> View</button></td>
                         </tr>
                       ))}
                     </tbody>
@@ -510,7 +510,7 @@ export default function VendorReportsAndSupportTab({
                     </button>
                     <button
                       type="submit"
-                      className="px-5 py-2 bg-indigo-600 text-white rounded-lg font-semibold hover:bg-indigo-700"
+                      className="px-5 py-2 cd-vendor-brand-gradient text-white rounded-lg font-semibold hover:opacity-95"
                     >
                       Submit Ticket
                     </button>
@@ -548,7 +548,7 @@ export default function VendorReportsAndSupportTab({
                 {disputesError && <p role="alert" className="text-xs text-rose-700">{disputesError}</p>}
                 <div className="flex justify-end gap-2">
                   <button type="button" disabled={submittingDispute} onClick={() => setShowNewDisputeModal(false)} className="rounded-lg bg-slate-100 px-4 py-2 text-xs font-semibold text-slate-700">Cancel</button>
-                  <button type="submit" disabled={submittingDispute || bookings.length === 0} className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">{submittingDispute ? 'Submitting…' : 'Submit dispute'}</button>
+                  <button type="submit" disabled={submittingDispute || bookings.length === 0} className="rounded-lg cd-vendor-brand-gradient px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">{submittingDispute ? 'Submitting…' : 'Submit dispute'}</button>
                 </div>
               </form>
             </div>
@@ -577,7 +577,7 @@ export default function VendorReportsAndSupportTab({
                 </div>
                 <form onSubmit={handleDisputeMessage} className="flex gap-2">
                   <input value={disputeMessage} onChange={(e) => setDisputeMessage(e.target.value)} maxLength={5000} placeholder="Reply to this dispute…" className="min-w-0 flex-1 rounded-lg border px-3 py-2 text-xs" />
-                  <button type="submit" disabled={savingDisputeMessage || !disputeMessage.trim() || ['RESOLVED', 'REJECTED'].includes(selectedDispute.status)} className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">{savingDisputeMessage ? 'Sending…' : 'Send'}</button>
+                  <button type="submit" disabled={savingDisputeMessage || !disputeMessage.trim() || ['RESOLVED', 'REJECTED'].includes(selectedDispute.status)} className="rounded-lg cd-vendor-brand-gradient px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">{savingDisputeMessage ? 'Sending…' : 'Send'}</button>
                 </form>
               </div>
             </div>

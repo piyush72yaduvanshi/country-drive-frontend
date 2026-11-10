@@ -14,7 +14,7 @@ export default function LiveCameraModal({
   guidanceText = 'Align the vehicle angle or document clearly within the guide frame.',
   defaultFacingMode = 'environment',
   filenamePrefix = 'vehicle_capture',
-  themeColor = '#4F46E5', // Indigo-600
+  themeColor = '#FF7900', // CountryDrive Primary Orange
 }) {
   const [facingMode, setFacingMode] = useState(defaultFacingMode);
   const [stream, setStream] = useState(null);
@@ -273,7 +273,7 @@ export default function LiveCameraModal({
 
           {cameraLoading && !capturedImage && (
             <div className="text-center text-white p-6">
-              <RefreshCw size={24} className="animate-spin mx-auto mb-2 text-indigo-400" />
+              <RefreshCw size={24} className="animate-spin mx-auto mb-2 text-[#FF7900]" />
               <p className="text-xs font-semibold">Accessing camera...</p>
             </div>
           )}

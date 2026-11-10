@@ -7,6 +7,7 @@ const platformLinks = [
   { label: 'Home', to: '/' },
   { label: 'Browse vehicles', to: '/vehicles' },
   { label: 'How it works', to: '/how-it-works' },
+  { label: 'Become a Host', href: 'http://localhost:5175/host' },
 ];
 
 const supportLinks = [
@@ -46,7 +47,13 @@ function FooterColumn({ title, links }) {
       <h2 className="footer-heading">{title}</h2>
       <ul className="footer-links">
         {links.map((link) => (
-          <li key={link.to}><Link to={link.to}>{link.label}</Link></li>
+          <li key={link.to || link.href}>
+            {link.href ? (
+              <a href={link.href} target="_blank" rel="noopener noreferrer">{link.label}</a>
+            ) : (
+              <Link to={link.to}>{link.label}</Link>
+            )}
+          </li>
         ))}
       </ul>
     </div>

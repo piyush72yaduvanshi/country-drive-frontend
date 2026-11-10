@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { bookingService } from '../../services/bookingService';
+import { getVehicleImage } from '../../services/vehicleService';
 import { BookingRowSkeleton } from '../common/SkeletonCard';
 import VehicleImage from '../vehicle/VehicleImage';
 import { useToast } from '../../context/ToastContext';
@@ -19,9 +20,11 @@ import {
 } from 'lucide-react';
 
 function BookingVehicleImage({ vehicle, alt }) {
+  const imgSrc = vehicle?.image || getVehicleImage(vehicle);
   return (
     <VehicleImage
       vehicle={vehicle}
+      src={imgSrc}
       alt={alt}
       className="booking-card-thumb"
       loading="lazy"
@@ -243,10 +246,19 @@ export default function MyBookingsSection() {
 
             const badge = getStatusBadge(b.status);
             const bookingRef = b.bookingNumber || (b.id ? b.id.slice(0, 8).toUpperCase() : 'CD-TRIP');
-            const pickupLocation = vehicle.area
+            const hubMatch = typeof vehicle.description === 'string'
+              ? vehicle.description.match(/\[Pickup Hub:\s*([^|\]]+)/i)
+              : null;
+            const pickupLocation = b.pickupLocation?.name
+              ? b.pickupLocation.name
+              : b.pickupLocation?.area && b.pickupLocation?.city
+              ? `${b.pickupLocation.area}, ${b.pickupLocation.city}`
+              : hubMatch && hubMatch[1]?.trim()
+              ? (vehicle.city && !hubMatch[1].toLowerCase().includes(vehicle.city.toLowerCase()) ? `${hubMatch[1].trim()}, ${vehicle.city}` : hubMatch[1].trim())
+              : vehicle.area
               ? `${vehicle.area}, ${vehicle.city || 'Hub'}`
               : vehicle.city
-              ? `${vehicle.city} Station Hub`
+              ? `${vehicle.city}${vehicle.state ? `, ${vehicle.state}` : ' Central Hub'}`
               : 'Station Hub';
 
             const startDate = b.startAt
@@ -321,13 +333,20 @@ export default function MyBookingsSection() {
                   <div className="booking-price-summary">
                     <span className="booking-price-label">Total Paid</span>
                     <strong className="booking-price-val">
-                      ₹{Number(b.totalAmount || 0).toLocaleString('en-IN')}
+                      ₹{((Number(b.totalAmount) || 0) + (Number(b.securityDepositAmount) || 0)).toLocaleString('en-IN')}
                     </strong>
-                    {b.securityDepositAmount ? (
-                      <span className="booking-deposit-label">
-                        + ₹{Number(b.securityDepositAmount).toLocaleString('en-IN')} refundable deposit
-                      </span>
-                    ) : null}
+                    <div className="booking-deposit-label" style={{ display: 'flex', flexDirection: 'column', gap: '2px', marginTop: '2px' }}>
+                      {(Number(b.discountAmount) > 0 || Number(b.pricingSnapshot?.couponDiscount) > 0) && (
+                        <span style={{ color: '#059669', fontWeight: 600 }}>
+                          Offer: -₹{Number(b.discountAmount || b.pricingSnapshot?.couponDiscount || 0).toLocaleString('en-IN')}
+                        </span>
+                      )}
+                      {b.securityDepositAmount ? (
+                        <span>
+                          Includes ₹{Number(b.securityDepositAmount).toLocaleString('en-IN')} deposit
+                        </span>
+                      ) : null}
+                    </div>
                   </div>
 
                   <div className="booking-card-actions">

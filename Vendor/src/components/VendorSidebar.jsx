@@ -21,7 +21,8 @@ import {
   Menu,
   X,
   Sparkles,
-  ChevronDown
+  ChevronDown,
+  ExternalLink
 } from 'lucide-react';
 
 export default function VendorSidebar({
@@ -56,14 +57,14 @@ export default function VendorSidebar({
           label: 'My Vehicles',
           icon: Car,
           badge: counts.vehicles > 0 ? String(counts.vehicles) : undefined,
-          badgeColor: 'bg-indigo-100 text-indigo-700',
+          badgeColor: 'bg-[#FFF3E8] text-[#FF7900] font-semibold',
         },
         {
           id: 'add_vehicle_action',
           label: 'Add Vehicle',
           icon: PlusCircle,
           isAction: true,
-          actionColor: 'text-indigo-600 hover:text-indigo-700 font-semibold',
+          actionColor: 'text-[#FF7900] hover:text-[#E86B00] font-semibold',
         },
       ],
     },
@@ -170,14 +171,14 @@ export default function VendorSidebar({
       {/* Brand Header */}
       <div className="flex h-16 items-center justify-between border-b border-slate-800 px-4">
         <div className="flex items-center gap-3 overflow-hidden">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-violet-500 shadow-md shadow-indigo-500/25">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FF7900] shadow-sm">
             <Car className="h-5 w-5 text-white" />
           </div>
           {!collapsed && (
             <div className="min-w-0">
               <span className="flex items-center gap-1.5 text-base font-extrabold tracking-tight text-white">
                 CountryDrive
-                <span className="rounded bg-indigo-500/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-indigo-300">
+                <span className="rounded bg-[#FFF3E8] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#FF7900]">
                   Vendor
                 </span>
               </span>
@@ -215,7 +216,7 @@ export default function VendorSidebar({
         {!collapsed ? (
           <div className="flex w-full items-center justify-between rounded-xl border border-slate-800 bg-slate-800/60 p-2.5 text-left">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-tr from-indigo-600 to-violet-500 text-white font-bold text-xs ring-2 ring-indigo-500/30">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FF7900] text-white font-bold text-xs ring-2 ring-[#FF7900]/20">
                 {currentHost?.name?.slice(0, 2).toUpperCase() || 'VP'}
               </div>
               <div className="min-w-0">
@@ -230,14 +231,14 @@ export default function VendorSidebar({
                 </p>
               </div>
             </div>
-            <span className="text-[10px] px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-bold uppercase tracking-wider">
+            <span className="text-[10px] px-2 py-0.5 rounded bg-[#FFF3E8]/10 text-orange-400 font-bold uppercase tracking-wider border border-orange-500/20">
               {currentHost?.role || 'HOST'}
             </span>
           </div>
         ) : (
           <div className="flex justify-center py-1">
             <div
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-tr from-indigo-600 to-violet-500 text-white font-bold text-xs ring-2 ring-indigo-500/30 cursor-pointer"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FF7900] text-white font-bold text-xs ring-2 ring-[#FF7900]/20 cursor-pointer"
               title={`${currentHost?.name || 'Vendor'} (${currentHost?.phone || ''})`}
               onClick={() => setCollapsed(false)}
             >
@@ -269,16 +270,16 @@ export default function VendorSidebar({
                   title={collapsed ? item.label : undefined}
                   className={`group relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-medium transition-all ${
                     item.isAction
-                      ? 'border border-dashed border-indigo-500/50 bg-indigo-500/10 text-indigo-300 hover:bg-indigo-500/20 hover:border-indigo-400'
+                      ? 'border border-dashed border-[#FF7900]/50 bg-orange-500/10 text-[#FF7900] hover:bg-orange-500/20 hover:border-[#FF7900]'
                       : isActive
-                      ? 'bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-semibold shadow-md shadow-indigo-600/30'
+                      ? 'bg-[#FF7900] text-white font-semibold shadow-sm shadow-orange-600/20'
                       : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                   }`}
                 >
                   <IconComp
                     className={`h-4 w-4 shrink-0 transition-transform group-hover:scale-110 ${
                       item.isAction
-                        ? 'text-indigo-400'
+                        ? 'text-[#FF7900]'
                         : isActive
                         ? 'text-white'
                         : 'text-slate-400 group-hover:text-slate-200'
@@ -323,6 +324,15 @@ export default function VendorSidebar({
             <span className="text-[10px] text-slate-400 font-mono">v2.4 Live</span>
           </div>
         )}
+
+        <a
+          href="/host"
+          className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-[#FF7900] transition"
+          title={collapsed ? 'Host Overview' : undefined}
+        >
+          <ExternalLink className="h-4 w-4 shrink-0 text-slate-400" />
+          {!collapsed && <span>Host Overview Page</span>}
+        </a>
 
         <button
           type="button"

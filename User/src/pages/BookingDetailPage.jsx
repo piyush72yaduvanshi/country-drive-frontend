@@ -572,26 +572,32 @@ export default function BookingDetailPage() {
               <div className="invoice-rows">
                 <div className="invoice-row">
                   <span>Base Rental Subtotal</span>
-                  <span>₹{Number(booking.subtotal) || 0}</span>
+                  <span>₹{Number(booking.subtotal || booking.pricingSnapshot?.baseRentalAmount || 0).toLocaleString('en-IN')}</span>
                 </div>
+                {(Number(booking.discountAmount) > 0 || Number(booking.pricingSnapshot?.couponDiscount) > 0) && (
+                  <div className="invoice-row" style={{ color: '#059669', fontWeight: 600 }}>
+                    <span>Offer / Promo Discount</span>
+                    <span>-₹{Number(booking.discountAmount || booking.pricingSnapshot?.couponDiscount || 0).toLocaleString('en-IN')}</span>
+                  </div>
+                )}
                 <div className="invoice-row">
                   <span>Platform Facilitation Fee</span>
-                  <span>₹{Number(booking.platformFee) || 99}</span>
+                  <span>₹{Number(booking.platformFee || booking.pricingSnapshot?.platformFee || 99).toLocaleString('en-IN')}</span>
                 </div>
                 <div className="invoice-row">
                   <span>GST (18%)</span>
-                  <span>₹{Number(booking.taxAmount) || 0}</span>
+                  <span>₹{Number(booking.taxAmount || booking.pricingSnapshot?.taxAmount || 0).toLocaleString('en-IN')}</span>
                 </div>
                 <div className="invoice-row invoice-deposit">
                   <span>Refundable Security Deposit</span>
-                  <span>₹{Number(booking.securityDepositAmount) || 0}</span>
+                  <span>₹{Number(booking.securityDepositAmount || booking.pricingSnapshot?.securityDepositAmount || 0).toLocaleString('en-IN')}</span>
                 </div>
               </div>
 
               <div className="invoice-divider"></div>
 
               <div className="invoice-total">
-                <span>Total Booking Amount</span>
+                <span>Total Amount Paid</span>
                 <strong>
                   ₹{((Number(booking.totalAmount) || 0) + (Number(booking.securityDepositAmount) || 0)).toLocaleString('en-IN')}
                 </strong>

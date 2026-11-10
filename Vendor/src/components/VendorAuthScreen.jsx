@@ -1,396 +1,504 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  Car,
-  Lock,
-  Phone,
-  User,
-  Mail,
-  Building2,
-  ArrowRight,
-  ShieldCheck,
   AlertCircle,
-  Loader2,
+  ArrowLeft,
+  ArrowRight,
+  Building2,
+  Car,
   CheckCircle2,
   Eye,
-  EyeOff
+  EyeOff,
+  Loader2,
+  Lock,
+  Mail,
+  Phone,
+  ShieldCheck,
+  User,
 } from 'lucide-react';
 import { vendorApi } from '../lib/api';
 
-export default function VendorAuthScreen({ onAuthSuccess, sessionError = '' }) {
-  const [mode, setMode] = useState('login'); // 'login' | 'register'
+const initialCountdown = 30;
+
+function isValidPhone(phone) {
+  return /^\+?[0-9]{10,15}$/.test(phone.replace(/[\s()-]/g, ''));
+}
+
+function getPasswordError(password) {
+  if (password.length < 8) return 'Password must be at least 8 characters.';
+  if (password.length > 128) return 'Password must be 128 characters or fewer.';
+  if (!/[A-Z]/.test(password)) return 'Include at least one uppercase letter.';
+  if (!/[a-z]/.test(password)) return 'Include at least one lowercase letter.';
+  if (!/[0-9]/.test(password)) return 'Include at least one number.';
+  if (!/[^A-Za-z0-9]/.test(password)) return 'Include at least one special character.';
+  return '';
+}
+
+export default function VendorAuthScreen({ onAuthSuccess, sessionError = '', initialMode = 'login', onBackToLanding }) {
+  const [mode, setMode] = useState(initialMode || 'login');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [phone, setPhone] = useState('');
+  const [otp, setOtp] = useState('');
+  const [countdown, setCountdown] = useState(0);
+  const [resetOtpSent, setResetOtpSent] = useState(false);
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [businessName, setBusinessName] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
 
-  // Login Form State
-  const [loginPhone, setLoginPhone] = useState('');
-  const [loginPassword, setLoginPassword] = useState('');
+  useEffect(() => {
+    if (initialMode) {
+      setMode(initialMode);
+    }
+  }, [initialMode]);
 
-  // Register Form State
-  const [regName, setRegName] = useState('');
-  const [regPhone, setRegPhone] = useState('');
-  const [regEmail, setRegEmail] = useState('');
-  const [regBusinessName, setRegBusinessName] = useState('');
-  const [regPassword, setRegPassword] = useState('');
-  const [regConfirmPassword, setRegConfirmPassword] = useState('');
+  useEffect(() => {
+    if (countdown <= 0) return undefined;
+    const timer = window.setTimeout(() => setCountdown((value) => value - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [countdown]);
 
-  const handleLoginSubmit = async (e) => {
-    e.preventDefault();
+  const clearAlerts = () => {
     setError('');
     setSuccess('');
+  };
 
-    if (!loginPhone.trim()) {
-      setError('Please enter your registered mobile number.');
-      return;
+  const changeMode = (nextMode) => {
+    setMode(nextMode);
+    setOtp('');
+    setCountdown(0);
+    setResetOtpSent(false);
+    clearAlerts();
+  };
+
+  const validatePhone = (value) => {
+    if (!isValidPhone(value.trim())) {
+      setError('Enter a valid phone number with 10 to 15 digits.');
+      return false;
     }
-    if (!loginPassword) {
-      setError('Please enter your password.');
+    return true;
+  };
+
+  const sendVerificationCode = async (targetPhone) => {
+    const result = await vendorApi.sendOtp(targetPhone);
+    setPhone(targetPhone.trim());
+    setOtp('');
+    setMode('verify');
+    setCountdown(initialCountdown);
+    setSuccess('Verification code sent. Enter the 6-digit code to access your vendor account.');
+    if (import.meta.env.DEV && result?.debugOtp) {
+      setSuccess(`Development OTP: ${result.debugOtp}`);
+    }
+  };
+
+  const handleLoginSubmit = async (event) => {
+    event.preventDefault();
+    clearAlerts();
+    if (!validatePhone(phone)) return;
+    if (!password) {
+      setError('Enter your password.');
       return;
     }
 
     try {
       setLoading(true);
-      const res = await vendorApi.login(loginPhone.trim(), loginPassword);
-      if (res?.token) {
-        if (res.user?.role !== 'HOST') {
-          await vendorApi.logout();
-          throw new Error('This account is not authorized to access the Vendor Panel.');
-        }
-        setSuccess('Authentication successful! Loading vendor workspace...');
-        if (onAuthSuccess) await onAuthSuccess(res.user, res.token);
-      } else {
+      const result = await vendorApi.login(phone.trim(), password);
+      if (!result?.token || !result.user) {
         throw new Error('Login failed. Please verify your credentials.');
       }
-    } catch (err) {
-      setError(err?.message || 'Invalid credentials or host account not found.');
+      if (result.user.role !== 'HOST') {
+        await vendorApi.logout();
+        throw new Error('This account is not authorized to access the Vendor Panel.');
+      }
+      if (!result.user.isPhoneVerified) {
+        await sendVerificationCode(phone);
+        return;
+      }
+      setSuccess('Authentication successful. Loading your vendor workspace...');
+      await onAuthSuccess?.(result.user, result.token);
+    } catch (requestError) {
+      setError(requestError?.message || 'Unable to sign in. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleRegisterSubmit = async (e) => {
-    e.preventDefault();
-    setError('');
-    setSuccess('');
-
-    if (!regPhone.trim()) {
-      setError('Mobile number is required for host registration.');
+  const handleRegisterSubmit = async (event) => {
+    event.preventDefault();
+    clearAlerts();
+    if (name.trim().length < 2) {
+      setError('Enter your full name (at least 2 characters).');
       return;
     }
-    if (!regPassword) {
-      setError('Password is required.');
+    if (!validatePhone(phone)) return;
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError('Enter a valid email address.');
       return;
     }
-    if (regPassword.length < 8) {
-      setError('Password must be at least 8 characters long.');
+    const passwordError = getPasswordError(password);
+    if (passwordError) {
+      setError(passwordError);
       return;
     }
-    if (regPassword !== regConfirmPassword) {
+    if (password !== confirmPassword) {
       setError('Passwords do not match.');
       return;
     }
 
     try {
       setLoading(true);
-      const res = await vendorApi.register({
-        name: regName.trim() || undefined,
-        phone: regPhone.trim(),
-        email: regEmail.trim() || undefined,
-        businessName: regBusinessName.trim() || undefined,
-        password: regPassword,
+      const result = await vendorApi.register({
+        name: name.trim(),
+        phone: phone.trim(),
+        email: email.trim() || undefined,
+        businessName: businessName.trim() || undefined,
+        password,
       });
-
-      if (res?.token) {
-        setSuccess('Account created successfully! Welcome to CountryDrive Partner Central.');
-        if (onAuthSuccess) await onAuthSuccess(res.user, res.token);
-      } else {
+      if (!result?.token || !result.user) {
         throw new Error('Registration failed. Please check your details.');
       }
-    } catch (err) {
-      setError(err?.message || 'Registration failed. Phone number might already be registered.');
+      await sendVerificationCode(phone);
+    } catch (requestError) {
+      setError(requestError?.message || 'Registration failed. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
+  const handleVerifySubmit = async (event) => {
+    event.preventDefault();
+    clearAlerts();
+    if (!/^\d{6}$/.test(otp)) {
+      setError('Enter the 6-digit verification code.');
+      return;
+    }
+
+    try {
+      setLoading(true);
+      await vendorApi.verifyOtp(phone, otp);
+      const user = await vendorApi.getProfile();
+      if (user?.role !== 'HOST') {
+        await vendorApi.logout();
+        throw new Error('This account is not authorized to access the Vendor Panel.');
+      }
+      if (!user.isPhoneVerified) {
+        throw new Error('Phone verification is not complete. Please try again.');
+      }
+      setSuccess('Phone verified. Loading your vendor workspace...');
+      await onAuthSuccess?.(user, localStorage.getItem('vendor_token'));
+    } catch (requestError) {
+      setError(requestError?.message || 'Could not verify the code. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleForgotPassword = async (event) => {
+    event.preventDefault();
+    clearAlerts();
+    if (!validatePhone(phone)) return;
+
+    try {
+      setLoading(true);
+      if (!resetOtpSent) {
+        const result = await vendorApi.forgotPassword(phone.trim());
+        setResetOtpSent(true);
+        setCountdown(initialCountdown);
+        setSuccess('Password reset code sent to your registered phone.');
+        if (import.meta.env.DEV && result?.debugOtp) {
+          setSuccess(`Development reset OTP: ${result.debugOtp}`);
+        }
+        return;
+      }
+      if (!/^\d{6}$/.test(otp)) {
+        setError('Enter the 6-digit password reset code.');
+        return;
+      }
+      const passwordError = getPasswordError(password);
+      if (passwordError) {
+        setError(passwordError);
+        return;
+      }
+      if (password !== confirmPassword) {
+        setError('Passwords do not match.');
+        return;
+      }
+      await vendorApi.resetPassword(phone.trim(), otp, password);
+      changeMode('login');
+      setPassword('');
+      setConfirmPassword('');
+      setSuccess('Password updated. Sign in with your new password.');
+    } catch (requestError) {
+      setError(requestError?.message || 'Unable to reset your password. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResendCode = async () => {
+    clearAlerts();
+    try {
+      setLoading(true);
+      if (mode === 'verify') {
+        await vendorApi.sendOtp(phone);
+        setSuccess('A new verification code has been sent.');
+      } else {
+        const result = await vendorApi.forgotPassword(phone);
+        setSuccess('A new password reset code has been sent.');
+        if (import.meta.env.DEV && result?.debugOtp) {
+          setSuccess(`Development reset OTP: ${result.debugOtp}`);
+        }
+      }
+      setCountdown(initialCountdown);
+    } catch (requestError) {
+      setError(requestError?.message || 'Unable to resend the code. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fieldClass = 'w-full rounded-xl border border-slate-200 bg-white py-3 pl-11 pr-4 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100';
+  const labelClass = 'mb-1.5 block text-sm font-semibold text-slate-700';
+  const primaryButtonClass = 'flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FFA742] via-[#FF7A00] to-[#E65C00] px-4 py-3 text-sm font-bold text-white shadow-lg shadow-orange-200 transition hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 disabled:cursor-not-allowed disabled:opacity-60';
+
+  const renderPhoneField = (label = 'Mobile number') => (
+    <div>
+      <label className={labelClass} htmlFor="vendor-phone">{label}</label>
+      <div className="relative">
+        <Phone aria-hidden="true" className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+        <input
+          id="vendor-phone"
+          type="tel"
+          autoComplete="tel"
+          inputMode="tel"
+          maxLength={16}
+          required
+          value={phone}
+          onChange={(event) => setPhone(event.target.value)}
+          placeholder="10-digit mobile number"
+          className={`${fieldClass} font-mono`}
+        />
+      </div>
+    </div>
+  );
+
+  const renderOtpField = () => (
+    <div>
+      <label className={labelClass} htmlFor="vendor-otp">6-digit verification code</label>
+      <input
+        id="vendor-otp"
+        type="text"
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        pattern="[0-9]{6}"
+        maxLength={6}
+        required
+        value={otp}
+        onChange={(event) => setOtp(event.target.value.replace(/\D/g, '').slice(0, 6))}
+        className={`${fieldClass} text-center font-mono text-lg tracking-[0.35em]`}
+        aria-describedby="otp-help"
+      />
+      <p id="otp-help" className="mt-2 text-xs text-slate-500">Code sent to {phone}.</p>
+    </div>
+  );
+
+  const renderPasswordField = (label, value, setValue, autoComplete = 'new-password') => (
+    <div>
+      <label className={labelClass} htmlFor={`vendor-${label.toLowerCase().replace(/\s/g, '-')}`}>{label}</label>
+      <div className="relative">
+        <Lock aria-hidden="true" className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+        <input
+          id={`vendor-${label.toLowerCase().replace(/\s/g, '-')}`}
+          type={showPassword ? 'text' : 'password'}
+          autoComplete={autoComplete}
+          minLength={8}
+          maxLength={128}
+          required
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+          placeholder={label === 'Password' ? 'At least 8 characters' : 'Re-enter your password'}
+          className={`${fieldClass} pr-12`}
+        />
+        <button
+          type="button"
+          onClick={() => setShowPassword((value) => !value)}
+          className="absolute right-3 top-2.5 rounded-lg p-1 text-slate-500 hover:text-orange-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500"
+          aria-label={showPassword ? 'Hide password' : 'Show password'}
+        >
+          {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+        </button>
+      </div>
+    </div>
+  );
+
   return (
-    <div className="min-h-screen w-full bg-slate-950 flex flex-col justify-center items-center px-4 py-8 relative overflow-hidden select-none">
-      {/* Background Glow Accents */}
-      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-indigo-600/15 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-violet-600/15 rounded-full blur-3xl pointer-events-none" />
-
-      {/* Main Card */}
-      <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl p-6 sm:p-8 z-10 backdrop-blur-xl">
-        {/* Brand Header */}
-        <div className="flex flex-col items-center text-center mb-6">
-          <div className="h-14 w-14 rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-violet-500 flex items-center justify-center shadow-lg shadow-indigo-500/30 mb-3">
-            <Car className="h-7 w-7 text-white" />
-          </div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-              CountryDrive
-            </h1>
-            <span className="rounded-full bg-indigo-500/20 px-2.5 py-0.5 text-[11px] font-bold text-indigo-300 uppercase tracking-wider border border-indigo-500/30">
-              Vendor
-            </span>
-          </div>
-          <p className="text-xs text-slate-400 mt-1">
-            Host Partner Central • Fleet & Revenue Management
-          </p>
-        </div>
-
-        {/* Tab Switcher */}
-        <div className="grid grid-cols-2 p-1 bg-slate-800/80 rounded-xl mb-6 border border-slate-700/60">
+    <main className="flex min-h-screen w-full items-center justify-center bg-gradient-to-br from-orange-50 via-white to-amber-50 px-4 py-8">
+      <section className="w-full max-w-md rounded-3xl border border-orange-100 bg-white p-6 shadow-xl shadow-orange-100/70 sm:p-8" aria-labelledby="vendor-auth-title">
+        {onBackToLanding && (
           <button
             type="button"
-            onClick={() => {
-              setMode('login');
-              setError('');
-              setSuccess('');
-            }}
-            className={`py-2 text-xs font-bold rounded-lg transition-all ${
-              mode === 'login'
-                ? 'bg-indigo-600 text-white shadow-md'
-                : 'text-slate-400 hover:text-white'
-            }`}
+            onClick={onBackToLanding}
+            className="mb-4 inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-[#FF7900] transition"
           >
-            Sign In
+            <ArrowLeft size={14} /> Back to Host Overview
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode('register');
-              setError('');
-              setSuccess('');
-            }}
-            className={`py-2 text-xs font-bold rounded-lg transition-all ${
-              mode === 'register'
-                ? 'bg-indigo-600 text-white shadow-md'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            New Partner
-          </button>
-        </div>
+        )}
+        <header className="mb-7 text-center">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FFA742] to-[#E65C00] shadow-lg shadow-orange-200">
+            <Car aria-hidden="true" className="h-7 w-7 text-white" />
+          </div>
+          <div className="flex items-center justify-center gap-2">
+            <h1 id="vendor-auth-title" className="text-2xl font-black tracking-tight text-slate-900">CountryDrive</h1>
+            <span className="rounded-full bg-orange-50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-orange-700">Vendor</span>
+          </div>
+          <p className="mt-1 text-sm text-slate-500">Host Partner Central</p>
+        </header>
 
-        {/* Alerts */}
+        {(mode === 'login' || mode === 'register') && (
+          <div className="mb-6 grid grid-cols-2 rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Vendor account access">
+            {[
+              ['login', 'Sign In'],
+              ['register', 'Create Account'],
+            ].map(([tabMode, title]) => (
+              <button
+                key={tabMode}
+                type="button"
+                role="tab"
+                aria-selected={mode === tabMode}
+                onClick={() => changeMode(tabMode)}
+                className={`min-h-10 rounded-lg px-3 text-sm font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500 ${mode === tabMode ? 'bg-gradient-to-r from-[#FFA742] to-[#FF7A00] text-white shadow' : 'text-slate-600 hover:text-orange-700'}`}
+              >
+                {title}
+              </button>
+            ))}
+          </div>
+        )}
+
         {sessionError && (
-          <div role="alert" className="mb-4 flex items-start gap-2 rounded-xl border border-rose-800/60 bg-rose-950/60 p-3 text-xs text-rose-300">
-            <AlertCircle size={15} className="mt-0.5 shrink-0 text-rose-400" />
+          <div role="alert" className="mb-4 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
+            <AlertCircle size={17} className="mt-0.5 shrink-0" />
             <span>{sessionError}</span>
           </div>
         )}
         {error && (
-          <div className="mb-4 p-3 rounded-xl bg-rose-950/60 border border-rose-800/60 text-rose-300 text-xs flex items-start gap-2 animate-in fade-in duration-150">
-            <AlertCircle size={15} className="shrink-0 mt-0.5 text-rose-400" />
+          <div role="alert" className="mb-4 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
+            <AlertCircle size={17} className="mt-0.5 shrink-0" />
             <span>{error}</span>
           </div>
         )}
-
         {success && (
-          <div className="mb-4 p-3 rounded-xl bg-emerald-950/60 border border-emerald-800/60 text-emerald-300 text-xs flex items-center gap-2 animate-in fade-in duration-150">
-            <CheckCircle2 size={15} className="shrink-0 text-emerald-400" />
+          <div role="status" className="mb-4 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
+            <CheckCircle2 size={17} className="mt-0.5 shrink-0" />
             <span>{success}</span>
           </div>
         )}
 
-        {/* LOGIN FORM */}
         {mode === 'login' && (
           <form onSubmit={handleLoginSubmit} className="space-y-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                Registered Mobile Number
-              </label>
-              <div className="relative">
-                <Phone className="absolute left-3.5 top-3 h-4 w-4 text-slate-500" />
-                <input
-                  type="tel"
-                  required
-                  placeholder="e.g. 9820112233 or +919820112233"
-                  value={loginPhone}
-                  onChange={(e) => setLoginPhone(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-800/80 pl-10 pr-4 py-2.5 text-xs text-white placeholder-slate-500 outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition font-mono"
-                />
-              </div>
+            {renderPhoneField('Registered mobile number')}
+            {renderPasswordField('Password', password, setPassword, 'current-password')}
+            <div className="flex justify-end">
+              <button type="button" onClick={() => changeMode('forgot')} className="text-sm font-semibold text-orange-700 hover:text-orange-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500">
+                Forgot password?
+              </button>
             </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                Password
-              </label>
-              <div className="relative">
-                <Lock className="absolute left-3.5 top-3 h-4 w-4 text-slate-500" />
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  placeholder="••••••••••••"
-                  value={loginPassword}
-                  onChange={(e) => setLoginPassword(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-800/80 pl-10 pr-10 py-2.5 text-xs text-white placeholder-slate-500 outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-2.5 text-slate-400 hover:text-white"
-                >
-                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold py-2.5 text-xs shadow-lg shadow-indigo-600/30 transition flex items-center justify-center gap-2 disabled:opacity-50 mt-2"
-            >
-              {loading ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Verifying Credentials...</span>
-                </>
-              ) : (
-                <>
-                  <span>Sign In to Vendor Central</span>
-                  <ArrowRight size={15} />
-                </>
-              )}
+            <button type="submit" disabled={loading} className={primaryButtonClass}>
+              {loading ? <><Loader2 className="h-4 w-4 animate-spin" /> Signing in...</> : <>Sign in to Vendor Central <ArrowRight size={16} /></>}
             </button>
           </form>
         )}
 
-        {/* REGISTER FORM */}
         {mode === 'register' && (
-          <form onSubmit={handleRegisterSubmit} className="space-y-3">
+          <form onSubmit={handleRegisterSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">
-                Full Name
-              </label>
+              <label className={labelClass} htmlFor="vendor-name">Full name</label>
               <div className="relative">
-                <User className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
-                <input
-                  type="text"
-                  placeholder="e.g. Rahul Sharma"
-                  value={regName}
-                  onChange={(e) => setRegName(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-800/80 pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition"
-                />
+                <User aria-hidden="true" className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+                <input id="vendor-name" autoComplete="name" minLength={2} maxLength={150} required value={name} onChange={(event) => setName(event.target.value)} placeholder="Your full name" className={fieldClass} />
               </div>
             </div>
-
+            {renderPhoneField()}
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">
-                Mobile Number *
-              </label>
+              <label className={labelClass} htmlFor="vendor-email">Email address <span className="font-normal text-slate-400">(optional)</span></label>
               <div className="relative">
-                <Phone className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
-                <input
-                  type="tel"
-                  required
-                  placeholder="10-digit mobile number"
-                  value={regPhone}
-                  onChange={(e) => setRegPhone(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-800/80 pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition font-mono"
-                />
+                <Mail aria-hidden="true" className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+                <input id="vendor-email" type="email" autoComplete="email" maxLength={320} value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" className={fieldClass} />
               </div>
             </div>
-
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">
-                Email Address
-              </label>
+              <label className={labelClass} htmlFor="vendor-business">Fleet / business name <span className="font-normal text-slate-400">(optional)</span></label>
               <div className="relative">
-                <Mail className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
-                <input
-                  type="email"
-                  placeholder="host@business.com"
-                  value={regEmail}
-                  onChange={(e) => setRegEmail(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-800/80 pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition"
-                />
+                <Building2 aria-hidden="true" className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+                <input id="vendor-business" autoComplete="organization" maxLength={200} value={businessName} onChange={(event) => setBusinessName(event.target.value)} placeholder="Business name" className={fieldClass} />
               </div>
             </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">
-                Fleet / Business Name (Optional)
-              </label>
-              <div className="relative">
-                <Building2 className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
-                <input
-                  type="text"
-                  placeholder="e.g. Apex Mobility Fleet"
-                  value={regBusinessName}
-                  onChange={(e) => setRegBusinessName(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-800/80 pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">
-                  Password *
-                </label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
-                  <input
-                    type="password"
-                    required
-                    placeholder="Min 8 chars"
-                    value={regPassword}
-                    onChange={(e) => setRegPassword(e.target.value)}
-                    className="w-full rounded-xl border border-slate-700 bg-slate-800/80 pl-9 pr-2 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">
-                  Confirm *
-                </label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
-                  <input
-                    type="password"
-                    required
-                    placeholder="Repeat"
-                    value={regConfirmPassword}
-                    onChange={(e) => setRegConfirmPassword(e.target.value)}
-                    className="w-full rounded-xl border border-slate-700 bg-slate-800/80 pl-9 pr-2 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="pt-2">
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold py-2.5 text-xs shadow-lg shadow-indigo-600/30 transition flex items-center justify-center gap-2 disabled:opacity-50"
-              >
-                {loading ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>Creating Partner Account...</span>
-                  </>
-                ) : (
-                  <>
-                    <span>Register as Fleet Partner</span>
-                    <ArrowRight size={15} />
-                  </>
-                )}
-              </button>
-            </div>
+            {renderPasswordField('Password', password, setPassword)}
+            {renderPasswordField('Confirm password', confirmPassword, setConfirmPassword)}
+            <p className="-mt-2 text-xs leading-relaxed text-slate-500">Use 8–128 characters with uppercase, lowercase, a number, and a special character.</p>
+            <button type="submit" disabled={loading} className={primaryButtonClass}>
+              {loading ? <><Loader2 className="h-4 w-4 animate-spin" /> Creating account...</> : <>Create vendor account <ArrowRight size={16} /></>}
+            </button>
           </form>
         )}
 
-        {/* Commercial Split Guarantee Footer */}
-        <div className="mt-6 pt-4 border-t border-slate-800 flex items-center justify-center gap-2 text-[11px] text-slate-400">
-          <ShieldCheck size={14} className="text-emerald-400" />
-          <span>CountryDrive 80% Host Share Guarantee</span>
-        </div>
-      </div>
-    </div>
+        {mode === 'verify' && (
+          <form onSubmit={handleVerifySubmit} className="space-y-4">
+            <div className="text-center">
+              <h2 className="text-lg font-bold text-slate-900">Verify your phone</h2>
+              <p className="mt-1 text-sm text-slate-500">Verify your number before accessing your vendor account.</p>
+            </div>
+            {renderOtpField()}
+            <button type="submit" disabled={loading} className={primaryButtonClass}>
+              {loading ? <><Loader2 className="h-4 w-4 animate-spin" /> Verifying...</> : <>Verify and continue <ArrowRight size={16} /></>}
+            </button>
+            <div className="text-center text-sm text-slate-500">
+              {countdown > 0 ? <span>Resend code in {countdown}s</span> : (
+                <button type="button" disabled={loading} onClick={handleResendCode} className="font-semibold text-orange-700 hover:text-orange-800 disabled:opacity-60">Resend code</button>
+              )}
+            </div>
+            <button type="button" onClick={() => changeMode('login')} className="flex w-full items-center justify-center gap-2 py-2 text-sm font-semibold text-slate-600 hover:text-orange-700">
+              <ArrowLeft size={15} /> Back to sign in
+            </button>
+          </form>
+        )}
+
+        {mode === 'forgot' && (
+          <form onSubmit={handleForgotPassword} className="space-y-4">
+            <div className="text-center">
+              <h2 className="text-lg font-bold text-slate-900">Reset your password</h2>
+              <p className="mt-1 text-sm text-slate-500">We’ll send a one-time code to your registered phone.</p>
+            </div>
+            {renderPhoneField('Registered mobile number')}
+            {resetOtpSent && (
+              <>
+                {renderOtpField()}
+                {renderPasswordField('Password', password, setPassword)}
+                {renderPasswordField('Confirm password', confirmPassword, setConfirmPassword)}
+                <p className="-mt-2 text-xs leading-relaxed text-slate-500">Use 8–128 characters with uppercase, lowercase, a number, and a special character.</p>
+                <div className="text-center text-sm text-slate-500">
+                  {countdown > 0 ? <span>Resend code in {countdown}s</span> : (
+                    <button type="button" disabled={loading} onClick={handleResendCode} className="font-semibold text-orange-700 hover:text-orange-800 disabled:opacity-60">Resend code</button>
+                  )}
+                </div>
+              </>
+            )}
+            <button type="submit" disabled={loading} className={primaryButtonClass}>
+              {loading ? <><Loader2 className="h-4 w-4 animate-spin" /> Please wait...</> : resetOtpSent ? 'Save new password' : 'Send reset code'}
+            </button>
+            <button type="button" onClick={() => changeMode('login')} className="flex w-full items-center justify-center gap-2 py-2 text-sm font-semibold text-slate-600 hover:text-orange-700">
+              <ArrowLeft size={15} /> Back to sign in
+            </button>
+          </form>
+        )}
+
+        <footer className="mt-6 flex items-center justify-center gap-2 border-t border-slate-100 pt-4 text-xs text-slate-500">
+          <ShieldCheck aria-hidden="true" size={15} className="text-orange-600" />
+          <span>Secure access to CountryDrive Vendor Central</span>
+        </footer>
+      </section>
+    </main>
   );
 }

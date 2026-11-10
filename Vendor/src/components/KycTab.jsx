@@ -225,7 +225,7 @@ export default function KycTab({ currentHost }) {
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Driving Licence</span>
-            <FileText className="h-4 w-4 text-indigo-600" />
+            <FileText className="h-4 w-4 text-[#FF7A00]" />
           </div>
           <p className="text-lg font-bold text-slate-900">
             {documents.some((d) => d.documentType?.includes('LICENSE')) ? 'Uploaded & Logged' : 'Upload Required'}
@@ -238,7 +238,7 @@ export default function KycTab({ currentHost }) {
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Selfie Verification</span>
-            <Camera className="h-4 w-4 text-purple-600" />
+            <Camera className="h-4 w-4 text-[#FF7900]" />
           </div>
           <p className="text-lg font-bold text-slate-900">
             {selfie?.status === 'VERIFIED' ? 'Facial Match Verified' : selfie?.status === 'REJECTED' ? 'Selfie Rejected' : selfie ? 'Under Review' : 'Not Submitted'}
@@ -250,7 +250,7 @@ export default function KycTab({ currentHost }) {
             <button
               type="button"
               onClick={() => setCameraModalTarget({ type: 'selfie', label: 'Vendor Live Selfie', facingMode: 'user' })}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 border border-indigo-200 px-3 py-1.5 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100 transition shadow-xs"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-orange-50 border border-orange-200 px-3 py-1.5 text-[11px] font-semibold text-[#E56A00] hover:bg-orange-100 transition shadow-xs"
             >
               <Camera size={13} />
               <span>Live Selfie Camera</span>
@@ -261,7 +261,7 @@ export default function KycTab({ currentHost }) {
               <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setSelfieFile(e.target.files?.[0] || null)} className="hidden" />
             </label>
             {selfieFile && (
-              <button type="button" disabled={uploadingSelfie} onClick={handleUploadSelfie} className="rounded-lg bg-indigo-600 px-3.5 py-1.5 text-[11px] font-semibold text-white disabled:opacity-50 shadow-xs">
+              <button type="button" disabled={uploadingSelfie} onClick={handleUploadSelfie} className="rounded-lg cd-vendor-brand-gradient px-3.5 py-1.5 text-[11px] font-semibold text-white disabled:opacity-50 shadow-xs">
                 {uploadingSelfie ? 'Uploading…' : 'Submit Selfie'}
               </button>
             )}
@@ -272,7 +272,7 @@ export default function KycTab({ currentHost }) {
       {/* Upload New Document Form */}
       <div className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
         <div className="border-b border-slate-200 bg-slate-50/50 px-5 py-4 flex items-center gap-2">
-          <Upload className="h-4 w-4 text-indigo-600" />
+          <Upload className="h-4 w-4 text-[#FF7A00]" />
           <h3 className="text-sm font-bold text-slate-900">Upload New KYC Document</h3>
         </div>
 
@@ -283,7 +283,7 @@ export default function KycTab({ currentHost }) {
               <select
                 value={docType}
                 onChange={(e) => setDocType(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 p-2 text-slate-800 outline-none focus:border-indigo-500"
+                className="w-full rounded-lg border border-slate-300 p-2 text-slate-800 outline-none focus:border-[#FF7A00]"
               >
                 <option value="DRIVING_LICENSE_FRONT">Driving Licence (Front)</option>
                 <option value="DRIVING_LICENSE_BACK">Driving Licence (Back)</option>
@@ -302,7 +302,7 @@ export default function KycTab({ currentHost }) {
                 placeholder="e.g. DL-0420110023412"
                 value={docNumber}
                 onChange={(e) => setDocNumber(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 p-2 text-slate-800 uppercase outline-none focus:border-indigo-500"
+                className="w-full rounded-lg border border-slate-300 p-2 text-slate-800 uppercase outline-none focus:border-[#FF7A00]"
               />
             </div>
 
@@ -312,7 +312,7 @@ export default function KycTab({ currentHost }) {
                 <button
                   type="button"
                   onClick={() => setCameraModalTarget({ type: 'doc', label: 'KYC Document Scan', facingMode: 'environment' })}
-                  className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 border border-indigo-200 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 transition shadow-xs shrink-0"
+                  className="inline-flex items-center gap-1 rounded-lg bg-orange-50 border border-orange-200 px-2.5 py-1.5 text-xs font-semibold text-[#E56A00] hover:bg-orange-100 transition shadow-xs shrink-0"
                 >
                   <Camera size={13} />
                   <span>Live Scan</span>
@@ -335,7 +335,7 @@ export default function KycTab({ currentHost }) {
             <button
               type="submit"
               disabled={uploading || !selectedFile}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg cd-vendor-brand-gradient px-4 py-2 text-xs font-semibold text-white shadow-sm hover:opacity-95 disabled:opacity-50"
             >
               {uploading ? (
                 <>
@@ -355,7 +355,7 @@ export default function KycTab({ currentHost }) {
       <div className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
         <div className="border-b border-slate-200 bg-slate-50/50 px-5 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <FileText className="h-4 w-4 text-indigo-600" />
+            <FileText className="h-4 w-4 text-[#FF7A00]" />
             <h3 className="text-sm font-bold text-slate-900">Uploaded KYC Records</h3>
           </div>
           <span className="text-xs text-slate-500 font-medium">{documents.length} documents</span>
@@ -372,7 +372,7 @@ export default function KycTab({ currentHost }) {
             documents.map((doc) => (
               <div key={doc.id} className="p-4 flex items-center justify-between hover:bg-slate-50/80 transition">
                 <div className="flex items-center gap-3">
-                  <div className="h-9 w-9 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-xs">
+                  <div className="h-9 w-9 rounded-lg bg-orange-50 text-[#FF7A00] flex items-center justify-center font-bold text-xs">
                     <FileText className="h-4 w-4" />
                   </div>
                   <div>
@@ -402,7 +402,7 @@ export default function KycTab({ currentHost }) {
                       href={doc.fileUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-slate-100"
+                      className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:text-[#FF7A00] hover:bg-slate-100"
                       title="View Document"
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
@@ -437,7 +437,7 @@ export default function KycTab({ currentHost }) {
         }
         defaultFacingMode={cameraModalTarget?.facingMode || 'environment'}
         filenamePrefix={cameraModalTarget?.type === 'selfie' ? 'vendor_selfie' : 'vendor_kyc'}
-        themeColor="#4F46E5"
+        themeColor="#FF7900"
         onCapture={(file) => {
           if (cameraModalTarget?.type === 'selfie') {
             setSelfieFile(file);

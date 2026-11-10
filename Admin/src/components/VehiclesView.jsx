@@ -452,14 +452,21 @@ export const VehiclesView = ({
                 <div
                   className="relative h-44 overflow-hidden bg-[#0a110e]"
                 >
-                  <img
-                    src={normalizeMediaUrl(vehicle.image)}
-                    alt={vehicle.name}
-                    onError={(e) => {
-                      e.currentTarget.src = 'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=800&q=80';
-                    }}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
+                  {vehicle.image ? (
+                    <img
+                      src={normalizeMediaUrl(vehicle.image)}
+                      alt={vehicle.name}
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none';
+                      }}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex flex-col items-center justify-center text-[#577064] gap-2">
+                      <Car size={36} />
+                      <span className="text-[11px]">No vehicle photos uploaded</span>
+                    </div>
+                  )}
                   <div className="absolute top-3 left-3">
                     {getStatusBadge(vehicle.status)}
                   </div>
@@ -603,14 +610,20 @@ export const VehiclesView = ({
                 >
                   <td className="py-3 px-2">
                     <div className="flex items-center gap-3">
-                      <img
-                        src={normalizeMediaUrl(vehicle.image)}
-                        alt={vehicle.name}
-                        onError={(e) => {
-                          e.currentTarget.src = 'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=800&q=80';
-                        }}
-                        className="w-10 h-8 rounded object-cover border border-[#1c3229] group-hover:scale-105 transition-transform"
-                      />
+                      {vehicle.image ? (
+                        <img
+                          src={normalizeMediaUrl(vehicle.image)}
+                          alt={vehicle.name}
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                          }}
+                          className="w-10 h-8 rounded object-cover border border-[#1c3229] group-hover:scale-105 transition-transform flex-shrink-0"
+                        />
+                      ) : (
+                        <div className="w-10 h-8 rounded bg-[#0a110e] border border-[#1c3229] flex items-center justify-center text-[#577064] flex-shrink-0">
+                          <Car size={14} />
+                        </div>
+                      )}
                       <div>
                         <span className="font-semibold text-white block group-hover:text-[#00D26A] transition-colors">{vehicle.name}</span>
                         <span className="text-[10px] text-[#8ba398]">{vehicle.location}</span>

@@ -181,7 +181,7 @@ export const BookingsView = ({
   const confirmedCount = list.filter((b) => matchesStatusTab(b.status, 'Confirmed')).length;
   const activeCount = list.filter((b) => matchesStatusTab(b.status, 'Active')).length;
   const totalGrossRevenue = list.reduce(
-    (sum, b) => sum + Number(b.totalAmount || b.amount || 0),
+    (sum, b) => sum + Number(b.customerPaidAmount || b.customerPaid || (Number(b.totalAmount || 0) + Number(b.securityDepositAmount || 0))),
     0
   );
 
@@ -324,7 +324,7 @@ export const BookingsView = ({
               <th className="pb-3 px-2">Pickup Location</th>
               <th className="pb-3 px-2">Date & Time</th>
               <th className="pb-3 px-2">Duration</th>
-              <th className="pb-3 px-2">Total Amount</th>
+              <th className="pb-3 px-2">Total Paid by User</th>
               <th className="pb-3 px-2">Status</th>
               <th className="pb-3 px-2 text-right">Actions</th>
             </tr>
@@ -346,7 +346,8 @@ export const BookingsView = ({
                 const customerPhone = b.customer?.phone || b.customerPhone || '';
                 const vehicleName = b.vehicle?.name || b.vehicleName || 'Vehicle';
                 const vehicleReg = b.vehicle?.registrationNumber || b.registrationNo || '';
-                const pickupLoc = b.pickupLocation || b.vehicle?.city || 'Delhi NCR';
+                const vehicleThumb = b.vehicle?.image || b.vehicleImage;
+                const pickupLoc = b.pickupLocation || (b.vehicle?.city ? `${b.vehicle.city}${b.vehicle?.state ? `, ${b.vehicle.state}` : ''}` : 'Station Hub');
                 const dateDisplay =
                   b.dateTime ||
                   (b.startDate
@@ -356,7 +357,7 @@ export const BookingsView = ({
                         year: 'numeric',
                       })
                     : 'Scheduled');
-                const totalAmount = Number(b.totalAmount || b.amount || 0);
+                const totalPaid = Number(b.customerPaidAmount || b.customerPaid || (Number(b.totalAmount || 0) + Number(b.securityDepositAmount || 0)));
 
                 return (
                   <tr
@@ -381,13 +382,29 @@ export const BookingsView = ({
                       </div>
                     </td>
                     <td className="py-3 px-2">
-                      <div>
-                        <span className="font-medium text-white">{vehicleName}</span>
-                        {vehicleReg && (
-                          <span className="block text-[10px] font-mono text-[#577064]">
-                            {vehicleReg}
-                          </span>
+                      <div className="flex items-center gap-2.5">
+                        {vehicleThumb ? (
+                          <img
+                            src={vehicleThumb}
+                            alt={vehicleName}
+                            className="w-10 h-8 rounded object-cover bg-[#0a110e] border border-[#1c3229] flex-shrink-0"
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                            }}
+                          />
+                        ) : (
+                          <div className="w-10 h-8 rounded bg-[#0a110e] border border-[#1c3229] flex items-center justify-center text-[#577064] flex-shrink-0">
+                            <Car size={14} />
+                          </div>
                         )}
+                        <div>
+                          <span className="font-medium text-white block">{vehicleName}</span>
+                          {vehicleReg && (
+                            <span className="block text-[10px] font-mono text-[#577064]">
+                              {vehicleReg}
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </td>
                     <td className="py-3 px-2 text-[#8ba398]">
@@ -398,8 +415,15 @@ export const BookingsView = ({
                     </td>
                     <td className="py-3 px-2 text-[#8ba398] whitespace-nowrap">{dateDisplay}</td>
                     <td className="py-3 px-2 text-[#8ba398]">{b.planType || b.duration || 'Daily'}</td>
-                    <td className="py-3 px-2 font-semibold text-white whitespace-nowrap">
-                      ₹{totalAmount.toLocaleString('en-IN')}
+                    <td className="py-3 px-2 whitespace-nowrap">
+                      <span className="font-semibold text-white block">
+                        ₹{totalPaid.toLocaleString('en-IN')}
+                      </span>
+                      {b.securityDepositAmount ? (
+                        <span className="text-[10px] text-[#577064] block font-normal">
+                          Incl. ₹{Number(b.securityDepositAmount).toLocaleString('en-IN')} dep.
+                        </span>
+                      ) : null}
                     </td>
                     <td className="py-3 px-2 whitespace-nowrap">{getStatusBadge(b.status)}</td>
                     <td className="py-3 px-2 text-right">

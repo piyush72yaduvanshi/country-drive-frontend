@@ -8,18 +8,18 @@ export default function OverviewTab({ stats, bookings, bookingsError = '', onOpe
   );
 
   return (
-    <div className="space-y-6 bg-white">
+    <div className="space-y-6">
       {bookingsError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">{bookingsError}</p>}
 
       {/* Metric Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {/* Gross Revenue */}
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-indigo-200 hover:shadow-md">
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-orange-200 hover:shadow-md">
           <div className="mb-3 flex items-center justify-between gap-2">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
               Gross Revenue
             </span>
-            <div className="rounded-lg bg-indigo-50 p-2 text-indigo-600">
+            <div className="rounded-lg bg-orange-50 p-2 text-[#FF7A00]">
               <Wallet className="h-4 w-4" />
             </div>
           </div>
@@ -50,16 +50,16 @@ export default function OverviewTab({ stats, bookings, bookingsError = '', onOpe
         </div>
 
         {/* Platform Fee */}
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-indigo-200 hover:shadow-md">
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-orange-200 hover:shadow-md">
           <div className="mb-3 flex items-center justify-between gap-2">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
               Platform commission
             </span>
-            <div className="rounded-lg bg-indigo-50 p-2 text-indigo-600">
+            <div className="rounded-lg bg-orange-50 p-2 text-[#FF7A00]">
               <Car className="h-4 w-4" />
             </div>
           </div>
-          <p className="text-2xl font-bold tracking-tight text-indigo-700">
+          <p className="text-2xl font-bold tracking-tight text-[#E56A00]">
             ₹{formatINR(stats.platformCommission || 0)}
           </p>
           <p className="mt-2 text-xs text-slate-500">
@@ -103,7 +103,7 @@ export default function OverviewTab({ stats, bookings, bookingsError = '', onOpe
       {/* Active Rentals */}
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="flex items-center gap-3 border-b border-slate-200 px-5 py-4">
-          <div className="rounded-lg bg-indigo-50 p-2 text-indigo-600">
+          <div className="rounded-lg bg-orange-50 p-2 text-[#FF7A00]">
             <Clock className="h-4 w-4" />
           </div>
           <div>
@@ -124,7 +124,7 @@ export default function OverviewTab({ stats, bookings, bookingsError = '', onOpe
             activeBookings.map((b) => (
               <div
                 key={b.id}
-                className="flex flex-col items-start justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 transition hover:border-indigo-200 hover:bg-slate-50/70 md:flex-row md:items-center"
+                className="flex flex-col items-start justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 transition hover:border-orange-200 hover:bg-slate-50/70 md:flex-row md:items-center"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -132,7 +132,7 @@ export default function OverviewTab({ stats, bookings, bookingsError = '', onOpe
                       {b.vehicleName}
                     </span>
 
-                    <span className="rounded-md border border-indigo-200 bg-indigo-50 px-2 py-1 text-xs font-medium text-indigo-700">
+                    <span className="rounded-md border border-orange-200 bg-orange-50 px-2 py-1 text-xs font-medium text-[#E56A00]">
                       {b.id}
                     </span>
 
@@ -170,7 +170,7 @@ export default function OverviewTab({ stats, bookings, bookingsError = '', onOpe
                   <button
                     type="button"
                     onClick={() => onOpenInspection(b)}
-                    className="rounded-lg bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+                    className="rounded-xl cd-vendor-brand-gradient px-4 py-2.5 text-xs font-semibold text-white shadow-md shadow-orange-200/50 transition hover:opacity-95 focus:outline-none focus:ring-2 focus:ring-[#FF7A00] focus:ring-offset-2"
                   >
                     Inspect & Return
                   </button>

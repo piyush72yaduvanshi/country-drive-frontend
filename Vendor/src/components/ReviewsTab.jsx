@@ -103,7 +103,7 @@ export default function ReviewsTab({ vehicles = [] }) {
           <select
             value={selectedVehicleId}
             onChange={(e) => setSelectedVehicleId(e.target.value)}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 shadow-sm outline-none focus:border-indigo-500"
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 shadow-sm outline-none focus:border-[#FF7A00]"
           >
             {vehicles.map((v) => (
               <option key={v.id} value={v.id}>
@@ -176,7 +176,7 @@ export default function ReviewsTab({ vehicles = [] }) {
       <div className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
         <div className="border-b border-slate-200 bg-slate-50/50 px-5 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <MessageSquare className="h-4 w-4 text-indigo-600" />
+            <MessageSquare className="h-4 w-4 text-[#FF7A00]" />
             <h3 className="text-sm font-bold text-slate-900">
               Customer Feedback for {selectedVehicle?.name || 'Selected Vehicle'}
             </h3>
@@ -189,7 +189,7 @@ export default function ReviewsTab({ vehicles = [] }) {
         <div className="p-5 space-y-5">
           {loading ? (
             <div className="py-12 text-center text-slate-400">
-              <RefreshCw className="h-6 w-6 animate-spin mx-auto text-indigo-600 mb-2" />
+              <RefreshCw className="h-6 w-6 animate-spin mx-auto text-[#FF7A00] mb-2" />
               <p className="text-xs font-medium">Loading verified customer reviews...</p>
             </div>
           ) : reviewsData.reviews.length === 0 ? (
@@ -238,9 +238,9 @@ export default function ReviewsTab({ vehicles = [] }) {
 
                 {/* Host Response */}
                 {rev.hostResponse ? (
-                  <div className="mt-3 rounded-lg border-l-2 border-indigo-600 bg-indigo-50/50 p-3 text-xs">
-                    <p className="font-bold text-indigo-950 flex items-center gap-1.5 text-[11px]">
-                      <span className="h-1.5 w-1.5 rounded-full bg-indigo-600" />
+                  <div className="mt-3 rounded-lg border-l-2 border-[#FF7A00] bg-orange-50/50 p-3 text-xs">
+                    <p className="font-bold text-[#102A43] flex items-center gap-1.5 text-[11px]">
+                      <span className="h-1.5 w-1.5 rounded-full cd-vendor-brand-gradient" />
                       Host Response
                       {rev.hostRespondedAt && (
                         <span className="text-[10px] text-slate-400 font-normal">
@@ -257,13 +257,13 @@ export default function ReviewsTab({ vehicles = [] }) {
                       placeholder="Type official host response..."
                       value={replyText[rev.id] || ''}
                       onChange={(e) => setReplyText({ ...replyText, [rev.id]: e.target.value })}
-                      className="flex-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-500"
+                      className="flex-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 outline-none focus:border-[#FF7A00]"
                     />
                     <button
                       type="button"
                       disabled={submittingReply[rev.id] || !replyText[rev.id]?.trim()}
                       onClick={() => handleSendResponse(rev.id)}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 rounded-lg cd-vendor-brand-gradient px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:opacity-95 disabled:opacity-50"
                     >
                       <Send className="h-3 w-3" />
                       Reply

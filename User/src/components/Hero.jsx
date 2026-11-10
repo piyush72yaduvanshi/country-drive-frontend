@@ -31,10 +31,7 @@ export default function Hero() {
           ))}
         </div>
       </div>
-      <div className="hero-explore">
-        <span className="hero-explore-line1">Explore<br />More Roads</span>
-        <span className="hero-explore-line2">More Freedom</span>
-      </div>
+      
     </section>
   );
 }

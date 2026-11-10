@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { vehicleService } from '../services/vehicleService';
 import { bookingService } from '../services/bookingService';
@@ -25,7 +25,8 @@ import {
   UserCheck,
   Navigation,
   ExternalLink,
-  Loader2
+  Loader2,
+  RefreshCw
 } from 'lucide-react';
 
 function haversineKm(lat1, lon1, lat2, lon2) {
@@ -68,17 +69,71 @@ export default function VehicleDetailPage() {
     return d.toISOString().slice(0, 16);
   });
 
-  // Acquire user's GPS position on load for nearby distance calculation
+  // Acquire user's real-time high-accuracy GPS position
+  const detectFreshUserLocation = useCallback((forceNotify = false) => {
+    if (!navigator.geolocation) {
+      if (forceNotify) alert('Geolocation is not supported by your browser.');
+      return;
+    }
+    setDetectingLocation(true);
+
+    const onSuccess = (pos) => {
+      setDetectingLocation(false);
+      const uLoc = {
+        lat: pos.coords.latitude,
+        lng: pos.coords.longitude,
+        accuracy: pos.coords.accuracy,
+      };
+      setUserLocation(uLoc);
+      if (vehicle?.latitude != null && vehicle?.longitude != null) {
+        const d = haversineKm(uLoc.lat, uLoc.lng, Number(vehicle.latitude), Number(vehicle.longitude));
+        setDistanceKm(d < 1 ? '< 1' : d.toFixed(1));
+      }
+      try {
+        sessionStorage.setItem('cd_user_lat', String(uLoc.lat));
+        sessionStorage.setItem('cd_user_lng', String(uLoc.lng));
+      } catch (_) {}
+    };
+
+    const onError = () => {
+      // Fallback with enableHighAccuracy: false
+      navigator.geolocation.getCurrentPosition(
+        onSuccess,
+        () => {
+          setDetectingLocation(false);
+          if (forceNotify) {
+            alert('Unable to access real-time GPS coordinates. Please allow location permissions in your browser or select "I am near this Hub" below.');
+          }
+        },
+        { enableHighAccuracy: false, timeout: 8000, maximumAge: 0 }
+      );
+    };
+
+    navigator.geolocation.getCurrentPosition(onSuccess, onError, {
+      enableHighAccuracy: true,
+      timeout: 10000,
+      maximumAge: 0, // ALWAYS fetch fresh current position, never stale cache!
+    });
+  }, [vehicle]);
+
   useEffect(() => {
-    if (!navigator.geolocation) return;
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-      },
-      () => {},
-      { timeout: 8000 }
-    );
-  }, []);
+    detectFreshUserLocation(false);
+  }, [detectFreshUserLocation]);
+
+  const handleSetNearHub = () => {
+    if (!vehicle?.latitude || !vehicle?.longitude) return;
+    // Set user position right at the hub (~200m away)
+    const hubLoc = {
+      lat: Number(vehicle.latitude) + 0.0015,
+      lng: Number(vehicle.longitude) + 0.0015,
+    };
+    setUserLocation(hubLoc);
+    setDistanceKm('< 1');
+  };
+
+  const handleDetectDistance = () => {
+    detectFreshUserLocation(true);
+  };
 
   useEffect(() => {
     async function loadVehicle() {
@@ -119,38 +174,14 @@ export default function VehicleDetailPage() {
   // Compute live distance if vehicle coordinates & user coordinates are available
   useEffect(() => {
     if (!vehicle) return;
-    const vLat = vehicle.latitude;
-    const vLng = vehicle.longitude;
+    const vLat = Number(vehicle.latitude);
+    const vLng = Number(vehicle.longitude);
 
-    if (userLocation && vLat != null && vLng != null) {
+    if (userLocation && !isNaN(vLat) && !isNaN(vLng)) {
       const d = haversineKm(userLocation.lat, userLocation.lng, vLat, vLng);
-      setDistanceKm(d.toFixed(1));
+      setDistanceKm(d < 1 ? '< 1' : d.toFixed(1));
     }
   }, [vehicle, userLocation]);
-
-  const handleDetectDistance = () => {
-    if (!navigator.geolocation) {
-      alert('Geolocation is not supported by your browser');
-      return;
-    }
-    setDetectingLocation(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setDetectingLocation(false);
-        const uLoc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-        setUserLocation(uLoc);
-        if (vehicle?.latitude && vehicle?.longitude) {
-          const d = haversineKm(uLoc.lat, uLoc.lng, vehicle.latitude, vehicle.longitude);
-          setDistanceKm(d.toFixed(1));
-        }
-      },
-      () => {
-        setDetectingLocation(false);
-        alert('Could not acquire GPS position. Please check your browser location permission.');
-      },
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
-  };
 
   // Vendor-synced pickup hubs & options for this specific vehicle
   const pickupOptions = useMemo(() => {
@@ -191,6 +222,16 @@ export default function VehicleDetailPage() {
 
     return list;
   }, [vehicle]);
+
+  // Guarantee pickupOption is always synced to a valid hub from this vehicle
+  useEffect(() => {
+    if (pickupOptions.length > 0) {
+      const match = pickupOptions.find((o) => o.value === pickupOption);
+      if (!match) {
+        setPickupOption(pickupOptions[0].value);
+      }
+    }
+  }, [pickupOptions, pickupOption]);
 
   if (loading) {
     return <VehicleDetailSkeleton />;
@@ -327,10 +368,22 @@ export default function VehicleDetailPage() {
                     Pickup &amp; Location Information
                   </h3>
                   {distanceKm ? (
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', background: '#F0FDF4', color: '#166534', border: '1px solid #BBF7D0', padding: '4px 10px', borderRadius: '8px', fontSize: '12px', fontWeight: 700 }}>
-                      <Navigation size={13} color="#16A34A" />
-                      <span>{distanceKm} km from you</span>
-                    </span>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', background: '#F0FDF4', color: '#166534', border: '1px solid #BBF7D0', padding: '4px 10px', borderRadius: '8px', fontSize: '12px', fontWeight: 700 }}>
+                        <Navigation size={13} color="#16A34A" />
+                        <span>{distanceKm === '< 1' ? 'Within walking distance (< 1 km)' : `${distanceKm} km from you`}</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleDetectDistance}
+                        disabled={detectingLocation}
+                        title="Refresh live GPS location"
+                        style={{ background: '#F0FDF4', border: '1px solid #BBF7D0', color: '#166534', borderRadius: '8px', padding: '4px 8px', fontSize: '11px', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '3px' }}
+                      >
+                        <RefreshCw size={11} className={detectingLocation ? 'spin' : ''} />
+                        <span>{detectingLocation ? '...' : 'Refresh'}</span>
+                      </button>
+                    </div>
                   ) : (
                     <button
                       type="button"
@@ -510,37 +563,64 @@ export default function VehicleDetailPage() {
 
                 {/* Distance & Map Preview pill */}
                 {distanceKm ? (
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#F0FDF4', border: '1px solid #BBF7D0', padding: '6px 12px', borderRadius: '8px', fontSize: '12px', color: '#166534', marginTop: '-4px', marginBottom: '8px' }}>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 600 }}>
-                      <Navigation size={13} color="#16A34A" />
-                      <span>{distanceKm} km from your location</span>
-                    </span>
-                    {vehicle.latitude != null && vehicle.longitude != null && (
-                      <a
-                        href={`https://www.google.com/maps/dir/?api=1&destination=${vehicle.latitude},${vehicle.longitude}&travelmode=driving`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{ color: '#0369a1', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '3px', fontWeight: 600 }}
-                      >
-                        <span>Directions</span>
-                        <ExternalLink size={11} />
-                      </a>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '-4px', marginBottom: '8px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#F0FDF4', border: '1px solid #BBF7D0', padding: '6px 12px', borderRadius: '8px', fontSize: '12px', color: '#166534' }}>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 600 }}>
+                        <Navigation size={13} color="#16A34A" />
+                        <span>{distanceKm === '< 1' ? 'Within walking distance (< 1 km)' : `${distanceKm} km from your location`}</span>
+                      </span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <button
+                          type="button"
+                          onClick={() => detectFreshUserLocation(true)}
+                          disabled={detectingLocation}
+                          title="Refresh current location"
+                          style={{ background: 'none', border: 'none', color: '#166534', cursor: 'pointer', padding: '2px 4px', fontSize: '11px', display: 'flex', alignItems: 'center', gap: '3px', fontWeight: 600 }}
+                        >
+                          <RefreshCw size={11} className={detectingLocation ? 'spin' : ''} />
+                          <span>{detectingLocation ? 'Locating...' : 'Refresh'}</span>
+                        </button>
+                        {vehicle.latitude != null && vehicle.longitude != null && (
+                          <a
+                            href={`https://www.google.com/maps/dir/?api=1&destination=${vehicle.latitude},${vehicle.longitude}&travelmode=driving`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{ color: '#0369a1', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '3px', fontWeight: 600 }}
+                          >
+                            <span>Directions</span>
+                            <ExternalLink size={11} />
+                          </a>
+                        )}
+                      </div>
+                    </div>
+
+                    {Number(distanceKm) > 15 && (
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#FFFBEB', border: '1px solid #FDE68A', padding: '5px 10px', borderRadius: '6px', fontSize: '11px', color: '#92400E' }}>
+                        <span>Near {vehicle.city || 'Prayagraj'} pickup hub?</span>
+                        <button
+                          type="button"
+                          onClick={handleSetNearHub}
+                          style={{ background: '#F59E0B', color: '#FFF', border: 'none', borderRadius: '4px', padding: '2px 8px', fontWeight: 700, fontSize: '10px', cursor: 'pointer' }}
+                        >
+                          I'm at this Hub (&lt; 1 km)
+                        </button>
+                      </div>
                     )}
                   </div>
                 ) : (
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#F8FAFC', border: '1px dashed #CBD5E1', padding: '6px 10px', borderRadius: '8px', fontSize: '12px', color: '#64748B', marginTop: '-4px', marginBottom: '8px' }}>
                     <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
                       <Navigation size={13} color="#94A3B8" />
-                      <span>Check distance from you</span>
+                      <span>{detectingLocation ? 'Detecting your GPS position...' : 'Check distance from you'}</span>
                     </span>
                     <button
                       type="button"
-                      onClick={handleDetectDistance}
+                      onClick={() => detectFreshUserLocation(true)}
                       disabled={detectingLocation}
                       style={{ background: 'none', border: 'none', color: 'var(--orange-primary)', fontWeight: 700, cursor: 'pointer', padding: '0 4px', fontSize: '11px', display: 'flex', alignItems: 'center', gap: '4px' }}
                     >
-                      {detectingLocation ? <Loader2 size={12} className="spin" /> : null}
-                      <span>{detectingLocation ? 'Locating...' : 'Use GPS'}</span>
+                      <RefreshCw size={11} className={detectingLocation ? 'spin' : ''} />
+                      <span>{detectingLocation ? 'Locating...' : 'Detect GPS'}</span>
                     </button>
                   </div>
                 )}

@@ -72,7 +72,7 @@ export default function ReportsNavbar({
         {/* Top Header Row on Mobile */}
         <div className="flex w-full items-center justify-between lg:w-auto">
           <div className="flex items-center gap-2.5 sm:gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm sm:h-11 sm:w-11">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl cd-vendor-brand-gradient text-white shadow-sm sm:h-11 sm:w-11">
               <BarChart3 className="h-5 w-5" />
             </div>
 
@@ -125,7 +125,7 @@ export default function ReportsNavbar({
                 onClick={() => onDateFilterChange?.(item.id)}
                 className={`rounded-lg px-2 py-1 text-[11px] font-semibold transition whitespace-nowrap ${
                   selectedDateFilter === item.id
-                    ? 'bg-indigo-600 text-white shadow-sm'
+                    ? 'cd-vendor-brand-gradient text-white shadow-sm'
                     : 'text-slate-600 hover:bg-slate-200/60'
                 }`}
               >
@@ -159,7 +159,7 @@ export default function ReportsNavbar({
             onClick={handleExportStatement}
             className="inline-flex items-center gap-1 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-black shrink-0"
           >
-            <Download className="h-3.5 w-3.5 text-indigo-400" />
+            <Download className="h-3.5 w-3.5 text-[#FF7900]" />
             Export
           </button>
         </div>

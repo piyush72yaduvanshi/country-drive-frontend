@@ -92,7 +92,7 @@ export default function InspectionModal({ booking, onClose, onConfirm, onConfirm
         <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 p-4">
           <div>
             <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900 sm:text-base">
-              <FileCheck className="h-5 w-5 text-indigo-600" />
+              <FileCheck className="h-5 w-5 text-[#FF7A00]" />
               {isPickup ? 'Pickup inspection' : 'Return inspection'}
             </h3>
             <p className="mt-1 text-[11px] text-slate-500">Booking: {booking.id}</p>
@@ -158,7 +158,7 @@ export default function InspectionModal({ booking, onClose, onConfirm, onConfirm
 
           <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
             <p className="flex items-center gap-1.5 font-bold text-slate-800">
-              <Camera className="h-4 w-4 text-indigo-600" />
+              <Camera className="h-4 w-4 text-[#FF7A00]" />
               {isPickup ? 'Required pickup photos' : 'Return condition photos'}
             </p>
             {isPickup ? PICKUP_CATEGORIES.map(([category, label]) => (
@@ -168,7 +168,7 @@ export default function InspectionModal({ booking, onClose, onConfirm, onConfirm
                   <button
                     type="button"
                     onClick={() => setLiveCameraCategory({ category, label })}
-                    className="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 py-1 px-2 rounded-lg hover:bg-indigo-100 transition shadow-xs"
+                    className="inline-flex items-center gap-1 text-[10px] font-bold text-[#E56A00] bg-orange-50 border border-orange-200 py-1 px-2 rounded-lg hover:bg-orange-100 transition shadow-xs"
                     title="Live camera capture"
                   >
                     <Camera size={11} />
@@ -196,7 +196,7 @@ export default function InspectionModal({ booking, onClose, onConfirm, onConfirm
                   <button
                     type="button"
                     onClick={() => setLiveCameraCategory({ category: 'return_condition', label: 'Return Vehicle Condition' })}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 py-1.5 px-3 rounded-lg hover:bg-indigo-100 transition shadow-xs"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#E56A00] bg-orange-50 border border-orange-200 py-1.5 px-3 rounded-lg hover:bg-orange-100 transition shadow-xs"
                   >
                     <Camera size={13} />
                     <span>Live Capture</span>
@@ -227,7 +227,7 @@ export default function InspectionModal({ booking, onClose, onConfirm, onConfirm
 
           {error && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-rose-700">{error}</p>}
 
-          <button type="submit" disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-2.5 font-bold text-white shadow-sm hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60">
+          <button type="submit" disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-xl cd-vendor-brand-gradient py-2.5 font-bold text-white shadow-sm hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60">
             <CheckCircle2 className="h-4 w-4" />
             {busy ? 'Saving inspection…' : isPickup ? 'Confirm pickup & start rental' : 'Confirm return inspection'}
           </button>
@@ -242,7 +242,7 @@ export default function InspectionModal({ booking, onClose, onConfirm, onConfirm
         guidanceText="Position camera clearly to inspect vehicle condition."
         defaultFacingMode="environment"
         filenamePrefix={liveCameraCategory?.category?.toLowerCase() || 'inspection'}
-        themeColor="#4F46E5"
+        themeColor="#FF7900"
         onCapture={(file) => {
           if (liveCameraCategory) {
             if (isPickup) {

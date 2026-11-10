@@ -10,7 +10,10 @@
  */
 export const normalizeMediaUrl = (url) => {
   if (!url || typeof url !== 'string') return url;
-  return url.replace(/http:\/\/host\.docker\.internal:9000/g, 'http://localhost:9000');
+  const host = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
+  return url
+    .replace(/http:\/\/host\.docker\.internal:9000/g, `http://${host}:9000`)
+    .replace(/http:\/\/minio:9000/g, `http://${host}:9000`);
 };
 
 export function adaptVehicle(v) {
@@ -18,7 +21,7 @@ export function adaptVehicle(v) {
   const primaryMedia = v.media?.find((m) => m.isPrimary) || v.media?.[0];
   const primaryLocation = v.locations?.find((l) => l.isActive) || v.locations?.[0];
   const rawImage = primaryMedia?.fileUrl || primaryMedia?.thumbnailUrl || v.image;
-  const image = normalizeMediaUrl(rawImage) || 'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=800&q=80';
+  const image = normalizeMediaUrl(rawImage) || null;
 
   return {
     ...v, // Preserve all raw backend fields (chassisNumber, engineNumber, fastagId, rcExpiryAt, etc.)
@@ -64,7 +67,7 @@ export function adaptVehicle(v) {
     country: v.country || 'IN',
     latitude: v.latitude ? Number(v.latitude) : null,
     longitude: v.longitude ? Number(v.longitude) : null,
-    location: primaryLocation ? `${primaryLocation.area || ''}, ${primaryLocation.city || ''}` : (v.city || 'Delhi NCR'),
+    location: primaryLocation ? `${primaryLocation.area || ''}, ${primaryLocation.city || ''}` : (v.city ? `${v.city}${v.state ? `, ${v.state}` : ''}` : 'Station Hub'),
     locations: v.locations || [],
     documents: (v.documents || []).map((d) => ({
       ...d,
@@ -89,8 +92,105 @@ export function adaptVehicle(v) {
   };
 }
 
+export function resolveBookingPickupLocation(b) {
+  if (!b) return 'Station Hub';
+
+  // 1. Explicit pickupLocation object or string
+  const pLoc = b.pickupLocation;
+  if (pLoc) {
+    if (typeof pLoc === 'string' && pLoc.trim()) return pLoc.trim();
+    if (pLoc.name) {
+      return pLoc.city && !pLoc.name.toLowerCase().includes(pLoc.city.toLowerCase())
+        ? `${pLoc.name}, ${pLoc.city}`
+        : pLoc.name;
+    }
+    if (pLoc.area && pLoc.city) return `${pLoc.area}, ${pLoc.city}`;
+    if (pLoc.addressLine) {
+      return pLoc.city ? `${pLoc.addressLine}, ${pLoc.city}` : pLoc.addressLine;
+    }
+    if (pLoc.city) return `${pLoc.city} Central Hub`;
+  }
+
+  // 2. Extract from vehicle locations array if present
+  const v = b.vehicle || {};
+  const vLoc = Array.isArray(v.locations) && v.locations.length > 0 ? v.locations[0] : null;
+  if (vLoc) {
+    if (vLoc.name) {
+      return vLoc.city && !vLoc.name.toLowerCase().includes(vLoc.city.toLowerCase())
+        ? `${vLoc.name}, ${vLoc.city}`
+        : vLoc.name;
+    }
+    if (vLoc.area && vLoc.city) return `${vLoc.area}, ${vLoc.city}`;
+    if (vLoc.addressLine) return vLoc.city ? `${vLoc.addressLine}, ${vLoc.city}` : vLoc.addressLine;
+    if (vLoc.city) return `${vLoc.city} Central Hub`;
+  }
+
+  // 3. Extract Hub / Area from Vehicle Description if format [Pickup Hub: ... | Address: ...]
+  if (typeof v.description === 'string') {
+    const hubMatch = v.description.match(/\[Pickup Hub:\s*([^|\]]+)/i);
+    const addrMatch = v.description.match(/Address:\s*([^|\]]+)/i);
+    if (hubMatch && hubMatch[1]?.trim()) {
+      const hubName = hubMatch[1].trim();
+      return v.city && !hubName.toLowerCase().includes(v.city.toLowerCase())
+        ? `${hubName}, ${v.city}`
+        : hubName;
+    }
+    if (addrMatch && addrMatch[1]?.trim()) {
+      const addrParts = addrMatch[1].split(',').map((s) => s.trim()).filter(Boolean);
+      if (addrParts.length >= 2) {
+        return `${addrParts[0]}, ${addrParts[1]}`;
+      }
+      return addrMatch[1].trim();
+    }
+  }
+
+  // 4. Vehicle area & city
+  if (v.area && v.city) {
+    return `${v.area}, ${v.city}`;
+  }
+
+  // 5. Vehicle city & state
+  if (v.city && v.state) {
+    return `${v.city}, ${v.state}`;
+  }
+
+  // 6. Vehicle city
+  if (v.city) {
+    return `${v.city} Central Hub`;
+  }
+
+  return 'Station Hub';
+}
+
+export function resolveBookingReturnLocation(b) {
+  if (!b) return 'Station Hub';
+  const rLoc = b.returnLocation;
+  if (rLoc) {
+    if (typeof rLoc === 'string' && rLoc.trim()) return rLoc.trim();
+    if (rLoc.name) {
+      return rLoc.city && !rLoc.name.toLowerCase().includes(rLoc.city.toLowerCase())
+        ? `${rLoc.name}, ${rLoc.city}`
+        : rLoc.name;
+    }
+    if (rLoc.area && rLoc.city) return `${rLoc.area}, ${rLoc.city}`;
+    if (rLoc.addressLine) return rLoc.city ? `${rLoc.addressLine}, ${rLoc.city}` : rLoc.addressLine;
+    if (rLoc.city) return `${rLoc.city} Central Hub`;
+  }
+  return resolveBookingPickupLocation(b);
+}
+
 export function adaptBooking(b) {
   if (!b) return null;
+  const paidRecord = Array.isArray(b.payments) ? b.payments.find((p) => p.status === 'SUCCESS') : null;
+  const customerPaidAmount = paidRecord?.amount != null
+    ? Number(paidRecord.amount)
+    : Number(b.totalAmount || 0) + Number(b.securityDepositAmount || 0);
+
+  const rawVehicleImg = b.vehicle?.media?.[0]?.fileUrl || b.vehicle?.coverImageUrl || b.vehicleImage || b.image;
+  const vehicleImage = normalizeMediaUrl(rawVehicleImg) || null;
+  const pickupLocation = resolveBookingPickupLocation(b);
+  const returnLocation = resolveBookingReturnLocation(b);
+
   return {
     ...b, // Preserve all raw backend relations & fields
     id: b.id,
@@ -101,13 +201,17 @@ export function adaptBooking(b) {
     endDate: b.endAt,
     startAt: b.startAt,
     endAt: b.endAt,
+    pickupLocation,
+    returnLocation,
     totalAmount: Number(b.totalAmount || 0),
-    subtotal: Number(b.subtotal || 0),
-    discountAmount: Number(b.discountAmount || 0),
-    taxAmount: Number(b.taxAmount || 0),
-    platformFee: Number(b.platformFee || 0),
-    securityDeposit: Number(b.securityDepositAmount || 0),
-    securityDepositAmount: Number(b.securityDepositAmount || 0),
+    customerPaidAmount,
+    customerPaid: customerPaidAmount,
+    subtotal: Number(b.subtotal || b.pricingSnapshot?.baseRentalAmount || 0),
+    discountAmount: Number(b.discountAmount || b.pricingSnapshot?.couponDiscount || 0),
+    taxAmount: Number(b.taxAmount || b.pricingSnapshot?.taxAmount || 0),
+    platformFee: Number(b.platformFee || b.pricingSnapshot?.platformFee || 0),
+    securityDeposit: Number(b.securityDepositAmount || b.pricingSnapshot?.securityDepositAmount || 0),
+    securityDepositAmount: Number(b.securityDepositAmount || b.pricingSnapshot?.securityDepositAmount || 0),
     paymentStatus: b.paymentStatus || 'INITIATED',
     currency: b.currency || 'INR',
     verifiedDlNumber: b.verifiedDlNumber,
@@ -137,7 +241,12 @@ export function adaptBooking(b) {
       category: b.vehicle?.category || 'CAR',
       fuelType: b.vehicle?.fuelType,
       city: b.vehicle?.city || '',
-      image: b.vehicle?.media?.[0]?.fileUrl || 'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=800&q=80',
+      state: b.vehicle?.state || '',
+      area: b.vehicle?.area || '',
+      description: b.vehicle?.description || '',
+      locations: b.vehicle?.locations || [],
+      image: vehicleImage,
+      media: b.vehicle?.media || [],
     },
     owner: {
       id: b.owner?.id || b.ownerId,
@@ -203,6 +312,8 @@ export function adaptCustomer(u) {
 export function adaptOwner(u) {
   if (!u) return null;
   const profile = u.ownerProfile;
+  const payoutAccounts = u.ownerPayoutAccounts || [];
+  const primaryPayout = payoutAccounts.find((a) => a.isPrimary || a.isDefault) || payoutAccounts[0] || null;
 
   return {
     ...u, // Preserve all raw backend fields
@@ -215,7 +326,9 @@ export function adaptOwner(u) {
     businessRegistrationNumber: profile?.businessRegistrationNumber || '',
     taxId: profile?.taxId || '',
     ownerType: profile?.ownerType || 'INDIVIDUAL',
-    bankVerified: profile?.bankAccountVerified || false,
+    bankVerified: profile?.bankAccountVerified || primaryPayout?.isVerified || false,
+    ownerPayoutAccounts: payoutAccounts,
+    primaryPayoutAccount: primaryPayout,
     status: u.status,
     vehiclesCount: u._count?.vehiclesOwned ?? u.vehiclesOwned?.length ?? profile?.totalVehicles ?? 0,
     totalEarnings: Number(u._sum?.ownerPayables?.netPayableAmount || 0),

@@ -20,6 +20,7 @@ export const PaymentsView = () => {
   const [activeTab, setActiveTab] = useState('payouts'); // 'payouts' | 'ledger'
   const [payouts, setPayouts] = useState([]);
   const [ledgerEntries, setLedgerEntries] = useState([]);
+  const [stats, setStats] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
   const [selectedPayout, setSelectedPayout] = useState(null);
@@ -29,9 +30,10 @@ export const PaymentsView = () => {
   const loadPaymentData = async () => {
     setIsLoading(true);
     try {
-      const [payoutsRes, ledgerRes] = await Promise.allSettled([
+      const [payoutsRes, ledgerRes, statsRes] = await Promise.allSettled([
         bookingsApi.listPayouts(),
         bookingsApi.getLedgerAudit(),
+        bookingsApi.getStats(),
       ]);
 
       if (payoutsRes.status === 'fulfilled') {
@@ -46,6 +48,10 @@ export const PaymentsView = () => {
           ? ledgerRes.value.data
           : ledgerRes.value?.data?.entries || [];
         setLedgerEntries(lList);
+      }
+
+      if (statsRes.status === 'fulfilled') {
+        setStats(statsRes.value?.data || statsRes.value || null);
       }
     } catch (err) {
       console.warn('Payment data load notice:', err.message);
@@ -78,46 +84,13 @@ export const PaymentsView = () => {
     }
   };
 
-  // Fallback demo data if backend empty
-  const displayPayouts = payouts.length > 0 ? payouts : [
-    {
-      id: 'pay-001',
-      payoutReference: 'PO-2026-9081',
-      amount: 14160,
-      currency: 'INR',
-      status: 'PENDING',
-      payoutMethod: 'BANK_TRANSFER',
-      owner: { name: 'Rajesh Sharma', phone: '+91 98101 23456' },
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: 'pay-002',
-      payoutReference: 'PO-2026-9082',
-      amount: 4531,
-      currency: 'INR',
-      status: 'SUCCESS',
-      payoutMethod: 'UPI',
-      owner: { name: 'Vikas Fleet Logistics', phone: '+91 98202 34567' },
-      createdAt: new Date(Date.now() - 86400000).toISOString(),
-    },
-    {
-      id: 'pay-003',
-      payoutReference: 'PO-2026-9083',
-      amount: 3965,
-      currency: 'INR',
-      status: 'PENDING',
-      payoutMethod: 'BANK_TRANSFER',
-      owner: { name: 'Pooja Anand', phone: '+91 98303 45678' },
-      createdAt: new Date(Date.now() - 172800000).toISOString(),
-    },
-  ];
+  // Real data only - no fake fallback data
+  const displayPayouts = payouts;
+  const displayLedger = ledgerEntries;
 
-  const displayLedger = ledgerEntries.length > 0 ? ledgerEntries : [
-    { id: '1', ref: 'LED-9011', account: 'ASSET:CUSTOMER_RECEIVABLE', direction: 'DEBIT', amount: 17700, type: 'BOOKING_CAPTURE' },
-    { id: '2', ref: 'LED-9012', account: 'LIABILITY:HOST_PAYABLE', direction: 'CREDIT', amount: 14160, type: 'HOST_80_SHARE' },
-    { id: '3', ref: 'LED-9013', account: 'REVENUE:PLATFORM_FEE', direction: 'CREDIT', amount: 3540, type: 'PLATFORM_20_FEE' },
-    { id: '4', ref: 'LED-9014', account: 'LIABILITY:SECURITY_DEPOSIT', direction: 'CREDIT', amount: 5000, type: 'ESCROW_HOLD' },
-  ];
+  const totalRevenue = Number(stats?.revenue?.total || 0);
+  const platformFee = Number(stats?.revenue?.platformFee || Math.round(totalRevenue * 0.2));
+  const hostPayoutsTotal = Math.round(Math.max(0, totalRevenue - platformFee));
 
   return (
     <div className="space-y-6">
@@ -152,29 +125,29 @@ export const PaymentsView = () => {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="bg-[#121e19] border border-[#1c3229] p-4 rounded-2xl">
           <div className="text-[10px] text-[#577064] uppercase font-bold">Total Gross GMV</div>
-          <div className="text-xl font-bold text-white mt-1">₹34,874</div>
+          <div className="text-xl font-bold text-white mt-1">₹{totalRevenue.toLocaleString('en-IN')}</div>
           <div className="text-[11px] text-emerald-400 mt-0.5 flex items-center gap-1 font-semibold">
             <ArrowUpRight size={12} />
-            <span>100% Captured</span>
+            <span>Actual Marketplace Revenue</span>
           </div>
         </div>
 
         <div className="bg-[#121e19] border border-[#1c3229] p-4 rounded-2xl">
           <div className="text-[10px] text-[#577064] uppercase font-bold">Fleet Host Payouts (80%)</div>
-          <div className="text-xl font-bold text-[#00D26A] mt-1">₹27,899</div>
+          <div className="text-xl font-bold text-[#00D26A] mt-1">₹{hostPayoutsTotal.toLocaleString('en-IN')}</div>
           <div className="text-[11px] text-[#8ba398] mt-0.5">Automated Bank Transfers</div>
         </div>
 
         <div className="bg-[#121e19] border border-[#1c3229] p-4 rounded-2xl">
           <div className="text-[10px] text-[#577064] uppercase font-bold">Platform Fee (20%)</div>
-          <div className="text-xl font-bold text-amber-400 mt-1">₹6,975</div>
+          <div className="text-xl font-bold text-amber-400 mt-1">₹{platformFee.toLocaleString('en-IN')}</div>
           <div className="text-[11px] text-[#8ba398] mt-0.5">CountryDrive Net Revenue</div>
         </div>
 
         <div className="bg-[#121e19] border border-[#1c3229] p-4 rounded-2xl">
-          <div className="text-[10px] text-[#577064] uppercase font-bold">Security Deposits Escrow</div>
-          <div className="text-xl font-bold text-sky-400 mt-1">₹28,000</div>
-          <div className="text-[11px] text-[#8ba398] mt-0.5">Fastag & Damage Protection</div>
+          <div className="text-[10px] text-[#577064] uppercase font-bold">Active Payout Requests</div>
+          <div className="text-xl font-bold text-sky-400 mt-1">{displayPayouts.filter(p => p.status === 'PENDING').length}</div>
+          <div className="text-[11px] text-[#8ba398] mt-0.5">Pending Disbursements</div>
         </div>
       </div>
 
@@ -221,67 +194,79 @@ export const PaymentsView = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#1c3229]/60 text-xs">
-              {displayPayouts.map((p) => (
-                <tr
-                  key={p.id}
-                  onClick={() => setSelectedPayout(p)}
-                  className="hover:bg-[#172721] transition-colors cursor-pointer"
-                  title="Click anywhere on row to inspect payout details & audit receipt"
-                >
-                  <td className="py-3 px-2 font-mono font-bold text-[#00D26A]">{p.payoutReference || p.id}</td>
-                  <td className="py-3 px-2">
-                    <span className="font-semibold text-white block">{p.owner?.name || 'Fleet Host'}</span>
-                    <span className="text-[10px] text-[#8ba398] font-mono">{p.owner?.phone}</span>
-                  </td>
-                  <td className="py-3 px-2">
-                    <span className="px-2 py-0.5 rounded bg-[#0a110e] text-white border border-[#1c3229] font-mono text-[10px]">
-                      {p.payoutMethod}
-                    </span>
-                  </td>
-                  <td className="py-3 px-2 font-mono font-bold text-white text-sm">
-                    ₹{Number(p.amount).toLocaleString('en-IN')}
-                  </td>
-                  <td className="py-3 px-2 text-[#8ba398]">
-                    {new Date(p.createdAt).toLocaleDateString()}
-                  </td>
-                  <td className="py-3 px-2">
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                        p.status === 'SUCCESS'
-                          ? 'bg-emerald-500/15 text-[#00D26A]'
-                          : p.status === 'FAILED'
-                          ? 'bg-rose-500/15 text-rose-400'
-                          : 'bg-amber-500/15 text-amber-400'
-                      }`}
-                    >
-                      {p.status}
-                    </span>
-                  </td>
-                  <td className="py-3 px-2 text-right">
-                    {p.status === 'PENDING' ? (
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelectedPayout(p);
-                        }}
-                        className="px-3 py-1 rounded-lg bg-[#172721] hover:bg-[#00D26A] hover:text-black text-[#00D26A] border border-[#1c3229] font-bold transition-colors"
+              {displayPayouts.length > 0 ? (
+                displayPayouts.map((p) => (
+                  <tr
+                    key={p.id}
+                    onClick={() => setSelectedPayout(p)}
+                    className="hover:bg-[#172721] transition-colors cursor-pointer"
+                    title="Click anywhere on row to inspect payout details & audit receipt"
+                  >
+                    <td className="py-3 px-2 font-mono font-bold text-[#00D26A]">{p.payoutReference || p.id}</td>
+                    <td className="py-3 px-2">
+                      <span className="font-semibold text-white block">{p.owner?.name || 'Fleet Host'}</span>
+                      <span className="text-[10px] text-[#8ba398] font-mono">{p.owner?.phone}</span>
+                    </td>
+                    <td className="py-3 px-2">
+                      <span className="px-2 py-0.5 rounded bg-[#0a110e] text-white border border-[#1c3229] font-mono text-[10px]">
+                        {p.payoutMethod}
+                      </span>
+                    </td>
+                    <td className="py-3 px-2 font-mono font-bold text-white text-sm">
+                      ₹{Number(p.amount).toLocaleString('en-IN')}
+                    </td>
+                    <td className="py-3 px-2 text-[#8ba398]">
+                      {new Date(p.createdAt).toLocaleDateString()}
+                    </td>
+                    <td className="py-3 px-2">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          p.status === 'SUCCESS'
+                            ? 'bg-emerald-500/15 text-[#00D26A]'
+                            : p.status === 'FAILED'
+                            ? 'bg-rose-500/15 text-rose-400'
+                            : 'bg-amber-500/15 text-amber-400'
+                        }`}
                       >
-                        Disburse
-                      </button>
-                    ) : (
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelectedPayout(p);
-                        }}
-                        className="px-2.5 py-1 text-[11px] text-[#8ba398] hover:text-[#00D26A] hover:bg-[#172721] rounded-lg transition-colors font-semibold"
-                      >
-                        Receipt
-                      </button>
-                    )}
+                        {p.status}
+                      </span>
+                    </td>
+                    <td className="py-3 px-2 text-right">
+                      {p.status === 'PENDING' ? (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedPayout(p);
+                          }}
+                          className="px-3 py-1 rounded-lg bg-[#172721] hover:bg-[#00D26A] hover:text-black text-[#00D26A] border border-[#1c3229] font-bold transition-colors"
+                        >
+                          Disburse
+                        </button>
+                      ) : (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedPayout(p);
+                          }}
+                          className="px-2.5 py-1 text-[11px] text-[#8ba398] hover:text-[#00D26A] hover:bg-[#172721] rounded-lg transition-colors font-semibold"
+                        >
+                          Receipt
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={7} className="py-12 text-center text-[#8ba398]">
+                    <div className="flex flex-col items-center justify-center gap-1.5">
+                      <CreditCard size={28} className="text-[#577064]" />
+                      <p className="text-sm font-semibold text-white">No host payouts found</p>
+                      <p className="text-xs text-[#577064]">Completed bookings will generate payout disbursements here.</p>
+                    </div>
                   </td>
                 </tr>
-              ))}
+              )}
             </tbody>
           </table>
         </div>
@@ -301,30 +286,42 @@ export const PaymentsView = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#1c3229]/60 text-xs font-mono">
-              {displayLedger.map((l) => (
-                <tr
-                  key={l.id}
-                  onClick={() => alert(`Ledger Audit Record:\n\nReference: ${l.ref || l.id}\nAccount: ${l.account}\nEntry Type: ${l.type}\nDirection: ${l.direction}\nAmount: ₹${Number(l.amount).toLocaleString('en-IN')}`)}
-                  className="hover:bg-[#172721] transition-colors cursor-pointer"
-                  title="Click entry to inspect ledger accounting record"
-                >
-                  <td className="py-3 px-2 font-bold text-[#00D26A]">{l.ref || l.id}</td>
-                  <td className="py-3 px-2 text-white font-sans font-semibold">{l.account}</td>
-                  <td className="py-3 px-2 text-[#8ba398]">{l.type}</td>
-                  <td className="py-3 px-2">
-                    <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                        l.direction === 'DEBIT' ? 'bg-sky-500/10 text-sky-400' : 'bg-emerald-500/10 text-[#00D26A]'
-                      }`}
-                    >
-                      {l.direction}
-                    </span>
-                  </td>
-                  <td className="py-3 px-2 text-right font-bold text-white text-sm">
-                    ₹{Number(l.amount).toLocaleString('en-IN')}
+              {displayLedger.length > 0 ? (
+                displayLedger.map((l) => (
+                  <tr
+                    key={l.id}
+                    onClick={() => alert(`Ledger Audit Record:\n\nReference: ${l.ref || l.id}\nAccount: ${l.account}\nEntry Type: ${l.type}\nDirection: ${l.direction}\nAmount: ₹${Number(l.amount).toLocaleString('en-IN')}`)}
+                    className="hover:bg-[#172721] transition-colors cursor-pointer"
+                    title="Click entry to inspect ledger accounting record"
+                  >
+                    <td className="py-3 px-2 font-bold text-[#00D26A]">{l.ref || l.id}</td>
+                    <td className="py-3 px-2 text-white font-sans font-semibold">{l.account}</td>
+                    <td className="py-3 px-2 text-[#8ba398]">{l.type}</td>
+                    <td className="py-3 px-2">
+                      <span
+                        className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                          l.direction === 'DEBIT' ? 'bg-sky-500/10 text-sky-400' : 'bg-emerald-500/10 text-[#00D26A]'
+                        }`}
+                      >
+                        {l.direction}
+                      </span>
+                    </td>
+                    <td className="py-3 px-2 text-right font-bold text-white text-sm">
+                      ₹{Number(l.amount).toLocaleString('en-IN')}
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={5} className="py-12 text-center text-[#8ba398]">
+                    <div className="flex flex-col items-center justify-center gap-1.5 font-sans">
+                      <Receipt size={28} className="text-[#577064]" />
+                      <p className="text-sm font-semibold text-white">No double-entry ledger records found</p>
+                      <p className="text-xs text-[#577064]">Reconciled payments and host splits will be audited here.</p>
+                    </div>
                   </td>
                 </tr>
-              ))}
+              )}
             </tbody>
           </table>
         </div>

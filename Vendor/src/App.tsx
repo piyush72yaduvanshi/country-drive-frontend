@@ -16,6 +16,7 @@ import InspectionModal from './components/InspectionModal';
 import AddVehicleModal from './components/AddVehicleModal';
 import CookieConsent from './components/CookieConsent';
 import VendorLegalPage from './components/VendorLegalPage';
+import HostLandingPage from './components/HostLandingPage';
 import {
   RefreshCw,
   Menu,
@@ -41,6 +42,54 @@ export default function VendorDashboard() {
   const [activeTab, setActiveTab] = useState('overview');
   const [isMobileOpen, setIsMobileOpen] = useState(false);
 
+  // Routing / View State for Public Host Landing & Auth
+  const getInitialAuthView = (): 'landing' | 'login' | 'register' => {
+    if (typeof window === 'undefined') return 'landing';
+    const path = window.location.pathname;
+    if (path === '/login') return 'login';
+    if (path === '/register' || path === '/signup') return 'register';
+    return 'landing';
+  };
+
+  const [currentPath, setCurrentPath] = useState(typeof window !== 'undefined' ? window.location.pathname : '/');
+  const [authViewMode, setAuthViewMode] = useState<'landing' | 'login' | 'register'>(getInitialAuthView);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      const path = window.location.pathname;
+      setCurrentPath(path);
+      if (path === '/login') {
+        setAuthViewMode('login');
+      } else if (path === '/register' || path === '/signup') {
+        setAuthViewMode('register');
+      } else if (path === '/host' || path === '/') {
+        setAuthViewMode('landing');
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const navigateTo = (path: string, mode?: 'landing' | 'login' | 'register') => {
+    if (typeof window !== 'undefined') {
+      window.history.pushState({}, '', path);
+      setCurrentPath(path);
+      if (mode) setAuthViewMode(mode);
+    }
+  };
+
+  const handleStartHosting = () => {
+    navigateTo('/register', 'register');
+  };
+
+  const handleHostLogin = () => {
+    navigateTo('/login', 'login');
+  };
+
+  const handleBackToLanding = () => {
+    navigateTo('/host', 'landing');
+  };
+
   // Authenticated Real Host State
   const [currentHost, setCurrentHost] = useState<any>(null);
 
@@ -62,6 +111,14 @@ export default function VendorDashboard() {
   const [isAddVehicleOpen, setIsAddVehicleOpen] = useState(false);
   const [bannerNotice, setBannerNotice] = useState('');
 
+  const normalizeMediaUrl = (url: string | null | undefined): string => {
+    if (!url || typeof url !== 'string') return '';
+    const host = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
+    return url
+      .replace(/http:\/\/host\.docker\.internal:9000/g, `http://${host}:9000`)
+      .replace(/http:\/\/minio:9000/g, `http://${host}:9000`);
+  };
+
   // Map backend vehicle to UI vehicle shape with full properties & media
   const mapBackendVehicle = (v: any) => {
     const orderedMedia = [...(v.media || [])].sort((a: any, b: any) => {
@@ -72,7 +129,7 @@ export default function VendorDashboard() {
     });
     const primaryMedia = orderedMedia.find((m: any) => m.mediaType === 'IMAGE' && m.isPrimary)
       || orderedMedia.find((m: any) => m.mediaType === 'IMAGE');
-    const primaryImg = primaryMedia?.fileUrl || primaryMedia?.url || '';
+    const primaryImg = normalizeMediaUrl(primaryMedia?.fileUrl || primaryMedia?.url || '');
 
     return {
       id: v.id,
@@ -124,11 +181,11 @@ export default function VendorDashboard() {
       media: orderedMedia,
       image: primaryImg,
       frontPhoto: primaryImg,
-      rearPhoto: orderedMedia[1]?.fileUrl || null,
-      leftPhoto: orderedMedia[2]?.fileUrl || null,
-      rightPhoto: orderedMedia[3]?.fileUrl || null,
-      interiorPhoto: orderedMedia[4]?.fileUrl || null,
-      dashboardPhoto: orderedMedia[5]?.fileUrl || null,
+      rearPhoto: normalizeMediaUrl(orderedMedia[1]?.fileUrl || null),
+      leftPhoto: normalizeMediaUrl(orderedMedia[2]?.fileUrl || null),
+      rightPhoto: normalizeMediaUrl(orderedMedia[3]?.fileUrl || null),
+      interiorPhoto: normalizeMediaUrl(orderedMedia[4]?.fileUrl || null),
+      dashboardPhoto: normalizeMediaUrl(orderedMedia[5]?.fileUrl || null),
       rejectionReason: v.rejectionReason || null,
       totalTrips: v._count?.bookings ?? null,
       totalEarned: null,
@@ -137,38 +194,113 @@ export default function VendorDashboard() {
 
   // Map backend booking to UI booking shape
   const mapBackendBooking = (b: any) => {
-    const gross = b.totalAmount != null ? Number(b.totalAmount) : null;
+    const totalAmount = b.totalAmount != null ? Number(b.totalAmount) : 0;
+    const depositAmount = b.securityDepositAmount != null ? Number(b.securityDepositAmount) : 0;
+    const subtotal = b.subtotal != null ? Number(b.subtotal) : (b.pricingSnapshot?.baseRentalAmount ? Number(b.pricingSnapshot.baseRentalAmount) : totalAmount);
+    const discountAmount = b.discountAmount != null ? Number(b.discountAmount) : (b.pricingSnapshot?.couponDiscount ? Number(b.pricingSnapshot.couponDiscount) : 0);
+    const platformFee = b.platformFee != null ? Number(b.platformFee) : (b.pricingSnapshot?.platformFee ? Number(b.pricingSnapshot.platformFee) : 99);
+    const taxAmount = b.taxAmount != null ? Number(b.taxAmount) : (b.pricingSnapshot?.taxAmount ? Number(b.pricingSnapshot.taxAmount) : 0);
+
+    const successfulPayment = Array.isArray(b.payments) ? b.payments.find((p: any) => p.status === 'SUCCESS') : null;
+    const totalCustomerPaid = successfulPayment?.amount != null ? Number(successfulPayment.amount) : (totalAmount + depositAmount);
 
     let uiStatus = b.status;
     if (b.status === 'ACTIVE_RENTAL') uiStatus = 'ACTIVE';
     if (b.status === 'RETURN_INSPECTION') uiStatus = 'RETURN_PENDING';
 
-    return {
-      id: b.bookingNumber || b.id,
-      dbId: b.id,
-      vehicleId: b.vehicleId,
-      vehicleName: `${b.vehicle?.make || ''} ${b.vehicle?.model || ''}`.trim() || 'Vehicle',
-      customerName: b.customer?.name || 'Customer',
-      customerId: b.customer?.id || null,
-      customerPhone: b.customer?.phone || '',
-      customerEmail: b.customer?.email || '',
-      faceVerified: Boolean(b.isKycVerifiedAtBooking || b.customer?.customerProfile?.isKycVerified),
-      pickupTime: b.startAt ? new Date(b.startAt).toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' }) : '',
-      returnTime: b.endAt ? new Date(b.endAt).toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' }) : '',
-      date: b.startAt ? b.startAt.split('T')[0] : '',
-      createdAt: b.createdAt || null,
-      status: uiStatus,
-      rawStatus: b.status,
-      startOdometer: b.startOdometer !== undefined && b.startOdometer !== null ? Number(b.startOdometer) : null,
-      allowedKm: Number(b.allowedKm || b.vehicle?.includedKm || 0),
-      grossAmount: gross,
-      paymentStatus: b.paymentStatus || '',
-      ownerShare: null,
-      platformShare: null,
-      rentalSession: b.rentalSession || null,
-      startFuel: b.startFuelLevel !== undefined && b.startFuelLevel !== null ? `${b.startFuelLevel}%` : '',
-      endFuel: b.endFuelLevel !== undefined && b.endFuelLevel !== null ? `${b.endFuelLevel}%` : '',
-    };
+    const orderedMedia = [...(b.vehicle?.media || [])].sort((a: any, b: any) => {
+      if (Boolean(a.isPrimary) !== Boolean(b.isPrimary)) {
+        return a.isPrimary ? -1 : 1;
+      }
+      return (a.sortOrder ?? Number.MAX_SAFE_INTEGER) - (b.sortOrder ?? Number.MAX_SAFE_INTEGER);
+    });
+    const primaryMedia = orderedMedia.find((m: any) => (m.mediaType || 'IMAGE') === 'IMAGE' && m.isPrimary)
+      || orderedMedia.find((m: any) => (m.mediaType || 'IMAGE') === 'IMAGE')
+      || orderedMedia[0];
+    const vehicleImage = normalizeMediaUrl(primaryMedia?.fileUrl || primaryMedia?.thumbnailUrl || b.vehicle?.coverImageUrl || '');
+
+      const vObj = b.vehicle || {};
+      const resolveLoc = (locObj: any) => {
+        if (locObj) {
+          if (typeof locObj === 'string' && locObj.trim()) return locObj.trim();
+          if (locObj.name) return locObj.city && !locObj.name.includes(locObj.city) ? `${locObj.name}, ${locObj.city}` : locObj.name;
+          if (locObj.area && locObj.city) return `${locObj.area}, ${locObj.city}`;
+          if (locObj.addressLine) return locObj.city ? `${locObj.addressLine}, ${locObj.city}` : locObj.addressLine;
+          if (locObj.city) return `${locObj.city} Central Hub`;
+        }
+        const vLoc = Array.isArray(vObj.locations) && vObj.locations.length > 0 ? vObj.locations[0] : null;
+        if (vLoc) {
+          if (vLoc.name) return vLoc.city && !vLoc.name.includes(vLoc.city) ? `${vLoc.name}, ${vLoc.city}` : vLoc.name;
+          if (vLoc.area && vLoc.city) return `${vLoc.area}, ${vLoc.city}`;
+          if (vLoc.addressLine) return vLoc.city ? `${vLoc.addressLine}, ${vLoc.city}` : vLoc.addressLine;
+          if (vLoc.city) return `${vLoc.city} Central Hub`;
+        }
+        if (typeof vObj.description === 'string') {
+          const hubMatch = vObj.description.match(/\[Pickup Hub:\s*([^|\]]+)/i);
+          const addrMatch = vObj.description.match(/Address:\s*([^|\]]+)/i);
+          if (hubMatch && hubMatch[1]?.trim()) {
+            const hubName = hubMatch[1].trim();
+            return vObj.city && !hubName.toLowerCase().includes(vObj.city.toLowerCase()) ? `${hubName}, ${vObj.city}` : hubName;
+          }
+          if (addrMatch && addrMatch[1]?.trim()) {
+            const parts = addrMatch[1].split(',').map((s: string) => s.trim()).filter(Boolean);
+            if (parts.length >= 2) return `${parts[0]}, ${parts[1]}`;
+            return addrMatch[1].trim();
+          }
+        }
+        if (vObj.area && vObj.city) return `${vObj.area}, ${vObj.city}`;
+        if (vObj.city && vObj.state) return `${vObj.city}, ${vObj.state}`;
+        if (vObj.city) return `${vObj.city} Central Hub`;
+        return 'Station Hub';
+      };
+
+      const resolvedPickup = resolveLoc(b.pickupLocation);
+      const resolvedReturn = resolveLoc(b.returnLocation);
+
+      return {
+        id: b.bookingNumber || b.id,
+        dbId: b.id,
+        bookingNumber: b.bookingNumber || b.id,
+        vehicleId: b.vehicleId,
+        vehicleName: `${b.vehicle?.make || ''} ${b.vehicle?.model || ''} ${b.vehicle?.variant || ''}`.trim() || 'Vehicle',
+        vehicleRegistration: b.vehicle?.registrationNumber || '',
+        vehicleCategory: b.vehicle?.category || '',
+        vehicleFuel: b.vehicle?.fuelType || '',
+        vehicleImage,
+        customerName: b.customer?.name || 'Customer',
+        customerId: b.customer?.id || null,
+        customerPhone: b.customer?.phone || '',
+        customerEmail: b.customer?.email || '',
+        faceVerified: Boolean(b.isKycVerifiedAtBooking || b.customer?.customerProfile?.isKycVerified),
+        pickupTime: b.startAt ? new Date(b.startAt).toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' }) : '',
+        returnTime: b.endAt ? new Date(b.endAt).toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' }) : '',
+        date: b.startAt ? b.startAt.split('T')[0] : '',
+        createdAt: b.createdAt || null,
+        status: uiStatus,
+        rawStatus: b.status,
+        startOdometer: b.startOdometer !== undefined && b.startOdometer !== null ? Number(b.startOdometer) : null,
+        allowedKm: Number(b.allowedKm || b.vehicle?.includedKm || 0),
+        grossAmount: totalAmount,
+        subtotal,
+        discountAmount,
+        platformFee,
+        taxAmount,
+        securityDepositAmount: depositAmount,
+        customerPaid: totalCustomerPaid,
+        totalAmount: totalAmount,
+        paymentStatus: b.paymentStatus || '',
+        payments: b.payments || [],
+        pricingSnapshot: b.pricingSnapshot || null,
+        ownerShare: b.ownerPayable?.netPayableAmount != null ? Number(b.ownerPayable.netPayableAmount) : null,
+        platformShare: null,
+        rentalSession: b.rentalSession || null,
+        pickupLocation: resolvedPickup,
+        returnLocation: resolvedReturn,
+        pickupLocationRaw: b.pickupLocation || null,
+        returnLocationRaw: b.returnLocation || null,
+        startFuel: b.startFuelLevel !== undefined && b.startFuelLevel !== null ? `${b.startFuelLevel}%` : '',
+        endFuel: b.endFuelLevel !== undefined && b.endFuelLevel !== null ? `${b.endFuelLevel}%` : '',
+      };
   };
 
   // Load data for the currently authenticated vendor host
@@ -189,17 +321,20 @@ export default function VendorDashboard() {
         console.error('Failed to refresh vendor profile:', error);
       }
 
-      // Fetch fleet, bookings, and notifications in parallel
-      const [vehiclesResult, bookingsResult, notifsResult] = await Promise.all([
-      vendorApi.getVehicles()
-        .then((data: any) => ({ data, error: null }))
-        .catch((error: any) => ({ data: null, error })),
-      vendorApi.getBookings()
-        .then((data: any) => ({ data, error: null }))
-        .catch((error: any) => ({ data: null, error })),
-      vendorApi.getNotifications()
-        .then((data: any) => ({ data, error: null }))
-        .catch((error: any) => ({ data: null, error })),
+      // Fetch fleet, bookings, notifications, and earnings summary in parallel
+      const [vehiclesResult, bookingsResult, notifsResult, earningsResult] = await Promise.all([
+        vendorApi.getVehicles()
+          .then((data: any) => ({ data, error: null }))
+          .catch((error: any) => ({ data: null, error })),
+        vendorApi.getBookings()
+          .then((data: any) => ({ data, error: null }))
+          .catch((error: any) => ({ data: null, error })),
+        vendorApi.getNotifications()
+          .then((data: any) => ({ data, error: null }))
+          .catch((error: any) => ({ data: null, error })),
+        vendorApi.getEarningsSummary()
+          .then((data: any) => ({ data, error: null }))
+          .catch((error: any) => ({ data: null, error })),
       ]);
 
       const bookingsResp = bookingsResult.data;
@@ -242,7 +377,7 @@ export default function VendorDashboard() {
         })));
       }
 
-      // Calculate earnings from real bookings (80% owner, 20% platform)
+      // Calculate earnings from real verified bookings & backend owner payables
       let loadedVehicles: any[] | null = null;
       if (vehiclesResult.error) {
         console.error('Failed to load vendor vehicles:', vehiclesResult.error);
@@ -251,25 +386,49 @@ export default function VendorDashboard() {
         setVehicles(loadedVehicles);
       }
 
-      let totalRevenue = 0;
+      let verifiedGrossRevenue = 0;
+      let completedGrossRevenue = 0;
       let activeCount = 0;
       let upcomingCount = 0;
       let completedCount = 0;
+      let calculatedOwnerEarnings = 0;
 
       if (Array.isArray(bookingRows)) {
         bookingRows.forEach((b: any) => {
-          const gross = Number(b.totalAmount || 0);
-          if (gross > 0) {
-            totalRevenue += gross;
+          const isCompleted = b.status === 'COMPLETED';
+          const isActive = b.status === 'ACTIVE' || b.status === 'ACTIVE_RENTAL';
+          const isUpcoming = b.status === 'CONFIRMED' || b.status === 'UPCOMING';
+          const isExpiredOrCancelled = ['EXPIRED', 'CANCELLED', 'DRAFT'].includes(b.status || '');
+
+          if (isActive) activeCount++;
+          if (isUpcoming) upcomingCount++;
+          if (isCompleted) completedCount++;
+
+          // Only count revenue from verified active/completed/confirmed bookings (never expired/unpaid bookings)
+          if (!isExpiredOrCancelled && (isCompleted || isActive || isUpcoming)) {
+            const fareAmount = Number(b.totalAmount || b.pricingSnapshot?.customerPayableAmount || 0);
+            verifiedGrossRevenue += fareAmount;
+            if (isCompleted) completedGrossRevenue += fareAmount;
+
+            if (b.ownerPayable?.netPayableAmount != null) {
+              calculatedOwnerEarnings += Number(b.ownerPayable.netPayableAmount);
+            }
           }
-          if (b.status === 'ACTIVE' || b.status === 'ACTIVE_RENTAL') activeCount++;
-          if (['CONFIRMED', 'UPCOMING', 'PAYMENT_PENDING'].includes(b.status || '')) upcomingCount++;
-          if (b.status === 'COMPLETED') completedCount++;
         });
       }
 
-      const ownerEarnings = Math.round(totalRevenue * 0.8 * 100) / 100;
-      const platformCommission = Math.round(totalRevenue * 0.2 * 100) / 100;
+      // Real backend earnings summary from owner payable ledger
+      const earningsData = earningsResult.data;
+      const ownerEarnings = earningsData?.totalEarnings != null
+        ? Number(earningsData.totalEarnings)
+        : (calculatedOwnerEarnings > 0 ? calculatedOwnerEarnings : Math.round(verifiedGrossRevenue * 0.8 * 100) / 100);
+
+      const pendingSettlement = earningsData?.availableBalance != null
+        ? Number(earningsData.availableBalance)
+        : (earningsData?.pendingPayouts != null ? Number(earningsData.pendingPayouts) : ownerEarnings);
+
+      const totalRevenue = verifiedGrossRevenue > 0 ? verifiedGrossRevenue : (completedGrossRevenue || Math.round(ownerEarnings / 0.8 * 100) / 100);
+      const platformCommission = Math.max(0, Math.round((totalRevenue - ownerEarnings) * 100) / 100) || Math.round(totalRevenue * 0.2 * 100) / 100;
 
       setStats({
         totalVehicles: loadedVehicles?.length ?? 0,
@@ -277,10 +436,10 @@ export default function VendorDashboard() {
         activeRentals: activeCount,
         upcomingBookings: upcomingCount,
         completedRentals: completedCount,
-        totalRevenue,
-        ownerEarnings,
-        platformCommission,
-        pendingSettlement: ownerEarnings, // In development, all earnings are considered pending
+        totalRevenue: Math.round(totalRevenue * 100) / 100,
+        ownerEarnings: Math.round(ownerEarnings * 100) / 100,
+        platformCommission: Math.round(platformCommission * 100) / 100,
+        pendingSettlement: Math.round(pendingSettlement * 100) / 100,
       });
       setLedger([]);
     } catch (err: any) {
@@ -304,12 +463,12 @@ export default function VendorDashboard() {
         const session = await vendorApi.checkSession();
         if (!isSubscribed) return;
 
-        if (session?.user?.role === 'HOST') {
+        if (session?.user?.role === 'HOST' && session.user.isPhoneVerified) {
           setIsAuthenticated(true);
           setCurrentHost(session.user);
           await loadBackendData();
         } else {
-          if (session?.user) {
+          if (session?.user && session.user.role !== 'HOST') {
             console.error('Rejected non-HOST account from Vendor Panel.');
             await vendorApi.logout();
           }
@@ -358,10 +517,14 @@ export default function VendorDashboard() {
       await vendorApi.logout();
       throw new Error('This account is not authorized to access the Vendor Panel.');
     }
+    if (!user.isPhoneVerified) {
+      throw new Error('Verify your phone number before accessing the Vendor Panel.');
+    }
     setAuthError('');
     setIsAuthenticated(true);
     setCurrentHost(user);
     setLoading(true);
+    navigateTo('/', 'landing');
     await loadBackendData();
     setLoading(false);
   };
@@ -701,6 +864,7 @@ export default function VendorDashboard() {
     setVehicles([]);
     setBookings([]);
     setNotifications([]);
+    navigateTo('/host', 'landing');
   };
 
   // Dynamic counter badges for sidebar
@@ -722,8 +886,8 @@ export default function VendorDashboard() {
     return (
       <>
         <div className="min-h-screen w-full bg-slate-950 flex flex-col items-center justify-center gap-3 text-slate-300 select-none">
-          <RefreshCw className="h-8 w-8 animate-spin text-indigo-500" />
-          <p className="text-xs font-bold tracking-wider uppercase text-slate-400">
+          <RefreshCw className="h-8 w-8 animate-spin text-[#FF7A00]" />
+          <p className="text-xs font-bold tracking-wider uppercase text-slate-500">
             Verifying CountryDrive Partner Session...
           </p>
         </div>
@@ -732,18 +896,55 @@ export default function VendorDashboard() {
     );
   }
 
-  // 2. Unauthenticated state: Render VendorAuthScreen
+  // 2. Unauthenticated state or Landing Page view
   if (!isAuthenticated) {
+    if (authViewMode === 'login' || authViewMode === 'register') {
+      return (
+        <div className="min-h-screen bg-[#F8FAFC]">
+          <CookieConsent />
+          <VendorAuthScreen
+            onAuthSuccess={handleAuthSuccess}
+            sessionError={authError}
+            initialMode={authViewMode}
+            onBackToLanding={handleBackToLanding}
+          />
+        </div>
+      );
+    }
+
+    // Default public view: Premium Host Landing Page
     return (
-      <div className="min-h-screen bg-slate-50 p-4">
+      <>
         <CookieConsent />
-        <VendorAuthScreen onAuthSuccess={handleAuthSuccess} sessionError={authError} />
-      </div>
+        <HostLandingPage
+          onStartHosting={handleStartHosting}
+          onHostLogin={handleHostLogin}
+          onGoToDashboard={() => navigateTo('/', 'landing')}
+          isAuthenticated={false}
+          currentHost={null}
+        />
+      </>
+    );
+  }
+
+  // 3. Authenticated state: If user is explicitly on /host, render the Host Landing Page with "Go to Dashboard" button
+  if (currentPath === '/host') {
+    return (
+      <>
+        <CookieConsent />
+        <HostLandingPage
+          onStartHosting={handleStartHosting}
+          onHostLogin={handleHostLogin}
+          onGoToDashboard={() => navigateTo('/', 'landing')}
+          isAuthenticated={true}
+          currentHost={currentHost}
+        />
+      </>
     );
   }
 
   return (
-    <div className="flex h-screen bg-slate-50 text-slate-900 overflow-hidden font-sans">
+    <div className="flex h-screen bg-[#F8FAFC] text-slate-900 overflow-hidden font-sans">
       {/* 1. Left Persistent Sidebar */}
       <VendorSidebar
         activeTab={activeTab}
@@ -757,7 +958,7 @@ export default function VendorDashboard() {
       />
 
       {/* 2. Main Content Right Area */}
-      <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden bg-slate-50">
+      <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden bg-[#F8FAFC]">
         {/* Top Header Bar */}
         <header className="h-16 shrink-0 border-b border-slate-200 bg-white px-4 sm:px-6 flex items-center justify-between shadow-xs">
           <div className="flex items-center gap-3">
@@ -811,7 +1012,7 @@ export default function VendorDashboard() {
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 transition"
               title="Sync live data with backend"
             >
-              <RefreshCw className={`h-3.5 w-3.5 text-indigo-600 ${refreshing ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`h-3.5 w-3.5 text-[#FF7A00] ${refreshing ? 'animate-spin' : ''}`} />
               <span className="hidden sm:inline">{refreshing ? 'Syncing...' : 'Sync'}</span>
             </button>
 
@@ -832,7 +1033,7 @@ export default function VendorDashboard() {
             <button
               type="button"
               onClick={() => setIsAddVehicleOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 transition"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#FF7900] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#E86B00] transition active:scale-95"
             >
               <Plus className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Add Vehicle</span>
@@ -859,7 +1060,7 @@ export default function VendorDashboard() {
           <div className="max-w-7xl mx-auto">
             {loading ? (
               <div className="flex h-96 flex-col items-center justify-center gap-3">
-                <RefreshCw className="h-8 w-8 animate-spin text-indigo-600" />
+                <RefreshCw className="h-8 w-8 animate-spin text-[#FF7A00]" />
                 <p className="text-sm font-semibold text-slate-600">Loading Vendor Fleet & Backend Data...</p>
               </div>
             ) : (
@@ -1009,18 +1210,18 @@ export default function VendorDashboard() {
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <p>© {new Date().getFullYear()} CountryDrive</p>
               <nav className="flex flex-wrap gap-x-4 gap-y-2" aria-label="Vendor legal and support">
-                <a className="hover:text-indigo-700" href="/legal/vendor-terms">Vendor Terms</a>
-                <a className="hover:text-indigo-700" href="/legal/privacy">Privacy Policy</a>
-                <a className="hover:text-indigo-700" href="/legal/cookies">Cookie Policy</a>
-                <a className="hover:text-indigo-700" href="/legal/commission-payouts">Payouts &amp; Commission</a>
-                <a className="hover:text-indigo-700" href="/legal/vendor-cancellations">Cancellation &amp; Claims</a>
-                <a className="hover:text-indigo-700" href="/legal/contact">Support</a>
+                <a className="hover:text-[#FF7A00]" href="/legal/vendor-terms">Vendor Terms</a>
+                <a className="hover:text-[#FF7A00]" href="/legal/privacy">Privacy Policy</a>
+                <a className="hover:text-[#FF7A00]" href="/legal/cookies">Cookie Policy</a>
+                <a className="hover:text-[#FF7A00]" href="/legal/commission-payouts">Payouts &amp; Commission</a>
+                <a className="hover:text-[#FF7A00]" href="/legal/vendor-cancellations">Cancellation &amp; Claims</a>
+                <a className="hover:text-[#FF7A00]" href="/legal/contact">Support</a>
               </nav>
               </div>
               <div>
                 <button
                   type="button"
-                  className="inline-flex min-h-10 items-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                  className="inline-flex min-h-10 items-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:border-orange-300 hover:bg-orange-50 hover:text-[#C2410C] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF7A00]"
                   onClick={() => window.dispatchEvent(new Event('countrydrive:open-cookie-settings'))}
                 >
                   Cookie settings

@@ -28,7 +28,7 @@ export default function EarningsTab({ ledger = [], stats, bankDetails }) {
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500">Gross Booking Value</span>
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-50 text-[#FF7A00]">
               <TrendingUp className="h-4 w-4" />
             </div>
           </div>
@@ -47,15 +47,15 @@ export default function EarningsTab({ ledger = [], stats, bankDetails }) {
           <p className="mt-1 text-[11px] text-emerald-600">Requires actual owner-payable / payout records</p>
         </div>
 
-        <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-5 shadow-sm">
+        <div className="rounded-xl border border-orange-200 bg-orange-50/40 p-5 shadow-sm">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-indigo-800">Platform Commission</span>
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-100 text-indigo-700">
+            <span className="text-xs font-semibold text-[#C2410C]">Platform Commission</span>
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-100 text-[#E56A00]">
               <ArrowUpRight className="h-4 w-4" />
             </div>
           </div>
-          <p className="mt-3 text-xl font-bold text-indigo-900">₹{formatCurrency(stats?.platformCommission)}</p>
-          <p className="mt-1 text-[11px] text-indigo-600">Requires actual commission records</p>
+          <p className="mt-3 text-xl font-bold text-[#102A43]">₹{formatCurrency(stats?.platformCommission)}</p>
+          <p className="mt-1 text-[11px] text-[#FF7A00]">Requires actual commission records</p>
         </div>
 
         <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-5 shadow-sm">
@@ -101,7 +101,7 @@ export default function EarningsTab({ ledger = [], stats, bankDetails }) {
               onClick={() => setActiveFinanceSubTab(tab.id)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition ${
                 activeFinanceSubTab === tab.id
-                  ? 'bg-indigo-600 text-white shadow-sm'
+                  ? 'cd-vendor-brand-gradient text-white shadow-sm'
                   : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
               }`}
             >
@@ -126,7 +126,7 @@ export default function EarningsTab({ ledger = [], stats, bankDetails }) {
                   <th className="p-4 font-semibold text-emerald-700">
                     Owner Net (80%)
                   </th>
-                  <th className="p-4 font-semibold text-indigo-700">
+                  <th className="p-4 font-semibold text-[#E56A00]">
                     Platform Fee (20%)
                   </th>
                   <th className="p-4 font-semibold">Payout Status</th>
@@ -148,7 +148,7 @@ export default function EarningsTab({ ledger = [], stats, bankDetails }) {
                         {tx.date}
                       </td>
 
-                      <td className="whitespace-nowrap p-4 font-mono font-medium text-indigo-700">
+                      <td className="whitespace-nowrap p-4 font-mono font-medium text-[#E56A00]">
                         {tx.bookingId}
                       </td>
 
@@ -166,7 +166,7 @@ export default function EarningsTab({ ledger = [], stats, bankDetails }) {
                         ₹{formatCurrency(tx.ownerEarning)}
                       </td>
 
-                      <td className="whitespace-nowrap p-4 font-medium text-indigo-700">
+                      <td className="whitespace-nowrap p-4 font-medium text-[#E56A00]">
                         ₹{formatCurrency(tx.platformFee)}
                       </td>
 
@@ -241,7 +241,7 @@ export default function EarningsTab({ ledger = [], stats, bankDetails }) {
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-5 space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Building2 className="h-5 w-5 text-indigo-600" />
+                  <Building2 className="h-5 w-5 text-[#FF7A00]" />
                   <span className="font-bold text-slate-900 text-sm">Payout Bank Account</span>
                 </div>
                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-800">

@@ -82,12 +82,12 @@ export default function CookieConsent() {
           <div className="min-w-0">
             <h2 className="text-sm font-bold text-slate-900">Cookie settings</h2>
             <p className="mt-1 text-xs leading-5 text-slate-600">Necessary storage supports core site functions. Optional preferences are not enabled unless you choose them. No analytics or marketing trackers are currently registered in this portal.</p>
-            <a className="mt-1 inline-block text-xs font-semibold text-indigo-700 underline underline-offset-2" href="/legal/cookies">Read the Cookie Policy</a>
+            <a className="mt-1 inline-block text-xs font-semibold text-[#E56A00] underline underline-offset-2" href="/legal/cookies">Read the Cookie Policy</a>
           </div>
           <div className="flex flex-wrap gap-2 sm:shrink-0">
-            <button type="button" className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600" onClick={() => saveConsent(false)}>Reject Optional</button>
-            <button type="button" className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600" onClick={(event) => { previousFocusRef.current = event.currentTarget; setPreferences(false); setSaveError(''); setOpen(true); }}>Customize</button>
-            <button type="button" className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600" onClick={() => saveConsent(true)}>Accept All</button>
+            <button type="button" className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-600" onClick={() => saveConsent(false)}>Reject Optional</button>
+            <button type="button" className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-600" onClick={(event) => { previousFocusRef.current = event.currentTarget; setPreferences(false); setSaveError(''); setOpen(true); }}>Customize</button>
+            <button type="button" className="rounded-lg cd-vendor-brand-gradient px-3 py-2 text-xs font-semibold text-white hover:opacity-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600" onClick={() => saveConsent(true)}>Accept All</button>
           </div>
         </aside>
       )}
@@ -95,8 +95,8 @@ export default function CookieConsent() {
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/60 p-3" onMouseDown={(event) => { if (event.target === event.currentTarget) closeDialog(); }}>
           <section className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl sm:p-7" role="dialog" aria-modal="true" aria-labelledby="vendor-cookie-dialog-title" ref={dialogRef}>
             <div className="flex items-start justify-between gap-4">
-              <div><p className="text-[11px] font-bold uppercase tracking-[0.16em] text-indigo-600">Your privacy</p><h2 id="vendor-cookie-dialog-title" className="mt-1 text-xl font-bold text-slate-900">Cookie preferences</h2></div>
-              <button type="button" className="rounded-lg p-2 text-xl leading-none text-slate-500 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600" onClick={closeDialog} aria-label="Close cookie preferences">×</button>
+              <div><p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#FF7A00]">Your privacy</p><h2 id="vendor-cookie-dialog-title" className="mt-1 text-xl font-bold text-slate-900">Cookie preferences</h2></div>
+              <button type="button" className="rounded-lg p-2 text-xl leading-none text-slate-500 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-600" onClick={closeDialog} aria-label="Close cookie preferences">×</button>
             </div>
             <p className="mt-3 text-sm leading-6 text-slate-600">Choose whether optional preference storage may be used. This consent interface does not load optional tracking scripts. Analytics and Marketing are omitted because no such integrations are currently registered.</p>
             <CookieCategory title="Strictly Necessary" description="Core security, session, and remembering this consent choice." checked disabled onChange={() => {}} />
@@ -104,7 +104,7 @@ export default function CookieConsent() {
             {saveError && <p className="mt-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-700" role="alert">{saveError}</p>}
             <div className="mt-5 flex flex-wrap justify-end gap-2">
               <button type="button" className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50" onClick={() => saveConsent(false)}>Reject Optional</button>
-              <button type="button" className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700" onClick={() => saveConsent(preferences)}>Save preferences</button>
+              <button type="button" className="rounded-lg cd-vendor-brand-gradient px-4 py-2.5 text-sm font-semibold text-white hover:opacity-95" onClick={() => saveConsent(preferences)}>Save preferences</button>
             </div>
           </section>
         </div>
@@ -120,7 +120,7 @@ function CookieCategory({ title, description, checked, disabled = false, onChang
       <label className="relative inline-flex shrink-0 cursor-pointer items-center">
         <span className="sr-only">{disabled ? `${title}, always enabled` : `Allow ${title.toLowerCase()} storage`}</span>
         <input type="checkbox" className="peer sr-only" checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
-        <span className="h-6 w-11 rounded-full bg-slate-300 transition peer-checked:bg-indigo-600 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-indigo-600 peer-disabled:cursor-not-allowed peer-disabled:opacity-70 after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition after:content-[''] peer-checked:after:translate-x-5" aria-hidden="true" />
+        <span className="h-6 w-11 rounded-full bg-slate-300 transition peer-checked:cd-vendor-brand-gradient peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-orange-600 peer-disabled:cursor-not-allowed peer-disabled:opacity-70 after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition after:content-[''] peer-checked:after:translate-x-5" aria-hidden="true" />
       </label>
     </div>
   );

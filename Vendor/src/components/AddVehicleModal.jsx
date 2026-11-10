@@ -296,7 +296,7 @@ export default function AddVehicleModal({ onClose, onAddVehicle }) {
   };
 
   const inputClass =
-    'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500';
+    'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-[#FF7A00] focus:ring-1 focus:ring-[#FF7A00]';
 
   const labelClass = 'mb-1 block text-xs font-semibold text-slate-700';
 
@@ -309,7 +309,7 @@ export default function AddVehicleModal({ onClose, onAddVehicle }) {
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-5 py-4">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100">
+            <div className="p-2 rounded-xl bg-orange-50 text-[#FF7A00] border border-orange-100">
               <Car size={18} />
             </div>
             <div>
@@ -343,7 +343,7 @@ export default function AddVehicleModal({ onClose, onAddVehicle }) {
               key={s.step}
               className={`py-2 border-b-2 transition ${
                 currentStep === s.step
-                  ? 'border-indigo-600 text-indigo-600 bg-white font-bold'
+                  ? 'border-[#FF7A00] text-[#FF7A00] bg-white font-bold'
                   : currentStep > s.step
                   ? 'border-emerald-500 text-emerald-600'
                   : 'border-transparent text-slate-400'
@@ -367,7 +367,7 @@ export default function AddVehicleModal({ onClose, onAddVehicle }) {
           {currentStep === 1 && (
             <div className="space-y-4">
               <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wider flex items-center gap-1.5 pb-1 border-b">
-                <Car size={15} className="text-indigo-600" /> Vehicle Specifications
+                <Car size={15} className="text-[#FF7A00]" /> Vehicle Specifications
               </h4>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -558,7 +558,7 @@ export default function AddVehicleModal({ onClose, onAddVehicle }) {
           {currentStep === 2 && (
             <div className="space-y-4">
               <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wider flex items-center gap-1.5 pb-1 border-b">
-                <MapPin size={15} className="text-indigo-600" /> Vehicle Location &amp; Pickup Station Hub
+                <MapPin size={15} className="text-[#FF7A00]" /> Vehicle Location &amp; Pickup Station Hub
               </h4>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -696,7 +696,7 @@ export default function AddVehicleModal({ onClose, onAddVehicle }) {
           {currentStep === 3 && (
             <div className="space-y-4">
               <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wider flex items-center gap-1.5 pb-1 border-b">
-                <ShieldCheck size={15} className="text-indigo-600" /> Regulatory Numbers & Compliance Dates
+                <ShieldCheck size={15} className="text-[#FF7A00]" /> Regulatory Numbers & Compliance Dates
               </h4>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -803,7 +803,7 @@ export default function AddVehicleModal({ onClose, onAddVehicle }) {
           {currentStep === 4 && (
             <div className="space-y-4">
               <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wider flex items-center gap-1.5 pb-1 border-b">
-                <DollarSign size={15} className="text-indigo-600" /> Commercial Rental Rates & Deposit
+                <DollarSign size={15} className="text-[#FF7A00]" /> Commercial Rental Rates & Deposit
               </h4>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -830,7 +830,7 @@ export default function AddVehicleModal({ onClose, onAddVehicle }) {
                     value={formData.dailyRate}
                     onChange={handleChange}
                     placeholder="e.g. 2500"
-                    className={`${inputClass} font-bold font-mono text-indigo-700`}
+                    className={`${inputClass} font-bold font-mono text-[#E56A00]`}
                   />
                 </div>
 
@@ -906,7 +906,7 @@ export default function AddVehicleModal({ onClose, onAddVehicle }) {
           {currentStep === 5 && (
             <div className="space-y-4">
               <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wider flex items-center gap-1.5 pb-1 border-b">
-                <ImageIcon size={15} className="text-indigo-600" /> Vehicle Photos & Mandatory Documents
+                <ImageIcon size={15} className="text-[#FF7A00]" /> Vehicle Photos & Mandatory Documents
               </h4>
 
               {/* Photo Uploads */}
@@ -942,7 +942,7 @@ export default function AddVehicleModal({ onClose, onAddVehicle }) {
                       <button
                         type="button"
                         onClick={() => setLiveCameraTarget({ key: item.key, label: item.label, isDoc: false })}
-                        className="inline-flex items-center gap-0.5 text-[9.5px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 py-1 px-1.5 rounded hover:bg-indigo-100 transition shadow-xs"
+                        className="inline-flex items-center gap-0.5 text-[9.5px] font-bold text-[#E56A00] bg-orange-50 border border-orange-200 py-1 px-1.5 rounded hover:bg-orange-100 transition shadow-xs"
                         title="Live camera capture"
                       >
                         <Camera size={10} />
@@ -981,7 +981,7 @@ export default function AddVehicleModal({ onClose, onAddVehicle }) {
                       className="flex items-center justify-between p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
                     >
                       <div className="flex items-center gap-2">
-                        <FileText size={16} className="text-indigo-600 shrink-0" />
+                        <FileText size={16} className="text-[#FF7A00] shrink-0" />
                         <div>
                           <p className="text-[11px] font-semibold text-slate-800">{doc.label}</p>
                           <p className="text-[10px] text-slate-400 truncate max-w-[130px]">
@@ -994,7 +994,7 @@ export default function AddVehicleModal({ onClose, onAddVehicle }) {
                         <button
                           type="button"
                           onClick={() => setLiveCameraTarget({ key: doc.key, label: doc.label, isDoc: true })}
-                          className="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 py-1 px-2 rounded-lg hover:bg-indigo-100 transition shadow-xs"
+                          className="inline-flex items-center gap-1 text-[10px] font-bold text-[#E56A00] bg-orange-50 border border-orange-200 py-1 px-2 rounded-lg hover:bg-orange-100 transition shadow-xs"
                           title="Capture document live with camera"
                         >
                           <Camera size={11} />
@@ -1032,7 +1032,7 @@ export default function AddVehicleModal({ onClose, onAddVehicle }) {
                 </div>
                 <div>
                   <span className="text-slate-400 text-[10px] block uppercase font-bold">Registration #</span>
-                  <span className="font-mono font-bold text-indigo-700">{formData.registrationNumber}</span>
+                  <span className="font-mono font-bold text-[#E56A00]">{formData.registrationNumber}</span>
                 </div>
                 <div>
                   <span className="text-slate-400 text-[10px] block uppercase font-bold">Category</span>
@@ -1102,7 +1102,7 @@ export default function AddVehicleModal({ onClose, onAddVehicle }) {
               <button
                 type="button"
                 onClick={handleNextStep}
-                className="px-5 py-2 bg-indigo-600 text-white rounded-lg font-semibold hover:bg-indigo-700 transition flex items-center gap-1 shadow-sm"
+                className="px-5 py-2 cd-vendor-brand-gradient text-white rounded-lg font-semibold hover:opacity-95 transition flex items-center gap-1 shadow-sm"
               >
                 Next Step <ChevronRight size={14} />
               </button>
@@ -1132,7 +1132,7 @@ export default function AddVehicleModal({ onClose, onAddVehicle }) {
         }
         defaultFacingMode="environment"
         filenamePrefix={liveCameraTarget?.key || 'vehicle_media'}
-        themeColor="#4F46E5"
+        themeColor="#FF7900"
         onCapture={(file, dataUrl) => {
           if (liveCameraTarget) {
             setFormData((prev) => ({ ...prev, [liveCameraTarget.key]: file }));

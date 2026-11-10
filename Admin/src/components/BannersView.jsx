@@ -97,7 +97,7 @@ export const BannersView = () => {
   const openCreateModal = () => {
     setTitle('');
     setSubtitle('');
-    setImageUrl('https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1600&q=80');
+    setImageUrl('');
     setTargetUrl('https://countrydrive.com/search');
     setPosition('HOME_HERO');
     setSortOrder(0);
@@ -414,7 +414,7 @@ export const BannersView = () => {
                     alt={b.title}
                     onError={(e) => {
                       e.target.onerror = null;
-                      e.target.src = 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80';
+                      e.target.style.display = 'none';
                     }}
                     className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                   />

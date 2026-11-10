@@ -3,6 +3,14 @@
 
 const API_BASE = '/api/v1';
 
+function normalizePhone(phone: string): string {
+  const digits = phone.replace(/\D/g, '');
+  if (digits.length === 10) return `+91${digits}`;
+  if (digits.length === 12 && digits.startsWith('91')) return `+${digits}`;
+  if (digits.length === 11 && digits.startsWith('0')) return `+91${digits.slice(1)}`;
+  return phone.trim();
+}
+
 export function getStoredToken(): string | null {
   if (typeof window === 'undefined') return null;
   return localStorage.getItem('vendor_token');
@@ -61,15 +69,9 @@ export const vendorApi = {
       throw new Error('Phone number and password are required.');
     }
 
-    // Format phone to E.164 if 10 digits
-    let formattedPhone = phone.trim();
-    if (/^\d{10}$/.test(formattedPhone)) {
-      formattedPhone = `+91${formattedPhone}`;
-    }
-
     const data = await request('/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ phone: formattedPhone, password }),
+      body: JSON.stringify({ phone: normalizePhone(phone), password }),
     });
 
     if (data?.token) {
@@ -93,15 +95,10 @@ export const vendorApi = {
       throw new Error('Phone number and password are required.');
     }
 
-    let formattedPhone = payload.phone.trim();
-    if (/^\d{10}$/.test(formattedPhone)) {
-      formattedPhone = `+91${formattedPhone}`;
-    }
-
     const regData = await request('/auth/register', {
       method: 'POST',
       body: JSON.stringify({
-        phone: formattedPhone,
+        phone: normalizePhone(payload.phone),
         password: payload.password,
         name: payload.name?.trim() || undefined,
         email: payload.email?.trim() || undefined,
@@ -127,6 +124,38 @@ export const vendorApi = {
     }
 
     return regData;
+  },
+
+  async sendOtp(phone: string) {
+    return request('/auth/send-otp', {
+      method: 'POST',
+      body: JSON.stringify({ phone: normalizePhone(phone) }),
+    });
+  },
+
+  async verifyOtp(phone: string, otp: string) {
+    return request('/auth/verify-otp', {
+      method: 'POST',
+      body: JSON.stringify({ phone: normalizePhone(phone), otp }),
+    });
+  },
+
+  async forgotPassword(phone: string) {
+    return request('/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ phone: normalizePhone(phone) }),
+    });
+  },
+
+  async resetPassword(phone: string, otp: string, newPassword: string) {
+    return request('/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({
+        phone: normalizePhone(phone),
+        otp,
+        newPassword,
+      }),
+    });
   },
 
   /**
@@ -699,6 +728,69 @@ export const vendorApi = {
    */
   async getBookingPayment(bookingId: string) {
     return request(`/payments/booking/${bookingId}`);
+  },
+
+  // ==========================================
+  // PAYOUTS & BANK ACCOUNTS
+  // ==========================================
+
+  /**
+   * Get vendor payout accounts: GET /api/v1/owner/payout-accounts
+   */
+  async getPayoutAccounts() {
+    return request('/owner/payout-accounts');
+  },
+
+  /**
+   * Save or update payout account: POST /api/v1/owner/payout-accounts
+   */
+  async savePayoutAccount(payload: {
+    accountType?: 'BANK_TRANSFER' | 'UPI';
+    accountHolderName: string;
+    bankName?: string;
+    accountNumber?: string;
+    ifscCode?: string;
+    upiId?: string;
+    isDefault?: boolean;
+  }) {
+    return request('/owner/payout-accounts', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  /**
+   * Delete payout account: DELETE /api/v1/owner/payout-accounts/:id
+   */
+  async deletePayoutAccount(id: string) {
+    return request(`/owner/payout-accounts/${id}`, {
+      method: 'DELETE',
+    });
+  },
+
+  /**
+   * Get vendor earnings summary: GET /api/v1/owner/earnings
+   */
+  async getEarningsSummary() {
+    return request('/owner/earnings');
+  },
+
+  /**
+   * Get vendor payables: GET /api/v1/owner/payables
+   */
+  async getPayables(params?: { page?: number; limit?: number }) {
+    const query = params ? `?page=${params.page || 1}&limit=${params.limit || 20}` : '';
+    return request(`/owner/payables${query}`);
+  },
+
+  /**
+   * Request payout withdrawal: POST /api/v1/owner/withdrawal-request
+   */
+  async createWithdrawalRequest(payload: { amount: number; accountId?: string }) {
+    return request('/owner/withdrawal-request', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
   },
 
   // ==========================================

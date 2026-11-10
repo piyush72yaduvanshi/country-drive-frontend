@@ -196,7 +196,7 @@ export const VehicleDetailsModal = ({
 
   const primaryMedia = details.media?.find((m) => m.isPrimary) || details.media?.[0];
   const rawImageUrl = allPhotos[selectedPhotoIdx] || primaryMedia?.fileUrl || details.image;
-  const imageUrl = normalizeMediaUrl(rawImageUrl) || 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800';
+  const imageUrl = normalizeMediaUrl(rawImageUrl) || null;
   const documents = (details.documents || []).map((d) => ({
     ...d,
     fileUrl: normalizeMediaUrl(d.fileUrl),
@@ -372,15 +372,22 @@ export const VehicleDetailsModal = ({
             <div className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div className="md:col-span-1 flex flex-col gap-2">
-                  <div className="rounded-xl overflow-hidden bg-[#0a110e] border border-[#1c3229] h-48 relative">
-                    <img
-                      src={imageUrl}
-                      alt={details.make}
-                      className="w-full h-full object-cover"
-                      onError={(e) => {
-                        e.currentTarget.src = 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800';
-                      }}
-                    />
+                  <div className="rounded-xl overflow-hidden bg-[#0a110e] border border-[#1c3229] h-48 relative flex items-center justify-center">
+                    {imageUrl ? (
+                      <img
+                        src={imageUrl}
+                        alt={details.make}
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none';
+                        }}
+                      />
+                    ) : (
+                      <div className="flex flex-col items-center justify-center text-[#577064] gap-2">
+                        <Car size={32} />
+                        <span className="text-[11px]">No vehicle photos uploaded</span>
+                      </div>
+                    )}
                     {allPhotos.length > 1 && (
                       <span className="absolute bottom-2 right-2 bg-black/70 backdrop-blur-md px-2 py-0.5 rounded text-[10px] text-white font-semibold">
                         {selectedPhotoIdx + 1} / {allPhotos.length}

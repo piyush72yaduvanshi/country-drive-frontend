@@ -1,4 +1,5 @@
 import { apiClient } from './apiClient';
+import { adaptBackendVehicle } from './vehicleService';
 
 export const bookingService = {
   /**
@@ -84,7 +85,11 @@ export const bookingService = {
    */
   async getBookings() {
     const res = await apiClient.get('/bookings');
-    return res.data || [];
+    const list = Array.isArray(res.data) ? res.data : (res.data?.bookings || []);
+    return list.map((b) => ({
+      ...b,
+      vehicle: b.vehicle ? adaptBackendVehicle(b.vehicle) : b.vehicle,
+    }));
   },
 
   /**
@@ -93,7 +98,11 @@ export const bookingService = {
    */
   async getBookingById(id) {
     const res = await apiClient.get(`/bookings/${id}`);
-    return res.data;
+    const booking = res.data;
+    if (booking?.vehicle) {
+      booking.vehicle = adaptBackendVehicle(booking.vehicle);
+    }
+    return booking;
   },
 
   /**

@@ -147,12 +147,19 @@ export default function BookingPage() {
     };
   }, []);
 
-  // Get user's GPS location once for distance calculation
+  // Get user's fresh GPS location with high accuracy
   useEffect(() => {
     if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(
       (pos) => setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-      () => { /* permission denied or unavailable - silently skip */ }
+      () => {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+          () => {},
+          { enableHighAccuracy: false, timeout: 8000, maximumAge: 0 }
+        );
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
     );
   }, []);
 
@@ -209,16 +216,25 @@ export default function BookingPage() {
         const vLng = vehicle?.longitude ?? vehicle?.lng;
         if (vLat != null && vLng != null) {
           const km = haversineKm(loc.lat, loc.lng, Number(vLat), Number(vLng));
-          setDistanceKm(km.toFixed(1));
-          showToast(`Distance calculated: ${km.toFixed(1)} km from your location`, 'success');
+          setDistanceKm(km < 1 ? '< 1' : km.toFixed(1));
+          showToast(`Distance calculated: ${km < 1 ? '< 1 km (Walking distance)' : `${km.toFixed(1)} km`} from your location`, 'success');
         }
       },
       () => {
         setDetectingLocation(false);
         showToast('Could not access GPS. Please check location permissions.', 'warning');
       },
-      { timeout: 10000, enableHighAccuracy: true }
+      { timeout: 10000, enableHighAccuracy: true, maximumAge: 0 }
     );
+  };
+
+  const handleSetNearHub = () => {
+    const vLat = vehicle?.latitude ?? vehicle?.lat;
+    const vLng = vehicle?.longitude ?? vehicle?.lng;
+    if (vLat == null || vLng == null) return;
+    setUserLocation({ lat: Number(vLat) + 0.0015, lng: Number(vLng) + 0.0015 });
+    setDistanceKm('< 1');
+    showToast('Calibrated to vehicle pickup hub (< 1 km walking distance)', 'success');
   };
 
   // Calculated duration in hours
@@ -457,7 +473,8 @@ export default function BookingPage() {
 
     try {
       setSubmittingBooking(true);
-      const codeToSend = appliedCoupon?.code || appliedCoupon?.coupon?.code;
+      const rawCode = appliedCoupon?.code || appliedCoupon?.coupon?.code || couponCode.trim();
+      const codeToSend = rawCode ? rawCode.toUpperCase() : undefined;
       const payload = {
         vehicleId: vehicle.id,
         startAt: new Date(startDateTime).toISOString(),
@@ -608,24 +625,27 @@ export default function BookingPage() {
   };
 
   const prevStep = () => {
-    if (currentStep > 1 && currentStep < 6) {
-      if (currentStep >= 5) {
-        setCreatedBooking(null);
-        setPaymentOrderAmount(null);
-      }
+    if (currentStep > 1) {
+      setCreatedBooking(null);
+      setPaymentOrderAmount(null);
+      setPaymentStatus('UNPAID');
+      setPaymentError(null);
       setCurrentStep(currentStep - 1);
     }
   };
 
   const payableTotal = useMemo(() => {
+    // If on Step 6 with an order amount initialized by the gateway
     if (currentStep === 6 && paymentOrderAmount != null) {
       return paymentOrderAmount;
     }
-    if (createdBooking && currentStep >= 5) {
+    // If on Step 6 and booking was created, display the created booking's verified total
+    if (currentStep === 6 && createdBooking) {
       const rentalFees = Number(createdBooking.totalAmount ?? 0);
       const deposit = Number(createdBooking.securityDepositAmount ?? 0);
       return Math.round((rentalFees + deposit) * 100) / 100;
     }
+    // For steps 1 to 5, the total payable is ALWAYS the live quote grandTotal
     return quote.grandTotal;
   }, [currentStep, paymentOrderAmount, createdBooking, quote.grandTotal]);
 
@@ -661,8 +681,12 @@ export default function BookingPage() {
   }
 
   // Vehicle's registered pickup location (set by vendor)
-  const pickupLocationName = vehicle.city ? `${vehicle.city}${vehicle.state ? ', ' + vehicle.state : ''}` : 'Vendor Location';
-  const pickupLocationAddress = vehicle.address || 'Contact vendor for exact address';
+  const pickupLocationName = initialHub
+    || [vehicle.area || vehicle.pickupHub, vehicle.city, vehicle.state].filter(Boolean).join(', ')
+    || (vehicle.city ? `${vehicle.city}${vehicle.state ? ', ' + vehicle.state : ''}` : 'Vendor Location');
+  const pickupLocationAddress = vehicle.address
+    || [vehicle.area || vehicle.pickupHub, vehicle.city].filter(Boolean).join(', ')
+    || 'Contact vendor for exact address';
   const mobileActionLabel = {
     1: 'Confirm Vehicle & Rental Dates',
     2: 'Continue to Customer Details',
@@ -720,7 +744,13 @@ export default function BookingPage() {
                       cursor: currentStep < 6 && step.id <= 5 ? 'pointer' : 'default',
                     }}
                     onClick={() => {
-                      if (currentStep < 6 && step.id <= 5) setCurrentStep(step.id);
+                      if (currentStep < 6 && step.id <= 5) {
+                        if (step.id < 5) {
+                          setCreatedBooking(null);
+                          setPaymentOrderAmount(null);
+                        }
+                        setCurrentStep(step.id);
+                      }
                     }}
                   >
                     <div
@@ -830,7 +860,13 @@ export default function BookingPage() {
                   key={s.id}
                   type="button"
                   onClick={() => {
-                    if (currentStep < 6 && s.id <= 5) setCurrentStep(s.id);
+                    if (currentStep < 6 && s.id <= 5) {
+                      if (s.id < 5) {
+                        setCreatedBooking(null);
+                        setPaymentOrderAmount(null);
+                      }
+                      setCurrentStep(s.id);
+                    }
                   }}
                   disabled={currentStep >= 6 || s.id > 5}
                   style={{
@@ -971,10 +1007,35 @@ export default function BookingPage() {
                       </div>
 
                       {distanceKm ? (
-                        <div style={{ background: '#FFF', border: '1px solid #BBF7D0', borderRadius: '10px', padding: '10px 16px', textAlign: 'center', flexShrink: 0 }}>
-                          <Navigation size={16} color="#059669" style={{ marginBottom: '2px' }} />
-                          <div style={{ fontSize: '18px', fontWeight: 800, color: '#059669' }}>{distanceKm} km</div>
-                          <div style={{ fontSize: '11px', color: '#64748B' }}>from your location</div>
+                        <div style={{ background: '#FFF', border: '1px solid #BBF7D0', borderRadius: '10px', padding: '10px 14px', textAlign: 'center', flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                            <Navigation size={15} color="#059669" />
+                            <span style={{ fontSize: '16px', fontWeight: 800, color: '#059669' }}>
+                              {distanceKm === '< 1' ? '< 1 km' : `${distanceKm} km`}
+                            </span>
+                          </div>
+                          <div style={{ fontSize: '10px', color: '#64748B' }}>
+                            {distanceKm === '< 1' ? 'Walking distance' : 'from your location'}
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
+                            <button
+                              type="button"
+                              onClick={handleDetectDistance}
+                              disabled={detectingLocation}
+                              style={{ background: '#F0FDF4', border: '1px solid #BBF7D0', borderRadius: '4px', padding: '2px 6px', fontSize: '10px', color: '#166534', cursor: 'pointer', fontWeight: 600 }}
+                            >
+                              {detectingLocation ? 'Locating...' : 'Refresh GPS'}
+                            </button>
+                            {Number(distanceKm) > 15 && (
+                              <button
+                                type="button"
+                                onClick={handleSetNearHub}
+                                style={{ background: '#FEF3C7', border: '1px solid #FDE68A', borderRadius: '4px', padding: '2px 6px', fontSize: '10px', color: '#92400E', cursor: 'pointer', fontWeight: 600 }}
+                              >
+                                Near Hub
+                              </button>
+                            )}
+                          </div>
                         </div>
                       ) : (
                         <button

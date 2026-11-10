@@ -19,6 +19,8 @@ import {
   BadgePercent,
   Clock,
   MapPin,
+  Copy,
+  Check,
 } from 'lucide-react';
 import { usersApi } from '../services/usersApi.js';
 import { adaptOwner } from '../utils/adapters.js';
@@ -28,6 +30,14 @@ export const OwnersView = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedOwner, setSelectedOwner] = useState(null);
+  const [copiedField, setCopiedField] = useState('');
+
+  const handleCopy = (val, field) => {
+    if (!val) return;
+    navigator.clipboard.writeText(val);
+    setCopiedField(field);
+    setTimeout(() => setCopiedField(''), 2000);
+  };
 
   const fetchOwners = async () => {
     setIsLoading(true);
@@ -272,27 +282,91 @@ export const OwnersView = () => {
 
             {/* Banking & Settlement Payout Parameters */}
             <div className="bg-[#121e19] border border-[#1c3229] rounded-xl p-4 space-y-3">
-              <h3 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                <CreditCard size={14} className="text-[#00D26A]" />
-                <span>Banking & Automated Disbursal Gateway</span>
-              </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                <div>
-                  <span className="text-[#577064] block text-[10px]">Disbursal Mode</span>
-                  <span className="text-white font-semibold">NEFT / RTGS / IMPS</span>
-                </div>
-                <div>
-                  <span className="text-[#577064] block text-[10px]">Settlement Frequency</span>
-                  <span className="text-white font-semibold">Weekly Direct Payout</span>
-                </div>
-                <div>
-                  <span className="text-[#577064] block text-[10px]">Bank Verification</span>
-                  <span className="text-[#00D26A] font-semibold flex items-center gap-1">
-                    <CheckCircle2 size={12} />
-                    <span>{selectedOwner.bankVerified ? 'Penny-Drop Verified' : 'Manual Approval'}</span>
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                  <CreditCard size={14} className="text-[#00D26A]" />
+                  <span>Vendor Payout Receiving Bank Account</span>
+                </h3>
+                {selectedOwner.primaryPayoutAccount ? (
+                  <span className="rounded bg-emerald-500/10 border border-[#00D26A]/30 text-[#00D26A] text-[10px] font-bold px-2 py-0.5">
+                    Verified for Disbursal
                   </span>
-                </div>
+                ) : (
+                  <span className="rounded bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[10px] font-bold px-2 py-0.5">
+                    No Bank Account Added
+                  </span>
+                )}
               </div>
+
+              {selectedOwner.primaryPayoutAccount ? (
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs bg-[#0a110e] p-3 rounded-lg border border-[#1c3229]">
+                  <div>
+                    <span className="text-[#577064] block text-[10px]">Bank Name</span>
+                    <span className="text-white font-bold mt-0.5 block">
+                      {selectedOwner.primaryPayoutAccount.bankName || 'Partner Bank'}
+                    </span>
+                  </div>
+
+                  <div>
+                    <span className="text-[#577064] block text-[10px]">Account Holder</span>
+                    <span className="text-white font-semibold mt-0.5 block">
+                      {selectedOwner.primaryPayoutAccount.accountHolderName || selectedOwner.name}
+                    </span>
+                  </div>
+
+                  <div>
+                    <span className="text-[#577064] block text-[10px]">Account Number</span>
+                    <div className="flex items-center gap-1.5 mt-0.5">
+                      <span className="text-white font-mono font-bold">
+                        {selectedOwner.primaryPayoutAccount.rawAccountNumber || selectedOwner.primaryPayoutAccount.accountNumber || selectedOwner.primaryPayoutAccount.accountNumberToken || selectedOwner.primaryPayoutAccount.accountNumberMasked}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(selectedOwner.primaryPayoutAccount.rawAccountNumber || selectedOwner.primaryPayoutAccount.accountNumber || selectedOwner.primaryPayoutAccount.accountNumberToken || selectedOwner.primaryPayoutAccount.accountNumberMasked, 'acc')}
+                        className="text-[#8ba398] hover:text-[#00D26A] transition"
+                        title="Copy Account Number"
+                      >
+                        {copiedField === 'acc' ? <Check size={12} className="text-[#00D26A]" /> : <Copy size={12} />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <span className="text-[#577064] block text-[10px]">IFSC Code</span>
+                    <div className="flex items-center gap-1.5 mt-0.5">
+                      <span className="text-[#00D26A] font-mono font-bold">
+                        {selectedOwner.primaryPayoutAccount.ifscCode}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(selectedOwner.primaryPayoutAccount.ifscCode, 'ifsc')}
+                        className="text-[#8ba398] hover:text-[#00D26A] transition"
+                        title="Copy IFSC Code"
+                      >
+                        {copiedField === 'ifsc' ? <Check size={12} className="text-[#00D26A]" /> : <Copy size={12} />}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                  <div>
+                    <span className="text-[#577064] block text-[10px]">Disbursal Mode</span>
+                    <span className="text-white font-semibold">NEFT / RTGS / IMPS</span>
+                  </div>
+                  <div>
+                    <span className="text-[#577064] block text-[10px]">Settlement Frequency</span>
+                    <span className="text-white font-semibold">Weekly Direct Payout</span>
+                  </div>
+                  <div>
+                    <span className="text-[#577064] block text-[10px]">Bank Verification</span>
+                    <span className="text-amber-400 font-semibold flex items-center gap-1">
+                      <Clock size={12} />
+                      <span>Pending vendor submission</span>
+                    </span>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Platform Partnership Timeline */}

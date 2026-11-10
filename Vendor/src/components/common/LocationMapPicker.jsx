@@ -125,7 +125,7 @@ export default function LocationMapPicker({
     <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-2">
         <div className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded-lg bg-indigo-600 text-white flex items-center justify-center">
+          <div className="w-6 h-6 rounded-lg bg-[#FF7900] text-white flex items-center justify-center">
             <MapPin size={14} />
           </div>
           <div>
@@ -155,13 +155,13 @@ export default function LocationMapPicker({
               placeholder="Search area, landmark, metro station, airport (e.g. Malviya Nagar Jaipur)..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+              className="w-full pl-8 pr-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#FF7900] focus:ring-1 focus:ring-[#FF7900]"
             />
           </div>
           <button
             type="submit"
             disabled={searching}
-            className="px-3.5 py-2 bg-indigo-600 text-white text-xs font-semibold rounded-lg hover:bg-indigo-700 transition flex items-center gap-1 disabled:opacity-50"
+            className="px-3.5 py-2 bg-[#FF7900] text-white text-xs font-semibold rounded-lg hover:bg-[#E86B00] transition flex items-center gap-1 disabled:opacity-50"
           >
             {searching ? <Loader2 size={13} className="animate-spin" /> : <Search size={13} />}
             <span>Locate</span>
@@ -175,9 +175,9 @@ export default function LocationMapPicker({
               <div
                 key={i}
                 onClick={() => handleSelectSuggestion(sugg)}
-                className="p-2.5 text-xs hover:bg-indigo-50 cursor-pointer flex items-start gap-2 text-slate-700 transition"
+                className="p-2.5 text-xs hover:bg-orange-50 cursor-pointer flex items-start gap-2 text-slate-700 transition"
               >
-                <MapPin size={13} className="text-indigo-600 shrink-0 mt-0.5" />
+                <MapPin size={13} className="text-[#FF7900] shrink-0 mt-0.5" />
                 <div>
                   <strong className="block text-slate-900 text-[11px]">{sugg.city || sugg.area || 'Location Result'}</strong>
                   <span className="text-[10px] text-slate-500 line-clamp-1">{sugg.displayName}</span>
@@ -271,7 +271,7 @@ export default function LocationMapPicker({
           href={`https://www.google.com/maps?q=${lat},${lng}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-indigo-600 hover:text-indigo-700 font-semibold text-[11px]"
+          className="inline-flex items-center gap-1 text-[#2563EB] hover:text-blue-700 font-semibold text-[11px]"
         >
           <span>Verify in Google Maps</span>
           <ExternalLink size={12} />
