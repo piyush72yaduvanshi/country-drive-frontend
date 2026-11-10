@@ -2,10 +2,7 @@ import React, { useState, useMemo } from 'react';
 import {
   Car,
   Bike,
-  Shield,
   ShieldCheck,
-  TrendingUp,
-  Clock,
   Calendar,
   CheckCircle2,
   ChevronDown,
@@ -13,87 +10,15 @@ import {
   ArrowRight,
   Smartphone,
   FileCheck2,
-  HelpCircle,
   Sparkles,
-  Users,
   Search,
   ExternalLink,
   Menu,
   X,
-  Layers,
-  BarChart3,
-  KeyRound,
   FileText,
   Check,
-  Zap,
-  PhoneCall,
-  Lock,
-  Compass
+  Lock
 } from 'lucide-react';
-
-// Simplified Vehicle Presets for Clean Calculator
-const VEHICLE_PRESETS = {
-  CAR: [
-    {
-      id: 'hatchback',
-      name: 'Hatchback',
-      examples: 'Maruti Swift, i10, WagonR, Tiago',
-      dailyEarnings: 1200,
-      badge: 'Popular',
-      image: '/uploads/cards/White Modern SUV Studio Render.png'
-    },
-    {
-      id: 'sedan',
-      name: 'Sedan',
-      examples: 'Honda City, Dzire, Verna, Ciaz',
-      dailyEarnings: 1600,
-      badge: 'Comfort',
-      image: '/uploads/cards/White Suzuki-Style MPV Studio Render.png'
-    },
-    {
-      id: 'suv',
-      name: 'SUV / Compact SUV',
-      examples: 'Hyundai Creta, Thar, Brezza, Scorpio',
-      dailyEarnings: 2200,
-      badge: 'Top Earner',
-      image: '/uploads/cards/Glossy Black Off-Road SUV on White.png'
-    },
-    {
-      id: 'luxury',
-      name: 'Luxury & Prime',
-      examples: 'BMW, Mercedes, Audi, Fortuner',
-      dailyEarnings: 4200,
-      badge: 'Premium',
-      image: '/uploads/cards/Glossy Black Toyota SUV Studio Shot1.png'
-    }
-  ],
-  TWO_WHEELER: [
-    {
-      id: 'scooty',
-      name: 'Scooty / Gearless',
-      examples: 'Activa 6G, Jupiter, Access 125',
-      dailyEarnings: 500,
-      badge: 'High Demand',
-      image: '/uploads/cards/Modern White Scooter Product Render.png'
-    },
-    {
-      id: 'motorbike',
-      name: 'Motorbike / Cruiser',
-      examples: 'Royal Enfield, Pulsar, Apache',
-      dailyEarnings: 800,
-      badge: 'Youth Choice',
-      image: '/uploads/cards/Black and Orange Naked Street Motorcycle.png'
-    },
-    {
-      id: 'ev',
-      name: 'Electric Scooter (EV)',
-      examples: 'Ather 450X, Ola S1, TVS iQube',
-      dailyEarnings: 650,
-      badge: 'Zero Fuel',
-      image: '/uploads/cards/Pastel Blue Modern Scooter Product Shot.png'
-    }
-  ]
-};
 
 export default function HostLandingPage({
   onStartHosting,
@@ -103,11 +28,6 @@ export default function HostLandingPage({
   currentHost = null
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  // Simplified Calculator State
-  const [vehicleTab, setVehicleTab] = useState('CAR'); // 'CAR' | 'TWO_WHEELER'
-  const [selectedPresetId, setSelectedPresetId] = useState('suv');
-  const [daysPerMonth, setDaysPerMonth] = useState(18);
 
   // Active Category in Category Section
   const [categoryFilter, setCategoryFilter] = useState('ALL');
@@ -119,23 +39,6 @@ export default function HostLandingPage({
 
   // Active Dashboard Preview Tab
   const [dashboardPreviewTab, setDashboardPreviewTab] = useState('overview');
-
-  const selectedPreset = useMemo(() => {
-    const list = VEHICLE_PRESETS[vehicleTab];
-    return list.find((p) => p.id === selectedPresetId) || list[0];
-  }, [vehicleTab, selectedPresetId]);
-
-  const handleTabChange = (newTab) => {
-    setVehicleTab(newTab);
-    const firstPreset = VEHICLE_PRESETS[newTab][0];
-    setSelectedPresetId(firstPreset.id);
-  };
-
-  // Clean, realistic monthly earnings without confusing subtractions
-  const calculatedMonthlyEarnings = useMemo(() => {
-    if (!selectedPreset) return 35000;
-    return Math.round(selectedPreset.dailyEarnings * daysPerMonth);
-  }, [selectedPreset, daysPerMonth]);
 
   // Smooth scroll helper
   const scrollToSection = (id) => {
@@ -251,7 +154,7 @@ export default function HostLandingPage({
     });
   }, [faqs, faqCategory, faqSearchQuery]);
 
-  // All supported categories for Section 7
+  // All supported categories for Section 5
   const categoriesList = [
     {
       name: 'Hatchback',
@@ -391,18 +294,6 @@ export default function HostLandingPage({
             </button>
             <button
               type="button"
-              onClick={() => scrollToSection('earnings-calculator')}
-              className="transition hover:text-[#FF7900] cursor-pointer flex items-center gap-1.5"
-            >
-              <img
-                src="/uploads/icons/Glossy Blue Rupee Icon1.png"
-                alt="Rupee"
-                className="h-4 w-4 object-contain"
-              />
-              <span>Earnings Calculator</span>
-            </button>
-            <button
-              type="button"
               onClick={() => scrollToSection('categories')}
               className="transition hover:text-[#FF7900] cursor-pointer"
             >
@@ -496,13 +387,6 @@ export default function HostLandingPage({
               </button>
               <button
                 type="button"
-                onClick={() => scrollToSection('earnings-calculator')}
-                className="text-left py-2 hover:text-[#FF7900]"
-              >
-                Earnings Calculator
-              </button>
-              <button
-                type="button"
                 onClick={() => scrollToSection('categories')}
                 className="text-left py-2 hover:text-[#FF7900]"
               >
@@ -568,7 +452,7 @@ export default function HostLandingPage({
       </header>
 
       {/* =========================================================================
-          SECTION 2: Hero Section (Clean Panoramic vendor-hero.png Artwork with NO Text Overlays)
+          SECTION 2: Hero Section (Clean Panoramic vendor-hero.png Artwork with Playfair Display)
       ========================================================================= */}
       <section id="hero" className="relative overflow-hidden bg-gradient-to-b from-white via-[#FFF3E8]/30 to-[#F7F9FC] pt-10 pb-16 lg:pt-16 lg:pb-24 border-b border-[#E2E8F0]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -579,9 +463,10 @@ export default function HostLandingPage({
               <span>Official CountryDrive Host Partner Program</span>
             </div>
 
-            <h1 className="text-4xl font-black tracking-tight text-[#102A43] sm:text-5xl lg:text-6xl leading-[1.12]">
+            {/* Editorial Serif Hero Title using Playfair Display */}
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-[#102A43] leading-[1.15] font-playfair">
               Your Vehicle.{' '}
-              <span className="text-[#FF7900]">Your Opportunity.</span>{' '}
+              <span className="text-[#FF7900] italic font-semibold">Your Opportunity.</span>{' '}
               Your Extra Income.
             </h1>
 
@@ -723,7 +608,7 @@ export default function HostLandingPage({
             <span className="text-xs font-extrabold uppercase tracking-wider text-[#FF7900]">
               Empowering Vehicle Owners
             </span>
-            <h2 className="mt-2 text-3xl font-black text-[#102A43] sm:text-4xl">
+            <h2 className="mt-2 text-3xl font-bold text-[#102A43] sm:text-4xl font-playfair">
               Why Become a CountryDrive Host?
             </h2>
             <p className="mt-3 text-base text-[#64748B]">
@@ -742,7 +627,7 @@ export default function HostLandingPage({
                     className="h-10 w-10 object-contain"
                   />
                 </div>
-                <h3 className="mt-5 text-lg font-bold text-[#102A43]">
+                <h3 className="mt-5 text-lg font-bold text-[#102A43] font-playfair">
                   Earn From Your Idle Vehicle
                 </h3>
                 <p className="mt-2.5 text-sm leading-relaxed text-[#64748B]">
@@ -765,7 +650,7 @@ export default function HostLandingPage({
                     className="h-10 w-10 object-contain"
                   />
                 </div>
-                <h3 className="mt-5 text-lg font-bold text-[#102A43]">
+                <h3 className="mt-5 text-lg font-bold text-[#102A43] font-playfair">
                   Manage Your Availability
                 </h3>
                 <p className="mt-2.5 text-sm leading-relaxed text-[#64748B]">
@@ -788,7 +673,7 @@ export default function HostLandingPage({
                     className="h-10 w-10 object-contain"
                   />
                 </div>
-                <h3 className="mt-5 text-lg font-bold text-[#102A43]">
+                <h3 className="mt-5 text-lg font-bold text-[#102A43] font-playfair">
                   Manage in One Place
                 </h3>
                 <p className="mt-2.5 text-sm leading-relaxed text-[#64748B]">
@@ -811,7 +696,7 @@ export default function HostLandingPage({
                     className="h-10 w-10 object-contain"
                   />
                 </div>
-                <h3 className="mt-5 text-lg font-bold text-[#102A43]">
+                <h3 className="mt-5 text-lg font-bold text-[#102A43] font-playfair">
                   Direct Bank Payouts
                 </h3>
                 <p className="mt-2.5 text-sm leading-relaxed text-[#64748B]">
@@ -828,172 +713,15 @@ export default function HostLandingPage({
       </section>
 
       {/* =========================================================================
-          SECTION 5: Clean, Simple & Rewarding Host Earnings Calculator
+          SECTION 5: How CountryDrive Hosting Works (Featuring Clean Vendor-Process.png)
       ========================================================================= */}
-      <section id="earnings-calculator" className="py-18 lg:py-22 bg-white border-y border-[#E2E8F0]">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-3xl text-center">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-[#FF7900]">
-              Earnings Estimator
-            </span>
-            <h2 className="mt-2 text-3xl font-black text-[#102A43] sm:text-4xl">
-              How Much Can You Earn?
-            </h2>
-            <p className="mt-3 text-base text-[#64748B]">
-              Select your vehicle category and available days to see your estimated monthly earnings.
-            </p>
-          </div>
-
-          <div className="mt-12 rounded-3xl border border-[#E2E8F0] bg-[#F7F9FC] p-6 sm:p-8 lg:p-10 shadow-sm max-w-5xl mx-auto">
-            {/* Top Switcher: Car vs Two-Wheeler */}
-            <div className="flex items-center justify-center pb-8 border-b border-slate-200">
-              <div className="inline-flex rounded-2xl bg-white p-1.5 border border-slate-200 shadow-2xs">
-                <button
-                  type="button"
-                  onClick={() => handleTabChange('CAR')}
-                  className={`flex items-center gap-2 rounded-xl px-6 py-2.5 text-xs font-bold transition ${vehicleTab === 'CAR' ? 'bg-[#FF7900] text-white shadow-sm' : 'text-[#64748B] hover:text-[#102A43]'}`}
-                >
-                  <img
-                    src="/uploads/icons/Bright Orange Front-Facing Car Icon.png"
-                    alt="Car"
-                    className="h-4 w-4 object-contain brightness-0 invert"
-                  />
-                  <span>Four-Wheeler (Cars &amp; SUVs)</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleTabChange('TWO_WHEELER')}
-                  className={`flex items-center gap-2 rounded-xl px-6 py-2.5 text-xs font-bold transition ${vehicleTab === 'TWO_WHEELER' ? 'bg-[#FF7900] text-white shadow-sm' : 'text-[#64748B] hover:text-[#102A43]'}`}
-                >
-                  <img
-                    src="/uploads/icons/Glowing Neon Orange Scooter Icon.png"
-                    alt="Scooter"
-                    className="h-4 w-4 object-contain brightness-0 invert"
-                  />
-                  <span>Two-Wheeler (Bikes &amp; Scooters)</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Presets Grid */}
-            <div className="pt-8">
-              <label className="text-xs font-bold uppercase tracking-wider text-[#64748B] block mb-3 text-center sm:text-left">
-                Select Your Vehicle Category:
-              </label>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {VEHICLE_PRESETS[vehicleTab].map((preset) => {
-                  const isSelected = selectedPresetId === preset.id;
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() => setSelectedPresetId(preset.id)}
-                      className={`relative flex flex-col items-start rounded-2xl border p-4 text-left transition ${isSelected ? 'border-[#FF7900] bg-white ring-2 ring-[#FF7900]/20 shadow-sm' : 'border-slate-200 bg-white/70 hover:bg-white hover:border-slate-300'}`}
-                    >
-                      <div className="flex w-full items-center justify-between">
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${isSelected ? 'bg-[#FFF3E8] text-[#FF7900]' : 'bg-slate-100 text-[#64748B]'}`}>
-                          {preset.badge}
-                        </span>
-                      </div>
-                      <h4 className="mt-2 text-sm font-bold text-[#102A43]">{preset.name}</h4>
-                      <p className="text-[11px] text-[#64748B] truncate w-full mt-0.5">{preset.examples}</p>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Interactive Slider & Bold Result Card */}
-            <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-12 items-center">
-              {/* Left Column: Days Slider */}
-              <div className="lg:col-span-7 rounded-2xl bg-white p-6 border border-[#E2E8F0] space-y-4">
-                <div className="flex items-center justify-between text-xs font-bold text-[#102A43]">
-                  <span className="flex items-center gap-2">
-                    <img
-                      src="/uploads/icons/Glossy Neon Orange Calendar Icon.png"
-                      alt="Calendar"
-                      className="h-5 w-5 object-contain"
-                    />
-                    <span>Days Available per Month</span>
-                  </span>
-                  <span className="rounded-xl bg-[#FFF3E8] px-3.5 py-1 text-sm font-extrabold text-[#FF7900] border border-orange-200">
-                    {daysPerMonth} Days
-                  </span>
-                </div>
-
-                <input
-                  type="range"
-                  min="4"
-                  max="30"
-                  step="1"
-                  value={daysPerMonth}
-                  onChange={(e) => setDaysPerMonth(Number(e.target.value))}
-                  className="w-full accent-[#FF7900] cursor-pointer h-2 bg-slate-200 rounded-lg"
-                />
-
-                <div className="flex justify-between text-[11px] text-[#64748B] font-semibold">
-                  <span>Part Time (4-10 Days)</span>
-                  <span>Regular (15-20 Days)</span>
-                  <span>Full Month (30 Days)</span>
-                </div>
-
-                <p className="text-[11px] text-[#64748B] pt-2 border-t border-slate-100">
-                  You have 100% freedom to adjust your availability dates and rental prices anytime directly in your Host Dashboard.
-                </p>
-              </div>
-
-              {/* Right Column: Clean Bold Earnings Display */}
-              <div className="lg:col-span-5 rounded-3xl bg-[#102A43] p-7 text-white shadow-xl relative overflow-hidden flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between pb-3 border-b border-slate-700">
-                    <span className="text-xs uppercase font-extrabold tracking-wider text-[#FF7900]">
-                      Estimated Monthly Earnings
-                    </span>
-                    <img
-                      src="/uploads/icons/Glossy Blue Rupee Icon1.png"
-                      alt="Rupee"
-                      className="h-6 w-6 object-contain"
-                    />
-                  </div>
-
-                  <div className="my-5">
-                    <div className="flex items-baseline gap-2">
-                      <span className="text-4xl sm:text-5xl font-black tracking-tight text-white">
-                        ₹{calculatedMonthlyEarnings.toLocaleString('en-IN')}
-                      </span>
-                      <span className="text-xs font-semibold text-slate-300">/ month</span>
-                    </div>
-                    <p className="text-xs text-slate-300 mt-2">
-                      Estimated earnings transferred directly into your verified bank account.
-                    </p>
-                  </div>
-                </div>
-
-                {/* Solid Orange CTA inside Calculator */}
-                <button
-                  type="button"
-                  onClick={onStartHosting}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#FF7900] py-3.5 text-xs font-black text-white shadow-md hover:bg-[#E86B00] transition active:scale-[0.98]"
-                >
-                  <span>Start Listing Your Vehicle</span>
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* =========================================================================
-          SECTION 6: How CountryDrive Hosting Works (Featuring Clean Vendor-Process.png)
-      ========================================================================= */}
-      <section id="how-it-works" className="py-18 lg:py-22 bg-[#F7F9FC]">
+      <section id="how-it-works" className="py-18 lg:py-22 bg-white border-y border-[#E2E8F0]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-3xl text-center">
             <span className="text-xs font-extrabold uppercase tracking-wider text-[#FF7900]">
               Simple &amp; Seamless
             </span>
-            <h2 className="mt-2 text-3xl font-black text-[#102A43] sm:text-4xl">
+            <h2 className="mt-2 text-3xl font-bold text-[#102A43] sm:text-4xl font-playfair">
               How CountryDrive Hosting Works
             </h2>
             <p className="mt-3 text-base text-[#64748B]">
@@ -1013,7 +741,7 @@ export default function HostLandingPage({
           {/* 4 Simple Steps Below */}
           <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
             {/* Step 1 */}
-            <div className="rounded-3xl border border-[#E2E8F0] bg-white p-6 shadow-xs flex flex-col justify-between">
+            <div className="rounded-3xl border border-[#E2E8F0] bg-[#F7F9FC] p-6 shadow-xs flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between">
                   <span className="text-3xl font-black text-[#FF7900]">01</span>
@@ -1021,20 +749,20 @@ export default function HostLandingPage({
                     <Smartphone className="h-5 w-5" />
                   </div>
                 </div>
-                <h3 className="mt-4 text-base font-bold text-[#102A43]">
+                <h3 className="mt-4 text-base font-bold text-[#102A43] font-playfair">
                   Create Host Account
                 </h3>
                 <p className="mt-2 text-xs leading-relaxed text-[#64748B]">
                   Register using your mobile number and verify via instant OTP to access the Host Dashboard.
                 </p>
               </div>
-              <div className="mt-5 pt-3 border-t border-slate-100 text-[11px] font-semibold text-emerald-600 flex items-center gap-1">
+              <div className="mt-5 pt-3 border-t border-slate-200/60 text-[11px] font-semibold text-emerald-600 flex items-center gap-1">
                 <Check className="h-3.5 w-3.5" /> Takes under 2 minutes
               </div>
             </div>
 
             {/* Step 2 */}
-            <div className="rounded-3xl border border-[#E2E8F0] bg-white p-6 shadow-xs flex flex-col justify-between">
+            <div className="rounded-3xl border border-[#E2E8F0] bg-[#F7F9FC] p-6 shadow-xs flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between">
                   <span className="text-3xl font-black text-[#FF7900]">02</span>
@@ -1046,20 +774,20 @@ export default function HostLandingPage({
                     />
                   </div>
                 </div>
-                <h3 className="mt-4 text-base font-bold text-[#102A43]">
+                <h3 className="mt-4 text-base font-bold text-[#102A43] font-playfair">
                   Add Vehicle &amp; Photos
                 </h3>
                 <p className="mt-2 text-xs leading-relaxed text-[#64748B]">
                   Enter vehicle model, rates, upload clear photos, and submit RC &amp; Insurance documents.
                 </p>
               </div>
-              <div className="mt-5 pt-3 border-t border-slate-100 text-[11px] font-semibold text-blue-600 flex items-center gap-1">
+              <div className="mt-5 pt-3 border-t border-slate-200/60 text-[11px] font-semibold text-blue-600 flex items-center gap-1">
                 <Check className="h-3.5 w-3.5" /> Fast document upload
               </div>
             </div>
 
             {/* Step 3 */}
-            <div className="rounded-3xl border border-[#E2E8F0] bg-white p-6 shadow-xs flex flex-col justify-between">
+            <div className="rounded-3xl border border-[#E2E8F0] bg-[#F7F9FC] p-6 shadow-xs flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between">
                   <span className="text-3xl font-black text-[#FF7900]">03</span>
@@ -1071,20 +799,20 @@ export default function HostLandingPage({
                     />
                   </div>
                 </div>
-                <h3 className="mt-4 text-base font-bold text-[#102A43]">
+                <h3 className="mt-4 text-base font-bold text-[#102A43] font-playfair">
                   Complete Verification
                 </h3>
                 <p className="mt-2 text-xs leading-relaxed text-[#64748B]">
                   Our compliance team reviews your vehicle and KYC documents. Once approved, your listing goes live.
                 </p>
               </div>
-              <div className="mt-5 pt-3 border-t border-slate-100 text-[11px] font-semibold text-purple-600 flex items-center gap-1">
+              <div className="mt-5 pt-3 border-t border-slate-200/60 text-[11px] font-semibold text-purple-600 flex items-center gap-1">
                 <Check className="h-3.5 w-3.5" /> Typically within 24 hours
               </div>
             </div>
 
             {/* Step 4 */}
-            <div className="rounded-3xl border border-[#E2E8F0] bg-white p-6 shadow-xs flex flex-col justify-between">
+            <div className="rounded-3xl border border-[#E2E8F0] bg-[#F7F9FC] p-6 shadow-xs flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between">
                   <span className="text-3xl font-black text-[#FF7900]">04</span>
@@ -1096,14 +824,14 @@ export default function HostLandingPage({
                     />
                   </div>
                 </div>
-                <h3 className="mt-4 text-base font-bold text-[#102A43]">
+                <h3 className="mt-4 text-base font-bold text-[#102A43] font-playfair">
                   Handover &amp; Earn
                 </h3>
                 <p className="mt-2 text-xs leading-relaxed text-[#64748B]">
                   Accept bookings, perform digital handovers, and receive payouts directly into your registered bank account.
                 </p>
               </div>
-              <div className="mt-5 pt-3 border-t border-slate-100 text-[11px] font-semibold text-emerald-600 flex items-center gap-1">
+              <div className="mt-5 pt-3 border-t border-slate-200/60 text-[11px] font-semibold text-emerald-600 flex items-center gap-1">
                 <Check className="h-3.5 w-3.5" /> Direct bank settlements
               </div>
             </div>
@@ -1112,16 +840,16 @@ export default function HostLandingPage({
       </section>
 
       {/* =========================================================================
-          SECTION 7: Vehicle Categories Supported by CountryDrive
+          SECTION 6: Vehicle Categories Supported by CountryDrive
       ========================================================================= */}
-      <section id="categories" className="py-18 lg:py-22 bg-white border-y border-[#E2E8F0]">
+      <section id="categories" className="py-18 lg:py-22 bg-[#F7F9FC]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
             <div>
               <span className="text-xs font-extrabold uppercase tracking-wider text-[#FF7900]">
                 Supported Marketplace Fleet
               </span>
-              <h2 className="mt-2 text-3xl font-black text-[#102A43] sm:text-4xl">
+              <h2 className="mt-2 text-3xl font-bold text-[#102A43] sm:text-4xl font-playfair">
                 What Vehicles Can You List?
               </h2>
               <p className="mt-2 text-base text-[#64748B] max-w-2xl">
@@ -1160,10 +888,10 @@ export default function HostLandingPage({
             {displayedCategories.map((cat, idx) => (
               <div
                 key={idx}
-                className="group relative rounded-3xl border border-[#E2E8F0] bg-[#F7F9FC] p-5 hover:border-orange-200 hover:bg-white hover:shadow-lg transition-all duration-300 flex flex-col justify-between"
+                className="group relative rounded-3xl border border-[#E2E8F0] bg-white p-5 hover:border-orange-200 hover:shadow-lg transition-all duration-300 flex flex-col justify-between"
               >
                 <div>
-                  <div className="relative overflow-hidden rounded-2xl bg-white h-40 flex items-center justify-center p-3 border border-slate-100">
+                  <div className="relative overflow-hidden rounded-2xl bg-slate-50 h-40 flex items-center justify-center p-3 border border-slate-100">
                     <span className="absolute top-3 left-3 rounded-md bg-white/90 px-2 py-0.5 text-[10px] font-bold text-[#102A43] shadow-2xs border border-slate-200/60">
                       {cat.type}
                     </span>
@@ -1178,7 +906,7 @@ export default function HostLandingPage({
                   </div>
 
                   <div className="mt-4">
-                    <h3 className="text-base font-bold text-[#102A43]">{cat.name}</h3>
+                    <h3 className="text-base font-bold text-[#102A43] font-playfair">{cat.name}</h3>
                     <p className="mt-1 text-xs text-[#64748B] line-clamp-2 leading-relaxed">
                       {cat.desc}
                     </p>
@@ -1207,7 +935,7 @@ export default function HostLandingPage({
       </section>
 
       {/* =========================================================================
-          SECTION 8: Host Dashboard Preview (Showcasing the Real System)
+          SECTION 7: Host Dashboard Preview (Showcasing the Real System)
       ========================================================================= */}
       <section className="py-18 lg:py-22 bg-[#102A43] text-white">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -1215,7 +943,7 @@ export default function HostLandingPage({
             <span className="text-xs font-extrabold uppercase tracking-wider text-[#FF7900]">
               Built For Fleet Partners
             </span>
-            <h2 className="mt-2 text-3xl font-black text-white sm:text-4xl">
+            <h2 className="mt-2 text-3xl font-bold text-white sm:text-4xl font-playfair">
               Powerful Host Dashboard at Your Fingertips
             </h2>
             <p className="mt-3 text-base text-slate-300">
@@ -1288,7 +1016,7 @@ export default function HostLandingPage({
                     </div>
                   </div>
                   <div className="rounded-2xl border border-slate-800 bg-slate-800/30 p-4">
-                    <h4 className="text-sm font-bold text-white mb-1">Live Trip &amp; Fleet Monitor</h4>
+                    <h4 className="text-sm font-bold text-white mb-1 font-playfair">Live Trip &amp; Fleet Monitor</h4>
                     <p className="text-xs text-slate-400 leading-relaxed">
                       Instant visibility into customer pickups, drop schedules, and automatic countdown timers for returning vehicles.
                     </p>
@@ -1308,7 +1036,7 @@ export default function HostLandingPage({
                         />
                       </div>
                       <div>
-                        <h4 className="text-sm font-bold text-white">Hyundai Creta SX (SUV)</h4>
+                        <h4 className="text-sm font-bold text-white font-playfair">Hyundai Creta SX (SUV)</h4>
                         <p className="text-xs text-slate-400">DL 01 AB 9988 • Petrol • Automatic</p>
                       </div>
                     </div>
@@ -1333,7 +1061,7 @@ export default function HostLandingPage({
                         />
                       </div>
                       <div>
-                        <h4 className="text-sm font-bold text-white">Royal Enfield Hunter 350</h4>
+                        <h4 className="text-sm font-bold text-white font-playfair">Royal Enfield Hunter 350</h4>
                         <p className="text-xs text-slate-400">UP 70 CD 4432 • Petrol • Manual</p>
                       </div>
                     </div>
@@ -1354,7 +1082,7 @@ export default function HostLandingPage({
                 <div className="rounded-2xl border border-slate-800 bg-slate-800/50 p-5 space-y-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h4 className="text-sm font-bold text-white">Active Rental Handover</h4>
+                      <h4 className="text-sm font-bold text-white font-playfair">Active Rental Handover</h4>
                       <p className="text-xs text-slate-400">BMW Car Prime • Booking BK-MW564A7U</p>
                     </div>
                     <span className="rounded-full bg-[#FF7900]/20 px-3 py-1 text-xs font-bold text-[#FF7900]">
@@ -1386,7 +1114,7 @@ export default function HostLandingPage({
                 <div className="rounded-2xl border border-slate-800 bg-slate-800/50 p-5">
                   <div className="flex items-center justify-between mb-4">
                     <div>
-                      <h4 className="text-sm font-bold text-white">Automated Bank Settlement</h4>
+                      <h4 className="text-sm font-bold text-white font-playfair">Automated Bank Settlement</h4>
                       <p className="text-xs text-slate-400">Direct deposits to your registered Account &amp; IFSC</p>
                     </div>
                     <span className="rounded-md bg-emerald-500/20 px-2.5 py-1 text-xs font-bold text-emerald-400">
@@ -1423,7 +1151,7 @@ export default function HostLandingPage({
       </section>
 
       {/* =========================================================================
-          SECTION 9: Vehicle Requirements & Document Checklist
+          SECTION 8: Vehicle Requirements & Document Checklist
       ========================================================================= */}
       <section id="requirements" className="py-18 lg:py-22 bg-[#F7F9FC]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -1431,7 +1159,7 @@ export default function HostLandingPage({
             <span className="text-xs font-extrabold uppercase tracking-wider text-[#FF7900]">
               Safety &amp; Compliance Standards
             </span>
-            <h2 className="mt-2 text-3xl font-black text-[#102A43] sm:text-4xl">
+            <h2 className="mt-2 text-3xl font-bold text-[#102A43] sm:text-4xl font-playfair">
               Vehicle Requirements &amp; Documents
             </h2>
             <p className="mt-3 text-base text-[#64748B]">
@@ -1445,7 +1173,7 @@ export default function HostLandingPage({
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FFF3E8] text-[#FF7900]">
                 <FileText className="h-6 w-6" />
               </div>
-              <h3 className="mt-5 text-lg font-bold text-[#102A43]">
+              <h3 className="mt-5 text-lg font-bold text-[#102A43] font-playfair">
                 1. Vehicle Documents
               </h3>
               <p className="mt-2 text-xs text-[#64748B]">
@@ -1480,7 +1208,7 @@ export default function HostLandingPage({
                   className="h-8 w-8 object-contain"
                 />
               </div>
-              <h3 className="mt-5 text-lg font-bold text-[#102A43]">
+              <h3 className="mt-5 text-lg font-bold text-[#102A43] font-playfair">
                 2. Condition &amp; Photos
               </h3>
               <p className="mt-2 text-xs text-[#64748B]">
@@ -1515,7 +1243,7 @@ export default function HostLandingPage({
                   className="h-8 w-8 object-contain"
                 />
               </div>
-              <h3 className="mt-5 text-lg font-bold text-[#102A43]">
+              <h3 className="mt-5 text-lg font-bold text-[#102A43] font-playfair">
                 3. Host KYC &amp; Bank Account
               </h3>
               <p className="mt-2 text-xs text-[#64748B]">
@@ -1545,7 +1273,7 @@ export default function HostLandingPage({
       </section>
 
       {/* =========================================================================
-          SECTION 10: Frequently Asked Questions (FAQ Accordion)
+          SECTION 9: Frequently Asked Questions (FAQ Accordion)
       ========================================================================= */}
       <section id="faqs" className="py-18 lg:py-22 bg-white border-t border-[#E2E8F0]">
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
@@ -1553,7 +1281,7 @@ export default function HostLandingPage({
             <span className="text-xs font-extrabold uppercase tracking-wider text-[#FF7900]">
               Have Questions?
             </span>
-            <h2 className="mt-2 text-3xl font-black text-[#102A43] sm:text-4xl">
+            <h2 className="mt-2 text-3xl font-bold text-[#102A43] sm:text-4xl font-playfair">
               Frequently Asked Questions
             </h2>
             <p className="mt-3 text-base text-[#64748B]">
@@ -1626,7 +1354,7 @@ export default function HostLandingPage({
       </section>
 
       {/* =========================================================================
-          SECTION 11: Call to Action Banner
+          SECTION 10: Call to Action Banner
       ========================================================================= */}
       <section className="py-18 lg:py-22 bg-[#F7F9FC] border-t border-[#E2E8F0]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -1636,7 +1364,7 @@ export default function HostLandingPage({
                 Start Today
               </span>
 
-              <h2 className="text-3xl font-black tracking-tight text-white sm:text-4xl lg:text-5xl leading-tight">
+              <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-5xl leading-tight font-playfair">
                 Ready to Put Your Vehicle to Work?
               </h2>
 
@@ -1679,7 +1407,7 @@ export default function HostLandingPage({
       </section>
 
       {/* =========================================================================
-          SECTION 12: Premium Footer (Matches User Website Branding)
+          SECTION 11: Premium Footer (Matches User Website Branding)
       ========================================================================= */}
       <footer className="border-t border-[#E2E8F0] bg-white pt-14 pb-10 text-xs text-[#64748B]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -1746,15 +1474,6 @@ export default function HostLandingPage({
                     className="hover:text-[#FF7900] transition"
                   >
                     How It Works
-                  </button>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => scrollToSection('earnings-calculator')}
-                    className="hover:text-[#FF7900] transition"
-                  >
-                    Earnings Calculator
                   </button>
                 </li>
                 <li>
