@@ -12,36 +12,35 @@ CountryDrive's frontend repository contains three modern React applications conn
 
 ## What's New in this Release
 
-### 1. Premium Public Host Landing Page (`/host` & `/`)
-- **Brand Harmonization**: Redesigned to strictly match the CountryDrive User Website visual language using `#FF7900` (Primary Orange), `#102A43` (Dark Navy), `#FFF3E8` (Soft Orange), and `#F7F9FC` (Background). All legacy purple/violet gradients have been completely replaced.
-- **Official Host Assets**:
-  - `vendor-hero.png`: Features an Indian host partner with the live host app, a white SUV, blue scooter, and 3D status widgets.
-  - `Vendor-Process.png`: Official 4-stage visual infographic (Register &rarr; Upload Specs & Photos &rarr; Verification Alerts &rarr; Key Handover & 80% Payout).
-- **13 High-Conversion Sections**:
-  1. Sticky Navigation Bar with responsive drawer & auth status detection.
-  2. Hero Section with dynamic benefit badges.
-  3. Real Backend Capabilities & Trust Strip.
-  4. 4 Why Host With Us feature pillars.
-  5. Interactive Host Earnings Calculator (Cars & Two-Wheelers with 80% net take-home and 20% platform charge).
-  6. 4-Step Process Timeline with visual infographic.
-  7. Supported Vehicle Categories (Hatchback, Sedan, SUV, Luxury, Scooty, Motorbike, EV).
-  8. Real Host Dashboard Showcase Tabs (Overview, Fleet, Bookings, Inspections, Settlements).
-  9. Comprehensive Requirements & Document Checklist (RC, Insurance, PUC, 6 Photos, Aadhaar/PAN KYC, Bank A/C).
-  10. Partner Trust & Standards.
-  11. 16-Question Searchable & Categorized FAQ Accordion.
-  12. High-Impact Call to Action Banner.
-  13. Complete Legal & Support Footer.
-- **Seamless Auth Integration**: One-click switching between Landing Page, Registration (`/register`), Login (`/login`), and authenticated Vendor Dashboard (`/`) with full browser history (`popstate`) support.
+### 1. Vendor Bank Details & One-Click Payout Disbursal in Admin Portal
+- **Direct Payout Disbursal Modal**: Added a prominent, dedicated Vendor Bank Details card inside the Admin Disburse Payout modal with:
+  - Account Number with 1-click copy button
+  - IFSC Code with 1-click copy button
+  - Bank Name & Account Holder Name
+  - 1-click **"Copy All Details for NEFT / IMPS"** button formatted for immediate pasting into netbanking portals.
+- **Auto-Fetching Fresh Bank Information**: Integrated fallback to `usersApi.getById(ownerId)` to automatically decrypt and retrieve the host's primary bank account if not present on the payout record.
+- **Host Grid & Dossier Badges**:
+  - Each owner card in the Hosts grid displays a clean bank badge (`SBI (••8080)`).
+  - Clicking any host opens an expanded dossier with full account number, IFSC, UPI ID, and 1-click copy utilities.
 
-### 2. User Portal Improvements
-- **Real Backend Media Fetching**: Normalized MinIO/S3 storage URL resolution across vehicle cards, booking details, and customer reservation histories without broken placeholders.
+### 2. Clean, Minimal & High-Conversion Host Landing Page
+- **Clean Images Without Text Overlays**:
+  - Removed clutter and text overlay badges overlapping `vendor-hero.png`. The panoramic hero illustration renders cleanly in an elegant rounded frame.
+  - The 4-step workflow graphic `Vendor-Process.png` is displayed cleanly without redundant overlapping tags.
+- **Simplified & Rewarding Earnings Calculator**:
+  - Removed confusing platform commission deductions, math fine print, and formula clutter.
+  - Simple selection: Car vs Two-Wheeler with clean category cards (Hatchback, Sedan, SUV, Scooty, Bike).
+  - Single intuitive slider: **Days Available per Month** (4 to 30 days).
+  - Big, bold estimated monthly earnings: **₹36,000 / month** with direct solid orange CTA: *"Start Listing Your Vehicle"*.
+- **Official 3D Glossy Icons**:
+  - Upgraded flat SVG icons to CountryDrive's official high-resolution 3D glossy icons (`Bright Orange Front-Facing Car Icon.png`, `Glowing Neon Orange Scooter Icon.png`, `Glossy Blue Rupee Icon1.png`, `Glossy Neon Orange Calendar Icon.png`, `Blue Shield Verification Badge1.png`, `Minimal Blue Headset Icon.png`, `Blue Steering Wheel Badge2.png`).
+- **Solid User-Portal Style Buttons**:
+  - Solid `#FF7900` Primary CTAs with `#E86B00` hover, active scaling, and subtle orange drop shadows.
+  - Solid `#102A43` Dark Navy Secondary CTAs matching the User portal design standard.
+
+### 3. User Portal & Platform Integrity
+- **MySubscriptionCard Conflict Resolution**: Cleaned up merge conflict markers in `Frontend/User/src/components/MySubscriptionCard.jsx` to ensure clean zero-error production builds across all 3 portals.
 - **High-Accuracy GPS Distance Calculation**: Fresh real-time GPS coordinate capture and distance calculation relative to the vehicle's assigned pickup hub with manual refresh.
-- **Become a Host Integration**: Direct link in customer footer connecting to the Vendor Host portal.
-
-### 3. Admin & Operational Sync
-- **Pickup Hub Resolution**: Real location resolution across bookings and vehicle management.
-- **Vendor Bank Account Visibility**: Secure display of vendor bank account numbers, account holder names, and IFSC codes for payment verification and settlements.
-- **Data Synchronization**: Unified price calculation, coupon discounts, and deposit tracking matching backend database records.
 
 ---
 
@@ -55,116 +54,63 @@ Frontend/
 │       ├── vendor-hero.png
 │       └── Vendor-Process.png
 ├── User/                      # Customer-facing rental web app
-│   └── public/uploads/        # Static banners, vehicle images, and vendor assets
-├── Vendor/                    # Host Partner Central & Public Host Portal
-│   ├── public/uploads/vendor/ # Deployed hero & process illustrations
-│   └── src/
-│       ├── components/
-│       │   ├── HostLandingPage.jsx          # Public Host Landing Page
-│       │   ├── VendorAuthScreen.jsx         # Host Login & Registration
-│       │   ├── VendorSidebar.jsx            # Unified navy/orange navigation
-│       │   ├── OverviewTab.jsx              # Earnings & fleet statistics
-│       │   ├── VehiclesTab.jsx              # Fleet management
-│       │   ├── BookingTab.jsx               # Active & upcoming bookings
-│       │   ├── EarningsTab.jsx              # 80/20 earnings & bank details
-│       │   ├── SettlementsTab.jsx           # Bank withdrawal & payout logs
-│       │   ├── InspectionModal.jsx          # Digital pre-trip & return inspections
-│       │   └── VendorLegalPage.jsx          # Partner terms & policies
-│       ├── App.tsx                          # Vendor portal routing & state
-│       └── index.css                        # Design tokens & color system
-├── start-all.ps1              # Full-stack local dev launcher
-└── stop-all.ps1               # Graceful container & service teardown
+│   └── public/uploads/        # Static banners, vehicle images, and 3D icons
+└── Vendor/                    # Host Partner Central & Public Host Portal
+    └── public/uploads/        # Deployed hero, process illustrations & glossy icons
 ```
 
 ---
 
-## Getting Started
+## Local Development Setup
 
 ### Prerequisites
-- Windows 10/11 with PowerShell
-- Node.js 20.19+ or 22.12+
-- npm 10+
-- Docker Desktop (for Postgres, Redis, MinIO, and Mailpit)
-- Backend service running at `http://localhost:4000`
+- Node.js (v18+ recommended)
+- Unified CountryDrive Backend API running on `http://localhost:4000`
 
-### Installation
+### Starting the Applications
 
-Install dependencies in all three portals:
+1. **User Portal**:
+   ```bash
+   cd Frontend/User
+   npm install
+   npm run dev
+   # Runs on http://localhost:5173
+   ```
 
-```powershell
-cd D:\Downloads\CountryDrive\Frontend\Admin
-npm install
+2. **Admin Operations Portal**:
+   ```bash
+   cd Frontend/Admin
+   npm install
+   npm run dev
+   # Runs on http://localhost:5174
+   ```
 
-cd ..\User
-npm install
+3. **Vendor Host Portal & Landing Page**:
+   ```bash
+   cd Frontend/Vendor
+   npm install
+   npm run dev
+   # Runs on http://localhost:5175
+   ```
 
-cd ..\Vendor
-npm install
+### Building for Production
+```bash
+npm --prefix Frontend/User run build
+npm --prefix Frontend/Admin run build
+npm --prefix Frontend/Vendor run build
 ```
 
 ---
 
-## Running the Applications
+## Brand Guidelines & Color Tokens
 
-### Quick Start (All Services)
-From the repository root:
-
-```powershell
-cd D:\Downloads\CountryDrive\Frontend
-.\start-all.ps1
-```
-
-### Running Portals Individually
-Ensure the backend API is running on port `4000`:
-
-```powershell
-# Customer Portal (Port 5173)
-cd D:\Downloads\CountryDrive\Frontend\User
-npm run dev
-
-# Admin Operations Portal (Port 5174)
-cd D:\Downloads\CountryDrive\Frontend\Admin
-npm run dev
-
-# Host Partner Central & Landing Page (Port 5175)
-cd D:\Downloads\CountryDrive\Frontend\Vendor
-npm run dev
-```
-
----
-
-## Production Build & Verification
-
-Each application compiles with 0 errors:
-
-```powershell
-# Build User Portal
-npm --prefix User run build
-
-# Build Admin Portal
-npm --prefix Admin run build
-
-# Build Vendor Portal
-npm --prefix Vendor run build
-```
-
----
-
-## Default Local Ports
-
-| Service | Port | Endpoint |
+| Token | Hex Code | Purpose |
 | --- | --- | --- |
-| User Frontend | `5173` | <http://localhost:5173> |
-| Admin Frontend | `5174` | <http://localhost:5174> |
-| Vendor Frontend | `5175` | <http://localhost:5175> |
-| Public Host Landing | `5175` | <http://localhost:5175/host> |
-| Backend API | `4000` | <http://localhost:4000/api/v1> |
-| MinIO Storage Console | `9001` | <http://localhost:9001> |
-| PostgreSQL | `5435` | `localhost:5435` |
-| Redis | `6379` | `localhost:6379` |
-
----
-
-## License & Copyright
-
-&copy; 2026 CountryDrive Technologies. All rights reserved.
+| Primary Orange | `#FF7900` | Primary CTAs, active highlights, badges |
+| Orange Hover | `#E86B00` | Button hover and pressed states |
+| Soft Orange | `#FFF3E8` | Pill backgrounds, subtle badge fills |
+| Dark Navy | `#102A43` | Headings, hero banners, dark contrast cards |
+| Background | `#F7F9FC` | Clean neutral page canvas |
+| Surface White | `#FFFFFF` | Card backgrounds, elevated components |
+| Success Green | `#059669` | Earnings, verified status badges |
+| Trust Blue | `#2563EB` | Customer safety & digital inspections |

@@ -312,8 +312,22 @@ export function adaptCustomer(u) {
 export function adaptOwner(u) {
   if (!u) return null;
   const profile = u.ownerProfile;
-  const payoutAccounts = u.ownerPayoutAccounts || [];
-  const primaryPayout = payoutAccounts.find((a) => a.isPrimary || a.isDefault) || payoutAccounts[0] || null;
+  const payoutAccounts = Array.isArray(u.ownerPayoutAccounts) && u.ownerPayoutAccounts.length > 0
+    ? u.ownerPayoutAccounts
+    : (Array.isArray(u.payoutAccounts) && u.payoutAccounts.length > 0 ? u.payoutAccounts : []);
+
+  const rawPrimary = u.bankAccount || payoutAccounts.find((a) => a.isPrimary || a.isDefault) || payoutAccounts[0] || null;
+
+  const primaryPayout = rawPrimary ? {
+    ...rawPrimary,
+    bankName: rawPrimary.bankName || 'Partner Bank',
+    accountHolderName: rawPrimary.accountHolderName || u.name,
+    accountNumber: rawPrimary.accountNumber || rawPrimary.accountNumberToken || rawPrimary.rawAccountNumber || rawPrimary.accountNumberMasked || '',
+    accountNumberToken: rawPrimary.accountNumberToken || rawPrimary.accountNumber || rawPrimary.rawAccountNumber || '',
+    ifscCode: rawPrimary.ifscCode || '',
+    upiId: rawPrimary.upiId || '',
+    isVerified: Boolean(rawPrimary.isVerified || profile?.bankAccountVerified),
+  } : null;
 
   return {
     ...u, // Preserve all raw backend fields
@@ -326,9 +340,10 @@ export function adaptOwner(u) {
     businessRegistrationNumber: profile?.businessRegistrationNumber || '',
     taxId: profile?.taxId || '',
     ownerType: profile?.ownerType || 'INDIVIDUAL',
-    bankVerified: profile?.bankAccountVerified || primaryPayout?.isVerified || false,
+    bankVerified: Boolean(profile?.bankAccountVerified || primaryPayout?.isVerified),
     ownerPayoutAccounts: payoutAccounts,
     primaryPayoutAccount: primaryPayout,
+    bankAccount: primaryPayout,
     status: u.status,
     vehiclesCount: u._count?.vehiclesOwned ?? u.vehiclesOwned?.length ?? profile?.totalVehicles ?? 0,
     totalEarnings: Number(u._sum?.ownerPayables?.netPayableAmount || 0),

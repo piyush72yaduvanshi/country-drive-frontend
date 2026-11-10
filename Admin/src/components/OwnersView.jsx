@@ -30,7 +30,32 @@ export const OwnersView = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedOwner, setSelectedOwner] = useState(null);
+  const [loadingOwnerDetail, setLoadingOwnerDetail] = useState(false);
+
+  const handleSelectOwner = async (o) => {
+    setSelectedOwner(o);
+    setLoadingOwnerDetail(true);
+    try {
+      const res = await usersApi.getById(o.id);
+      const detailedUser = res?.data?.user || res?.data;
+      if (detailedUser) {
+        setSelectedOwner(adaptOwner(detailedUser));
+      }
+    } catch (err) {
+      console.error('Failed to load full owner details:', err);
+    } finally {
+      setLoadingOwnerDetail(false);
+    }
+  };
   const [copiedField, setCopiedField] = useState('');
+
+  const handleCopyAll = (acc) => {
+    if (!acc) return;
+    const text = `Beneficiary: ${acc.accountHolderName || selectedOwner?.name || ''}\nBank: ${acc.bankName || ''}\nAccount No: ${acc.accountNumber || acc.accountNumberToken || acc.rawAccountNumber || ''}\nIFSC: ${acc.ifscCode || ''}${acc.upiId ? '\nUPI: ' + acc.upiId : ''}`;
+    navigator.clipboard.writeText(text);
+    setCopiedField('all');
+    setTimeout(() => setCopiedField(''), 2000);
+  };
 
   const handleCopy = (val, field) => {
     if (!val) return;
@@ -111,7 +136,7 @@ export const OwnersView = () => {
           filtered.map((o) => (
             <div
               key={o.id}
-              onClick={() => setSelectedOwner(o)}
+              onClick={() => handleSelectOwner(o)}
               className="bg-[#121e19] border border-[#1c3229] hover:border-[#00D26A] hover:shadow-[0_0_20px_rgba(0,210,106,0.15)] rounded-2xl p-5 space-y-4 transition-all duration-200 flex flex-col justify-between cursor-pointer select-none group"
               title="Click anywhere to inspect Fleet Host Dossier & Partner Details"
             >
@@ -160,14 +185,26 @@ export const OwnersView = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 pt-3 border-t border-[#1c3229] text-xs">
-                <div className="bg-[#0a110e] p-2 rounded-xl text-center border border-[#1c3229]">
-                  <div className="text-[10px] text-[#577064]">Active Fleet</div>
-                  <div className="font-bold text-white mt-0.5">{o.vehiclesCount || 2} Vehicles</div>
+              <div className="space-y-2 pt-3 border-t border-[#1c3229] text-xs">
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="bg-[#0a110e] p-2 rounded-xl text-center border border-[#1c3229]">
+                    <div className="text-[10px] text-[#577064]">Active Fleet</div>
+                    <div className="font-bold text-white mt-0.5">{o.vehiclesCount || 2} Vehicles</div>
+                  </div>
+                  <div className="bg-[#0a110e] p-2 rounded-xl text-center border border-[#1c3229]">
+                    <div className="text-[10px] text-[#577064]">Contract Share</div>
+                    <div className="font-bold text-[#00D26A] mt-0.5">80% Net</div>
+                  </div>
                 </div>
-                <div className="bg-[#0a110e] p-2 rounded-xl text-center border border-[#1c3229]">
-                  <div className="text-[10px] text-[#577064]">Contract Share</div>
-                  <div className="font-bold text-[#00D26A] mt-0.5">80% Net</div>
+
+                <div className="bg-[#0a110e] px-2.5 py-1.5 rounded-xl border border-[#1c3229] flex items-center justify-between text-[11px]">
+                  <span className="text-[#577064] flex items-center gap-1">
+                    <CreditCard size={11} className="text-[#00D26A]" />
+                    <span>Payout Bank:</span>
+                  </span>
+                  <span className="font-mono font-bold text-white truncate max-w-[140px]">
+                    {o.primaryPayoutAccount?.bankName ? `${o.primaryPayoutAccount.bankName} (••${(o.primaryPayoutAccount.accountNumber || o.primaryPayoutAccount.accountNumberToken || '').slice(-4)})` : (o.bankVerified ? 'Verified Account' : 'No Bank Added')}
+                  </span>
                 </div>
               </div>
             </div>
@@ -299,53 +336,79 @@ export const OwnersView = () => {
               </div>
 
               {selectedOwner.primaryPayoutAccount ? (
-                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs bg-[#0a110e] p-3 rounded-lg border border-[#1c3229]">
-                  <div>
-                    <span className="text-[#577064] block text-[10px]">Bank Name</span>
-                    <span className="text-white font-bold mt-0.5 block">
-                      {selectedOwner.primaryPayoutAccount.bankName || 'Partner Bank'}
-                    </span>
-                  </div>
-
-                  <div>
-                    <span className="text-[#577064] block text-[10px]">Account Holder</span>
-                    <span className="text-white font-semibold mt-0.5 block">
-                      {selectedOwner.primaryPayoutAccount.accountHolderName || selectedOwner.name}
-                    </span>
-                  </div>
-
-                  <div>
-                    <span className="text-[#577064] block text-[10px]">Account Number</span>
-                    <div className="flex items-center gap-1.5 mt-0.5">
-                      <span className="text-white font-mono font-bold">
-                        {selectedOwner.primaryPayoutAccount.rawAccountNumber || selectedOwner.primaryPayoutAccount.accountNumber || selectedOwner.primaryPayoutAccount.accountNumberToken || selectedOwner.primaryPayoutAccount.accountNumberMasked}
+                <div className="space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs bg-[#0a110e] p-3.5 rounded-xl border border-[#1c3229]">
+                    <div>
+                      <span className="text-[#577064] block text-[10px] font-semibold uppercase">Bank Name</span>
+                      <span className="text-white font-bold mt-0.5 block text-sm">
+                        {selectedOwner.primaryPayoutAccount.bankName || 'Partner Bank'}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => handleCopy(selectedOwner.primaryPayoutAccount.rawAccountNumber || selectedOwner.primaryPayoutAccount.accountNumber || selectedOwner.primaryPayoutAccount.accountNumberToken || selectedOwner.primaryPayoutAccount.accountNumberMasked, 'acc')}
-                        className="text-[#8ba398] hover:text-[#00D26A] transition"
-                        title="Copy Account Number"
-                      >
-                        {copiedField === 'acc' ? <Check size={12} className="text-[#00D26A]" /> : <Copy size={12} />}
-                      </button>
+                    </div>
+
+                    <div>
+                      <span className="text-[#577064] block text-[10px] font-semibold uppercase">Account Holder</span>
+                      <span className="text-white font-semibold mt-0.5 block truncate">
+                        {selectedOwner.primaryPayoutAccount.accountHolderName || selectedOwner.name}
+                      </span>
+                    </div>
+
+                    <div>
+                      <span className="text-[#577064] block text-[10px] font-semibold uppercase">Account Number</span>
+                      <div className="flex items-center gap-1.5 mt-0.5">
+                        <span className="text-white font-mono font-bold text-sm">
+                          {selectedOwner.primaryPayoutAccount.accountNumber || selectedOwner.primaryPayoutAccount.accountNumberToken || selectedOwner.primaryPayoutAccount.rawAccountNumber || selectedOwner.primaryPayoutAccount.accountNumberMasked || 'Not provided'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleCopy(selectedOwner.primaryPayoutAccount.accountNumber || selectedOwner.primaryPayoutAccount.accountNumberToken || selectedOwner.primaryPayoutAccount.rawAccountNumber || selectedOwner.primaryPayoutAccount.accountNumberMasked, 'acc')}
+                          className="px-1.5 py-0.5 rounded bg-[#172721] text-[#00D26A] hover:bg-[#00D26A] hover:text-black transition"
+                          title="Copy Account Number"
+                        >
+                          {copiedField === 'acc' ? <Check size={12} /> : <Copy size={12} />}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div>
+                      <span className="text-[#577064] block text-[10px] font-semibold uppercase">IFSC Code</span>
+                      <div className="flex items-center gap-1.5 mt-0.5">
+                        <span className="text-[#00D26A] font-mono font-bold text-sm">
+                          {selectedOwner.primaryPayoutAccount.ifscCode || 'Not provided'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleCopy(selectedOwner.primaryPayoutAccount.ifscCode, 'ifsc')}
+                          className="px-1.5 py-0.5 rounded bg-[#172721] text-[#00D26A] hover:bg-[#00D26A] hover:text-black transition"
+                          title="Copy IFSC Code"
+                        >
+                          {copiedField === 'ifsc' ? <Check size={12} /> : <Copy size={12} />}
+                        </button>
+                      </div>
                     </div>
                   </div>
 
-                  <div>
-                    <span className="text-[#577064] block text-[10px]">IFSC Code</span>
-                    <div className="flex items-center gap-1.5 mt-0.5">
-                      <span className="text-[#00D26A] font-mono font-bold">
-                        {selectedOwner.primaryPayoutAccount.ifscCode}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => handleCopy(selectedOwner.primaryPayoutAccount.ifscCode, 'ifsc')}
-                        className="text-[#8ba398] hover:text-[#00D26A] transition"
-                        title="Copy IFSC Code"
-                      >
-                        {copiedField === 'ifsc' ? <Check size={12} className="text-[#00D26A]" /> : <Copy size={12} />}
-                      </button>
-                    </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+                    {selectedOwner.primaryPayoutAccount.upiId && (
+                      <div className="flex items-center gap-2 bg-[#0a110e] px-3 py-1.5 rounded-lg border border-[#1c3229]">
+                        <span className="text-[#577064]">UPI ID:</span>
+                        <span className="font-mono text-emerald-400 font-bold">{selectedOwner.primaryPayoutAccount.upiId}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleCopy(selectedOwner.primaryPayoutAccount.upiId, 'upi')}
+                          className="text-[#8ba398] hover:text-[#00D26A]"
+                        >
+                          {copiedField === 'upi' ? <Check size={11} className="text-[#00D26A]" /> : <Copy size={11} />}
+                        </button>
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleCopyAll(selectedOwner.primaryPayoutAccount)}
+                      className="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#172721] hover:bg-[#00D26A] hover:text-black text-xs font-bold text-[#00D26A] border border-[#1c3229] transition"
+                    >
+                      {copiedField === 'all' ? <Check size={13} /> : <Copy size={13} />}
+                      <span>{copiedField === 'all' ? 'Copied Full Details!' : 'Copy All Bank Details for NEFT / IMPS'}</span>
+                    </button>
                   </div>
                 </div>
               ) : (

@@ -15,6 +15,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { bookingsApi } from '../services/bookingsApi.js';
+import { usersApi } from '../services/usersApi.js';
 
 export const PaymentsView = () => {
   const [activeTab, setActiveTab] = useState('payouts'); // 'payouts' | 'ledger'
@@ -26,6 +27,49 @@ export const PaymentsView = () => {
   const [selectedPayout, setSelectedPayout] = useState(null);
   const [txRef, setTxRef] = useState('');
   const [noticeMsg, setNoticeMsg] = useState('');
+  const [vendorBankDetails, setVendorBankDetails] = useState(null);
+  const [loadingBank, setLoadingBank] = useState(false);
+  const [copiedField, setCopiedField] = useState('');
+
+  const handleCopy = (val, field) => {
+    if (!val) return;
+    navigator.clipboard.writeText(val);
+    setCopiedField(field);
+    setTimeout(() => setCopiedField(''), 2000);
+  };
+
+  const handleCopyAll = (acc, amount) => {
+    if (!acc) return;
+    const text = `Beneficiary: ${acc.accountHolderName || selectedPayout?.owner?.name || ''}\nBank: ${acc.bankName || ''}\nAccount No: ${acc.accountNumber || acc.accountNumberToken || ''}\nIFSC: ${acc.ifscCode || ''}${acc.upiId ? '\nUPI: ' + acc.upiId : ''}\nAmount: ₹${Number(amount || 0).toLocaleString('en-IN')}`;
+    navigator.clipboard.writeText(text);
+    setCopiedField('all');
+    setTimeout(() => setCopiedField(''), 2000);
+  };
+
+  useEffect(() => {
+    if (!selectedPayout) {
+      setVendorBankDetails(null);
+      return;
+    }
+    if (selectedPayout.payoutAccount) {
+      setVendorBankDetails(selectedPayout.payoutAccount);
+    } else {
+      const ownerId = selectedPayout.ownerId || selectedPayout.owner?.id;
+      if (ownerId) {
+        setLoadingBank(true);
+        usersApi.getById(ownerId)
+          .then((res) => {
+            const user = res?.data?.user || res?.data;
+            const bank = user?.bankAccount || user?.ownerPayoutAccounts?.[0] || user?.payoutAccounts?.[0];
+            if (bank) {
+              setVendorBankDetails(bank);
+            }
+          })
+          .catch((err) => console.error('Failed to load host bank for payout:', err))
+          .finally(() => setLoadingBank(false));
+      }
+    }
+  }, [selectedPayout]);
 
   const loadPaymentData = async () => {
     setIsLoading(true);
@@ -186,7 +230,7 @@ export const PaymentsView = () => {
               <tr className="border-b border-[#1c3229] text-[11px] text-[#577064] uppercase font-medium">
                 <th className="pb-3 px-2">Payout Ref</th>
                 <th className="pb-3 px-2">Fleet Host Partner</th>
-                <th className="pb-3 px-2">Method</th>
+                <th className="pb-3 px-2">Receiving Bank Details</th>
                 <th className="pb-3 px-2">Net Payable Amount</th>
                 <th className="pb-3 px-2">Initiated Date</th>
                 <th className="pb-3 px-2">Status</th>
@@ -208,9 +252,13 @@ export const PaymentsView = () => {
                       <span className="text-[10px] text-[#8ba398] font-mono">{p.owner?.phone}</span>
                     </td>
                     <td className="py-3 px-2">
-                      <span className="px-2 py-0.5 rounded bg-[#0a110e] text-white border border-[#1c3229] font-mono text-[10px]">
-                        {p.payoutMethod}
-                      </span>
+                      <div className="font-semibold text-white">
+                        {p.payoutAccount?.bankName || 'Partner Bank'}
+                      </div>
+                      <div className="text-[10px] text-[#00D26A] font-mono mt-0.5">
+                        {p.payoutAccount?.accountNumberToken ? `A/C: ${p.payoutAccount.accountNumberToken}` : (p.payoutAccount?.accountNumber ? `A/C: ${p.payoutAccount.accountNumber}` : 'Direct Transfer')}
+                        {p.payoutAccount?.ifscCode && ` • ${p.payoutAccount.ifscCode}`}
+                      </div>
                     </td>
                     <td className="py-3 px-2 font-mono font-bold text-white text-sm">
                       ₹{Number(p.amount).toLocaleString('en-IN')}
@@ -375,6 +423,105 @@ export const PaymentsView = () => {
                 <span className="text-[#8ba398] font-semibold">Net Payable:</span>
                 <span className="text-[#00D26A] font-bold font-mono text-base">₹{Number(selectedPayout.amount).toLocaleString('en-IN')}</span>
               </div>
+            </div>
+
+            {/* Vendor Bank Details Card for Direct NEFT/IMPS Payment */}
+            <div className="p-3.5 bg-[#0a110e] rounded-xl border border-[#1c3229] space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
+                  <CreditCard size={13} className="text-[#00D26A]" />
+                  <span>Vendor Bank Account (For NEFT / IMPS)</span>
+                </span>
+                {vendorBankDetails ? (
+                  <span className="text-[10px] font-bold text-[#00D26A] bg-emerald-500/10 px-2 py-0.5 rounded border border-[#00D26A]/30">
+                    Verified
+                  </span>
+                ) : (
+                  <span className="text-[10px] text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded">
+                    {loadingBank ? 'Fetching...' : 'No Bank Added'}
+                  </span>
+                )}
+              </div>
+
+              {vendorBankDetails ? (
+                <div className="space-y-2 text-xs">
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <span className="text-[#577064] block text-[10px]">Bank Name</span>
+                      <span className="text-white font-bold">{vendorBankDetails.bankName || 'Partner Bank'}</span>
+                    </div>
+                    <div>
+                      <span className="text-[#577064] block text-[10px]">Beneficiary Name</span>
+                      <span className="text-white font-semibold truncate">{vendorBankDetails.accountHolderName || selectedPayout.owner?.name}</span>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 pt-1.5 border-t border-[#1c3229]/60">
+                    <div>
+                      <span className="text-[#577064] block text-[10px]">Account Number</span>
+                      <div className="flex items-center gap-1.5 mt-0.5">
+                        <span className="text-white font-mono font-bold text-sm">
+                          {vendorBankDetails.accountNumber || vendorBankDetails.accountNumberToken || vendorBankDetails.rawAccountNumber || '••••••••'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleCopy(vendorBankDetails.accountNumber || vendorBankDetails.accountNumberToken || vendorBankDetails.rawAccountNumber, 'acc')}
+                          className="px-1.5 py-0.5 rounded bg-[#172721] text-[#00D26A] hover:bg-[#00D26A] hover:text-black transition"
+                          title="Copy A/C No"
+                        >
+                          {copiedField === 'acc' ? <Check size={12} /> : <Copy size={12} />}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div>
+                      <span className="text-[#577064] block text-[10px]">IFSC Code</span>
+                      <div className="flex items-center gap-1.5 mt-0.5">
+                        <span className="text-[#00D26A] font-mono font-bold text-sm">
+                          {vendorBankDetails.ifscCode || 'Not provided'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleCopy(vendorBankDetails.ifscCode, 'ifsc')}
+                          className="px-1.5 py-0.5 rounded bg-[#172721] text-[#00D26A] hover:bg-[#00D26A] hover:text-black transition"
+                          title="Copy IFSC"
+                        >
+                          {copiedField === 'ifsc' ? <Check size={12} /> : <Copy size={12} />}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {vendorBankDetails.upiId && (
+                    <div className="flex items-center justify-between pt-1 border-t border-[#1c3229]/40 text-[11px]">
+                      <span className="text-[#577064]">UPI ID:</span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-emerald-400 font-mono font-bold">{vendorBankDetails.upiId}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleCopy(vendorBankDetails.upiId, 'upi')}
+                          className="text-[#8ba398] hover:text-[#00D26A]"
+                        >
+                          {copiedField === 'upi' ? <Check size={11} className="text-[#00D26A]" /> : <Copy size={11} />}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => handleCopyAll(vendorBankDetails, selectedPayout.amount)}
+                    className="w-full mt-2 py-1.5 rounded-lg bg-[#172721] hover:bg-[#00D26A] hover:text-black text-[11px] font-bold text-[#00D26A] border border-[#1c3229] transition flex items-center justify-center gap-1.5"
+                  >
+                    {copiedField === 'all' ? <Check size={12} /> : <Copy size={12} />}
+                    <span>{copiedField === 'all' ? 'Copied Full Details!' : 'Copy Bank Details for NEFT / IMPS'}</span>
+                  </button>
+                </div>
+              ) : (
+                <p className="text-xs text-amber-400/90">
+                  {loadingBank ? 'Fetching registered bank details...' : 'Host has not submitted bank account details yet.'}
+                </p>
+              )}
             </div>
 
             {selectedPayout.status === 'PENDING' ? (
