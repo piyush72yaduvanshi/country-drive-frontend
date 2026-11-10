@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@200..700&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap');
 @import "tailwindcss";
 
 :root {
@@ -45,6 +45,10 @@ body {
 
 .font-playfair {
   font-family: 'Playfair Display', Georgia, serif !important;
+}
+
+.font-oswald, .font-logo {
+  font-family: 'Oswald', sans-serif !important;
 }
 
 h1, h2, .font-heading-playfair {

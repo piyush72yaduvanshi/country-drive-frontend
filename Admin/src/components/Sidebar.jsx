@@ -134,7 +134,7 @@ export const Sidebar = ({
               </svg>
             </div>
             <div>
-              <h1 className="font-semibold text-white text-lg leading-tight tracking-tight flex items-center gap-1 group-hover:text-[#00D26A] transition-colors">
+              <h1 className="font-bold text-white text-xl leading-tight tracking-wide flex items-center gap-1 group-hover:text-[#00D26A] transition-colors font-oswald uppercase">
                 Country Drive
               </h1>
               <p className="text-[11px] text-[#8ba398] font-medium tracking-wide">

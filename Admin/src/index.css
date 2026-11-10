@@ -1,4 +1,8 @@
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300..700;1,300..700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300..700;1,300..700&family=Oswald:wght@200..700&display=swap');
+
+.font-oswald, .font-logo {
+  font-family: 'Oswald', sans-serif !important;
+}
 @import "tailwindcss";
 
 @layer base {

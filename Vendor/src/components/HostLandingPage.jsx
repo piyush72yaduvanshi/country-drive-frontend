@@ -262,7 +262,7 @@ export default function HostLandingPage({
               </div>
               <div className="flex flex-col">
                 <div className="flex items-center gap-2">
-                  <span className="text-xl font-black tracking-tight text-[#102A43]">
+                  <span className="text-2xl font-bold tracking-wide text-[#102A43] font-oswald uppercase">
                     Country<span className="text-[#FF7900]">Drive</span>
                   </span>
                   <span className="rounded-full bg-[#FFF3E8] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#FF7900] border border-orange-200/60">
@@ -1423,7 +1423,7 @@ export default function HostLandingPage({
                   />
                 </div>
                 <div>
-                  <span className="text-lg font-black tracking-tight text-[#102A43]">
+                  <span className="text-xl font-bold tracking-wide text-[#102A43] font-oswald uppercase">
                     Country<span className="text-[#FF7900]">Drive</span>
                   </span>
                   <span className="ml-2 rounded-md bg-[#FFF3E8] px-1.5 py-0.5 text-[10px] font-bold text-[#FF7900]">

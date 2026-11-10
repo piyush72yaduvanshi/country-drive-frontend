@@ -176,8 +176,8 @@ export default function VendorSidebar({
           </div>
           {!collapsed && (
             <div className="min-w-0">
-              <span className="flex items-center gap-1.5 text-base font-extrabold tracking-tight text-white">
-                CountryDrive
+              <span className="flex items-center gap-1.5 text-base font-bold tracking-wide text-white font-oswald uppercase">
+                Country<span className="text-[#FF7900]">Drive</span>
                 <span className="rounded bg-[#FFF3E8] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#FF7900]">
                   Vendor
                 </span>
