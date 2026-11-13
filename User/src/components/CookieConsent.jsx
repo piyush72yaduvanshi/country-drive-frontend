@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Cookie } from 'lucide-react';
 
 const STORAGE_KEY = 'countrydrive-cookie-consent-v1';
 const OPEN_EVENT = 'countrydrive:open-cookie-settings';
@@ -85,7 +86,10 @@ export default function CookieConsent() {
       {!consent && !open && (
         <aside className="cookie-banner" aria-label="Cookie choices">
           <div className="cookie-banner-copy">
-            <strong>Cookie settings</strong>
+            <div className="cookie-banner-title-row">
+              <Cookie size={17} className="cookie-title-icon" />
+              <strong>Cookie Settings</strong>
+            </div>
             <p>Necessary storage supports core site functions. Optional preferences are not enabled unless you choose them. No analytics or marketing trackers are currently registered in this portal.</p>
             <a href="/legal/cookies">Read the Cookie Policy</a>
           </div>
