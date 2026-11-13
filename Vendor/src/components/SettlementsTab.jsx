@@ -439,8 +439,9 @@ export default function SettlementsTab({ ledger = [], currentHost }) {
                             : 'bg-amber-50 text-amber-700 border border-amber-200'
                         }`}
                       >
-                        {row.status === 'SETTLED' ? 'Settled to Bank' : 'In Hold Period'}
+                        {row.status === 'SETTLED' ? 'Paid to Host' : 'Pending Payout'}
                       </span>
+                      {row.paidAt && <span className="mt-1 block text-[10px] text-slate-500">Paid {new Date(row.paidAt).toLocaleDateString('en-IN')}</span>}
                     </td>
                     <td className="py-3.5 px-4 text-slate-500">{row.date}</td>
                   </tr>

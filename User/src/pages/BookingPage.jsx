@@ -1788,7 +1788,6 @@ export default function BookingPage() {
             
             <button
               type="button"
-              className="btn-app"
               onClick={currentStep === 5 ? handleCreateBooking : currentStep === 6 ? handleTriggerPayment : nextStep}
               disabled={submittingBooking && currentStep === 5 || paymentStatus === 'PROCESSING' && currentStep === 6 || currentStep === 5 && !agreedToTerms}
               aria-label={mobileActionLabel}

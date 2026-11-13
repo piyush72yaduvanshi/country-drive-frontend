@@ -180,8 +180,14 @@ function MultiUrlImage({ urls, vehicle, alt, className, style, loading }) {
       src={currentUrl}
       alt={alt || 'Vehicle'}
       className={className}
-      style={style}
-      loading={loading}
+      style={{
+        aspectRatio: '16 / 10',
+        objectFit: 'contain',
+        transition: 'opacity 0.2s ease',
+        ...style,
+      }}
+      loading={loading || 'lazy'}
+      decoding="async"
       onError={() => {
         // Try next candidate URL
         setIndex((prev) => prev + 1);

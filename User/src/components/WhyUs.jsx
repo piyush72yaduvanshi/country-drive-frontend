@@ -23,6 +23,9 @@ export default function WhyUs() {
                     alt={f.title}
                     className="wc-feature-icon"
                     loading="lazy"
+                    decoding="async"
+                    width="44"
+                    height="44"
                   />
                 </div>
                 <h3 className="wc-feature-title">{f.title}</h3>

@@ -41,9 +41,13 @@
     min-width: 38px;
     min-height: 38px;
   }
-  .btn-login,
-  .btn-signup,
-  .btn-app {
+  .header-actions > .btn-login,
+  .header-actions > .btn-signup,
+  .header-actions > .btn-app,
+  .header-actions > .auth-buttons-group,
+  .navbar-actions > .btn-login,
+  .navbar-actions > .btn-signup,
+  .navbar-actions > .btn-app {
     display: none !important;
   }
 }
@@ -8603,4 +8607,51 @@ img, svg, video, canvas, audio, iframe, embed, object {
     width: 100%;
     justify-content: center;
   }
+}
+
+/* Dedicated High-Contrast Action Buttons for Active Rental & Inspection */
+.pickup-start-btn {
+  display: flex !important;
+  width: 100% !important;
+  min-height: 52px !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  border-radius: 14px !important;
+  font-weight: 800 !important;
+  font-size: 15px !important;
+  letter-spacing: 0.3px !important;
+  text-transform: uppercase !important;
+  border: none !important;
+  cursor: pointer !important;
+  transition: all 0.25s ease !important;
+  box-sizing: border-box !important;
+}
+
+.pickup-start-btn:disabled {
+  cursor: not-allowed !important;
+  opacity: 0.75 !important;
+}
+
+.return-end-trip-btn {
+  display: flex !important;
+  width: 100% !important;
+  min-height: 52px !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  border-radius: 14px !important;
+  font-weight: 800 !important;
+  font-size: 15px !important;
+  letter-spacing: 0.3px !important;
+  text-transform: uppercase !important;
+  border: none !important;
+  cursor: pointer !important;
+  transition: all 0.25s ease !important;
+  box-sizing: border-box !important;
+}
+
+.return-end-trip-btn:disabled {
+  cursor: not-allowed !important;
+  opacity: 0.75 !important;
 }

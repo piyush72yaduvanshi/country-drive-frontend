@@ -321,8 +321,8 @@ export default function VendorDashboard() {
         console.error('Failed to refresh vendor profile:', error);
       }
 
-      // Fetch fleet, bookings, notifications, and earnings summary in parallel
-      const [vehiclesResult, bookingsResult, notifsResult, earningsResult] = await Promise.all([
+      // Fetch fleet, bookings, notifications, earnings, and the host's payable statement in parallel
+      const [vehiclesResult, bookingsResult, notifsResult, earningsResult, payablesResult] = await Promise.all([
         vendorApi.getVehicles()
           .then((data: any) => ({ data, error: null }))
           .catch((error: any) => ({ data: null, error })),
@@ -333,6 +333,9 @@ export default function VendorDashboard() {
           .then((data: any) => ({ data, error: null }))
           .catch((error: any) => ({ data: null, error })),
         vendorApi.getEarningsSummary()
+          .then((data: any) => ({ data, error: null }))
+          .catch((error: any) => ({ data: null, error })),
+        vendorApi.getPayables({ page: 1, limit: 100 })
           .then((data: any) => ({ data, error: null }))
           .catch((error: any) => ({ data: null, error })),
       ]);
@@ -441,7 +444,23 @@ export default function VendorDashboard() {
         platformCommission: Math.round(platformCommission * 100) / 100,
         pendingSettlement: Math.round(pendingSettlement * 100) / 100,
       });
-      setLedger([]);
+      const payablesData = payablesResult.data?.payables || payablesResult.data?.data?.payables || [];
+      const vehicleByBooking = new Map((bookingRows || []).map((booking: any) => [booking.id, booking.vehicle]));
+      setLedger(Array.isArray(payablesData) ? payablesData.map((payable: any) => {
+        const bookingVehicle = vehicleByBooking.get(payable.bookingId) || {};
+        return {
+          id: payable.id,
+          bookingId: payable.bookingNumber || payable.bookingId,
+          vehicleName: `${bookingVehicle.make || ''} ${bookingVehicle.model || ''} ${bookingVehicle.variant || ''}`.trim() || 'Vehicle',
+          grossAmount: Number(payable.grossAmount || 0),
+          platformFee: Number(payable.platformFee || 0),
+          ownerEarning: Number(payable.netPayableAmount || 0),
+          status: payable.status === 'PAID' ? 'SETTLED' : 'PENDING',
+          payoutStatus: payable.status,
+          paidAt: payable.paidAt || null,
+          date: payable.paidAt || payable.createdAt,
+        };
+      }) : []);
     } catch (err: any) {
       console.error('Backend sync failed:', err);
       setSyncError(err.message || 'Backend data could not be refreshed.');

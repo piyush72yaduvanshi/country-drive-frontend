@@ -5,7 +5,7 @@ export default function Hero() {
   return (
     <section className="hero" id="home">
       <div className="hero-bg">
-        <img src={HERO_BANNER} alt="Scenic Country Drive" />
+        <img src={HERO_BANNER} alt="Scenic Country Drive" fetchPriority="high" decoding="async" />
         <div className="hero-overlay"></div>
       </div>
       <div className="hero-content">
@@ -23,7 +23,7 @@ export default function Hero() {
           {benefits.map((b, index) => (
             <div className="benefit-item" key={index}>
               <div className="benefit-icon-wrap">
-                <img src={b.icon} alt={b.title} className="benefit-icon" />
+                <img src={b.icon} alt={b.title} className="benefit-icon" loading="eager" decoding="async" width="38" height="38" />
               </div>
               <div className="benefit-title">{b.title}</div>
               <div className="benefit-desc" style={{ whiteSpace: 'pre-line' }}>{b.desc}</div>

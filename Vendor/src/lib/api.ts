@@ -776,6 +776,14 @@ export const vendorApi = {
   },
 
   /**
+   * Get the host's payable statement, including paid and pending settlements.
+   */
+  async getPayables(params?: { page?: number; limit?: number }) {
+    const query = params ? `?page=${params.page || 1}&limit=${params.limit || 100}` : '';
+    return request(`/owner/payables${query}`);
+  },
+
+  /**
    * Get vendor payables: GET /api/v1/owner/payables
    */
   async getPayables(params?: { page?: number; limit?: number }) {

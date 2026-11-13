@@ -94,6 +94,7 @@ export default function VehicleCategories({ onSelectCategory, onViewAll }) {
                   alt={cat.name}
                   className="explore-card-img"
                   loading="lazy"
+                  decoding="async"
                 />
               </div>
               <div className="explore-card-body">

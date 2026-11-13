@@ -846,7 +846,8 @@ select.booking-value::-ms-expand {
         padding: 0 16px;
     }
 
-    .btn-login {
+    .header-actions .btn-login,
+    .navbar-actions .btn-login {
         display: none;
     }
 

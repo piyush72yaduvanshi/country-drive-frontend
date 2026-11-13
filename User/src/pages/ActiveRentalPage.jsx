@@ -14,6 +14,8 @@ import {
   ShieldCheck,
   PhoneCall,
   CheckCircle,
+  CheckCircle2,
+  Loader2,
   AlertTriangle,
   ChevronLeft,
   Navigation,
@@ -425,20 +427,32 @@ export default function ActiveRentalPage() {
                               gap: '6px',
                             }}
                           >
-                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3px' }}>
-                              {hasUploaded ? (
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '4px', color: '#10B981' }}>
-                                  <Check size={16} />
-                                  <span style={{ fontSize: '10px', fontWeight: '700' }}>Captured</span>
+                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3px', width: '100%' }}>
+                              {hasUploaded && pickupPhotos[cat.key] ? (
+                                <div style={{ position: 'relative', width: '100%', height: '54px', borderRadius: '8px', overflow: 'hidden', border: '1.5px solid #10B981', background: '#E2E8F0', marginBottom: '2px' }}>
+                                  <img
+                                    src={pickupPhotos[cat.key]}
+                                    alt={cat.label}
+                                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                    loading="lazy"
+                                  />
+                                  <div style={{ position: 'absolute', top: '3px', right: '3px', background: '#10B981', color: '#FFFFFF', borderRadius: '50%', width: '16px', height: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 1px 3px rgba(0,0,0,0.3)' }}>
+                                    <Check size={10} strokeWidth={3} />
+                                  </div>
                                 </div>
                               ) : (
-                                <Camera size={18} color="#9CA3AF" />
+                                <div style={{ padding: '6px 0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' }}>
+                                  <Camera size={20} color="#9CA3AF" />
+                                </div>
                               )}
-                              <span style={{ fontSize: '11px', fontWeight: '700', color: hasUploaded ? '#059669' : '#334155' }}>
-                                {cat.label}
-                              </span>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                {hasUploaded && <span style={{ fontSize: '9px', fontWeight: '800', background: '#10B981', color: '#fff', padding: '1px 5px', borderRadius: '4px' }}>READY</span>}
+                                <span style={{ fontSize: '11px', fontWeight: '700', color: hasUploaded ? '#059669' : '#334155', textAlign: 'center' }}>
+                                  {cat.label}
+                                </span>
+                              </div>
                               {uploadingCategory === cat.key && (
-                                <span style={{ fontSize: '10px', color: 'var(--orange-primary)' }}>Uploading...</span>
+                                <span style={{ fontSize: '10px', color: 'var(--orange-primary)', fontWeight: '700' }}>Uploading...</span>
                               )}
                             </div>
 
@@ -506,14 +520,85 @@ export default function ActiveRentalPage() {
                     </div>
                   </div>
 
-                  <button
-                    type="submit"
-                    disabled={submittingPickup || Object.keys(pickupPhotos).length < 6}
-                    className="btn-app end-trip-btn"
-                    style={{ marginTop: '20px' }}
-                  >
-                    <span>{submittingPickup ? 'Verifying...' : 'Verify Pickup & Start Trip'}</span>
-                  </button>
+                  <div style={{ marginTop: '20px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    <div style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      fontSize: '12px',
+                      fontWeight: '700',
+                      color: Object.keys(pickupPhotos).length === 6 ? '#059669' : '#D97706',
+                    }}>
+                      <span>Inspection Photos Verification</span>
+                      <span>{Object.keys(pickupPhotos).length}/6 Captured</span>
+                    </div>
+
+                    <div style={{ width: '100%', height: '6px', background: '#E2E8F0', borderRadius: '999px', overflow: 'hidden' }}>
+                      <div style={{
+                        width: `${Math.round((Object.keys(pickupPhotos).length / 6) * 100)}%`,
+                        height: '100%',
+                        background: Object.keys(pickupPhotos).length === 6 ? '#10B981' : '#FF7900',
+                        transition: 'width 0.3s ease',
+                      }} />
+                    </div>
+
+                    {Object.keys(pickupPhotos).length < 6 ? (
+                      <p style={{ fontSize: '12px', color: '#64748B', margin: '0 0 4px', lineHeight: 1.5, background: '#FFFBEB', padding: '8px 12px', borderRadius: '8px', border: '1px solid #FDE68A' }}>
+                        ⚠️ <strong>${6 - Object.keys(pickupPhotos).length} photos remaining:</strong> Please capture all 6 angles above to unlock verification and activate your digital key.
+                      </p>
+                    ) : (
+                      <p style={{ fontSize: '12px', color: '#059669', margin: '0 0 4px', lineHeight: 1.5, background: '#ECFDF5', padding: '8px 12px', borderRadius: '8px', border: '1px solid #A7F3D0', fontWeight: '600' }}>
+                        ✓ All 6 inspection photos recorded! You are ready to start your trip.
+                      </p>
+                    )}
+
+                    <button
+                      type="submit"
+                      id="verify-start-trip-btn"
+                      disabled={submittingPickup || Object.keys(pickupPhotos).length < 6}
+                      className="pickup-start-btn"
+                      style={{
+                        display: 'flex',
+                        width: '100%',
+                        minHeight: '52px',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '8px',
+                        borderRadius: '14px',
+                        fontWeight: '800',
+                        fontSize: '15px',
+                        letterSpacing: '0.3px',
+                        textTransform: 'uppercase',
+                        cursor: Object.keys(pickupPhotos).length < 6 || submittingPickup ? 'not-allowed' : 'pointer',
+                        border: 'none',
+                        transition: 'all 0.25s ease',
+                        background: Object.keys(pickupPhotos).length === 6
+                          ? 'linear-gradient(135deg, #00D26A 0%, #00B359 100%)'
+                          : '#E2E8F0',
+                        color: Object.keys(pickupPhotos).length === 6 ? '#FFFFFF' : '#94A3B8',
+                        boxShadow: Object.keys(pickupPhotos).length === 6
+                          ? '0 10px 25px -4px rgba(0, 210, 106, 0.45), 0 4px 10px rgba(0,0,0,0.06)'
+                          : 'none',
+                      }}
+                    >
+                      {submittingPickup ? (
+                        <>
+                          <Loader2 size={18} className="animate-spin" />
+                          <span>Verifying Handover & Activating Trip...</span>
+                        </>
+                      ) : Object.keys(pickupPhotos).length === 6 ? (
+                        <>
+                          <CheckCircle2 size={18} />
+                          <span>Verify Pickup &amp; Start Rental Trip</span>
+                        </>
+                      ) : (
+                        <>
+                          <Camera size={18} />
+                          <span>Capture 6 Photos to Start (${Object.keys(pickupPhotos).length}/6)</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </form>
               </div>
             ) : isTripActive ? (
@@ -577,9 +662,39 @@ export default function ActiveRentalPage() {
                   <button
                     type="submit"
                     disabled={submittingReturn}
-                    className="btn-app end-trip-btn"
+                    className="return-end-trip-btn"
+                    style={{
+                      display: 'flex',
+                      width: '100%',
+                      minHeight: '52px',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '8px',
+                      borderRadius: '14px',
+                      fontWeight: '800',
+                      fontSize: '15px',
+                      letterSpacing: '0.3px',
+                      textTransform: 'uppercase',
+                      cursor: submittingReturn ? 'not-allowed' : 'pointer',
+                      border: 'none',
+                      transition: 'all 0.25s ease',
+                      background: 'linear-gradient(135deg, #0F172A 0%, #1E293B 100%)',
+                      color: '#FFFFFF',
+                      boxShadow: '0 8px 20px -4px rgba(15, 23, 42, 0.4)',
+                      marginTop: '16px',
+                    }}
                   >
-                    <span>{submittingReturn ? 'Finalizing Trip...' : 'Submit & End Trip'}</span>
+                    {submittingReturn ? (
+                      <>
+                        <Loader2 size={18} className="animate-spin" />
+                        <span>Finalizing Trip Return...</span>
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle2 size={18} color="#00D26A" />
+                        <span>Submit Inspection &amp; End Trip</span>
+                      </>
+                    )}
                   </button>
                 </form>
               </div>
