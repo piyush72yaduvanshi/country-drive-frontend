@@ -77,6 +77,41 @@ export default function AccountShell({ activeTab, onSelectTab, children }) {
     ? 'VERIFIED'
     : kycStatus?.kycStatus || user?.kycStatus || 'PENDING';
 
+  // Mobile-app style bottom tab bar (visible on <1024px)
+  const MobileBottomBar = () => (
+    <nav className="account-bottom-bar" aria-label="Account quick navigation">
+      {ACCOUNT_NAV_ITEMS.slice(0, 5).map((item) => {
+        const Icon = item.icon;
+        const isCur = activeTab === item.id;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => handleNavClick(item)}
+            className={`account-bottom-bar-btn ${isCur ? 'active' : ''}`}
+            aria-label={item.label}
+          >
+            <span className="bottom-bar-icon-wrap">
+              <Icon size={20} />
+              {item.id === 'bookings' && bookingCount > 0 && (
+                <span className="bottom-bar-badge">{bookingCount > 9 ? '9+' : bookingCount}</span>
+              )}
+              {item.id === 'saved' && wishlistCount > 0 && (
+                <span className="bottom-bar-badge wishlist">{wishlistCount > 9 ? '9+' : wishlistCount}</span>
+              )}
+              {item.id === 'kyc' && (
+                <span className={`bottom-bar-badge ${isVerified ? 'verified' : 'pending'}`}>
+                  {isVerified ? '✓' : '!'}
+                </span>
+              )}
+            </span>
+            <span className="bottom-bar-label">{item.label.split(' ')[0]}</span>
+          </button>
+        );
+      })}
+    </nav>
+  );
+
   if (!isAuthenticated) {
     return (
       <div className="account-page">
@@ -290,6 +325,9 @@ export default function AccountShell({ activeTab, onSelectTab, children }) {
             {children}
           </main>
         </div>
+
+        {/* Mobile App-Style Bottom Tab Bar (<1024px) */}
+        <MobileBottomBar />
       </div>
     </div>
   );

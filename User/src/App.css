@@ -7226,6 +7226,102 @@ img, svg, video, canvas, audio, iframe, embed, object {
   color: var(--orange-primary);
 }
 
+/* ========================================================
+   MOBILE APP-STYLE BOTTOM TAB BAR (<1024px)
+   ======================================================== */
+.account-bottom-bar {
+  display: none;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 900;
+  height: 64px;
+  background: rgba(255, 255, 255, 0.98);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border-top: 1px solid rgba(226, 232, 240, 0.9);
+  box-shadow: 0 -4px 20px -4px rgba(15, 23, 42, 0.08);
+  padding: 6px 0 8px;
+  justify-content: space-around;
+  align-items: center;
+}
+
+.account-bottom-bar-btn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: #94A3B8;
+  padding: 4px 2px;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  -webkit-tap-highlight-color: transparent;
+  min-width: 0;
+}
+
+.account-bottom-bar-btn:active {
+  transform: scale(0.92);
+}
+
+.bottom-bar-icon-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+}
+
+.bottom-bar-badge {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  min-width: 16px;
+  height: 16px;
+  border-radius: 10px;
+  background: #FF7A00;
+  color: #FFFFFF;
+  font-size: 10px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.bottom-bar-badge.wishlist {
+  background: #EF4444;
+}
+
+.bottom-bar-badge.verified {
+  background: #16A34A;
+}
+
+.bottom-bar-badge.pending {
+  background: #D97706;
+}
+
+.bottom-bar-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  transition: all 0.2s ease;
+}
+
+.account-bottom-bar-btn.active {
+  color: var(--orange-primary);
+}
+
+.account-bottom-bar-btn.active .bottom-bar-label {
+  font-weight: 800;
+}
+
 /* 12. Driving License & KYC Banner */
 .account-kyc-banner {
   padding: 16px 18px;
@@ -7511,8 +7607,6 @@ img, svg, video, canvas, audio, iframe, embed, object {
 /* ========================================================
    EXACT RESPONSIVE BREAKPOINTS FOR USER ACCOUNT
    ======================================================== */
-
-/* 1. ≥ 1440px – Large desktop */
 @media (min-width: 1440px) {
   .account-container {
     max-width: 1440px;
@@ -7552,7 +7646,7 @@ img, svg, video, canvas, audio, iframe, embed, object {
     display: none !important;
   }
   .account-compact-nav {
-    display: block;
+    display: none;
   }
   .account-content-card {
     padding: 22px;
@@ -7580,6 +7674,66 @@ img, svg, video, canvas, audio, iframe, embed, object {
   }
   .account-compact-nav {
     display: block;
+  }
+  .account-content-card {
+    padding: 18px 16px;
+  }
+  .account-section-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .account-header-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .account-booking-card {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 14px;
+    gap: 14px;
+  }
+  .booking-card-main {
+    width: 100%;
+  }
+  .booking-card-side {
+    width: 100%;
+    justify-content: space-between;
+    border-top: 1px solid #F1F5F9;
+    padding-top: 12px;
+  }
+  .booking-price-summary {
+    text-align: left;
+  }
+  .account-form-grid {
+    grid-template-columns: 1fr;
+  }
+  .account-security-summary {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 4. 480px–767px – Mobile */
+@media (min-width: 480px) and (max-width: 767px) {
+  .account-page {
+    padding: 85px 0 50px;
+  }
+  .account-container {
+    padding: 0 16px;
+  }
+  .account-header-card {
+    padding: 16px;
+  }
+  .account-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .account-sidebar {
+    display: none !important;
+  }
+  .account-compact-nav {
+    display: none;
   }
   .account-content-card {
     padding: 18px 16px;
@@ -7664,12 +7818,7 @@ img, svg, video, canvas, audio, iframe, embed, object {
     display: none !important;
   }
   .account-compact-nav {
-    display: block;
-    margin-bottom: 14px;
-  }
-  .account-compact-nav-btn {
-    padding: 6px 12px;
-    font-size: 12px;
+    display: none;
   }
   .account-content-card {
     padding: 14px 12px;
@@ -7699,62 +7848,6 @@ img, svg, video, canvas, audio, iframe, embed, object {
     width: 100%;
     justify-content: center;
   }
-  .account-filter-tabs {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    flex-wrap: nowrap;
-    padding-bottom: 4px;
-    gap: 6px;
-  }
-  .account-filter-tabs::-webkit-scrollbar {
-    display: none;
-  }
-  .account-filter-tab {
-    flex-shrink: 0;
-    padding: 5px 12px;
-    font-size: 12px;
-  }
-  .account-booking-card {
-    flex-direction: column;
-    align-items: flex-start;
-    padding: 12px;
-    gap: 12px;
-    border-radius: 12px;
-  }
-  .booking-card-main {
-    width: 100%;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-  }
-  .booking-card-thumb-wrap {
-    width: 100%;
-    height: 140px;
-  }
-  .booking-card-side {
-    width: 100%;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
-    border-top: 1px solid #F1F5F9;
-    padding-top: 10px;
-  }
-  .booking-price-summary {
-    text-align: left;
-  }
-  .booking-card-actions {
-    width: 100%;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .account-btn-secondary,
-  .account-btn-primary-small {
-    width: 100%;
-    justify-content: center;
-    text-align: center;
-    box-sizing: border-box;
-  }
   .account-form-grid {
     grid-template-columns: 1fr;
   }
@@ -7773,6 +7866,13 @@ img, svg, video, canvas, audio, iframe, embed, object {
   .account-form-actions button {
     width: 100%;
     justify-content: center;
+  }
+  .account-btn-secondary,
+  .account-btn-primary-small {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+    box-sizing: border-box;
   }
 }
 /* Legal and trust pages */
@@ -8331,5 +8431,176 @@ img, svg, video, canvas, audio, iframe, embed, object {
   .cookie-dialog-actions {
     display: grid;
     grid-template-columns: 1fr;
+  }
+}
+
+/* ========================================================
+   MOBILE RESPONSIVE – APP-STYLE PROFILE & BOTTOM TABS
+   ======================================================== */
+
+/* Tablet & Mobile: switch to bottom tab bar + hide desktop sidebar */
+@media (max-width: 1023px) {
+  .account-bottom-bar {
+    display: flex;
+  }
+
+  .account-page {
+    padding-bottom: 88px;
+  }
+
+  .account-container {
+    padding: 0 16px;
+  }
+
+  .account-header-card {
+    padding: 16px;
+    border-radius: 16px;
+    margin-bottom: 18px;
+  }
+
+  .account-user-avatar {
+    width: 54px;
+    height: 54px;
+    font-size: 20px;
+  }
+
+  .account-user-name {
+    font-size: 19px;
+  }
+
+  .account-contact-row {
+    font-size: 13px;
+    gap: 10px;
+  }
+
+  .account-header-badges {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .account-badge-pill,
+  .account-signout-btn {
+    padding: 7px 12px;
+    font-size: 12px;
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .account-sidebar {
+    display: none !important;
+  }
+
+  .account-compact-nav {
+    display: none;
+  }
+
+  .account-content-card {
+    padding: 20px 16px;
+    border-radius: 16px;
+  }
+
+  .account-section-title {
+    font-size: 19px;
+  }
+
+  .account-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .account-security-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .account-saved-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .account-shortcuts-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Small mobile */
+@media (max-width: 479px) {
+  .account-bottom-bar {
+    height: 60px;
+    padding: 4px 0 6px;
+  }
+
+  .account-bottom-bar-btn {
+    padding: 2px;
+  }
+
+  .bottom-bar-icon-wrap {
+    width: 24px;
+    height: 24px;
+  }
+
+  .bottom-bar-label {
+    font-size: 9.5px;
+  }
+
+  .account-page {
+    padding-bottom: 84px;
+    padding-top: 82px;
+  }
+
+  .account-container {
+    padding: 0 12px;
+  }
+
+  .account-header-card {
+    padding: 14px 12px;
+    border-radius: 14px;
+  }
+
+  .account-user-meta {
+    gap: 12px;
+  }
+
+  .account-user-avatar {
+    width: 46px;
+    height: 46px;
+    font-size: 17px;
+  }
+
+  .account-user-name {
+    font-size: 16px;
+  }
+
+  .account-contact-row {
+    font-size: 11.5px;
+    gap: 6px;
+  }
+
+  .account-badge-pill,
+  .account-signout-btn {
+    padding: 5px 9px;
+    font-size: 11px;
+  }
+
+  .account-content-card {
+    padding: 16px 12px;
+    border-radius: 14px;
+  }
+
+  .account-section-title {
+    font-size: 17px;
+  }
+
+  .account-section-subtitle {
+    font-size: 12px;
+  }
+
+  .account-form-actions button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .account-btn-secondary,
+  .account-btn-primary-small {
+    width: 100%;
+    justify-content: center;
   }
 }

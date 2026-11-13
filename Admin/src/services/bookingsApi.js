@@ -84,4 +84,23 @@ export const bookingsApi = {
   async reconcilePayment(id, { action, notes }) {
     return apiClient.post(`/admin/bookings/payments/${id}/reconcile`, { action, notes });
   },
+
+  /**
+   * List vendor settlements & completed rentals for host payout: GET /api/v1/admin/bookings/vendor-settlements
+   */
+  async listVendorSettlements(params = {}) {
+    return apiClient.get('/admin/bookings/vendor-settlements', params);
+  },
+
+  /**
+   * Pay vendor directly for completed booking: POST /api/v1/admin/bookings/pay-vendor
+   */
+  async payVendor({ bookingId, transactionReference, payoutMethod = 'BANK_TRANSFER', notes = '' }) {
+    return apiClient.post('/admin/bookings/pay-vendor', {
+      bookingId,
+      transactionReference,
+      payoutMethod,
+      notes,
+    });
+  },
 };

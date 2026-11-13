@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   X,
+  Send,
   Calendar,
   MapPin,
   Phone,
@@ -146,6 +147,30 @@ export const BookingDetailsModal = ({
       if (onBookingUpdated) onBookingUpdated();
     } catch (err) {
       setErrorMsg(err?.message || 'Failed to issue refund');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+
+  const handleQuickPayHost = async () => {
+    const utr = window.prompt(`Enter Bank UTR / Transaction Reference for Host ${hostName} (₹${ownerShare.toLocaleString('en-IN')}):\n\nBank: ${details.owner?.ownerPayoutAccounts?.[0]?.bankName || 'Partner Bank'}\nA/C: ${details.owner?.ownerPayoutAccounts?.[0]?.accountNumberToken || details.owner?.ownerPayoutAccounts?.[0]?.accountNumber || 'Direct'}\nIFSC: ${details.owner?.ownerPayoutAccounts?.[0]?.ifscCode || 'Direct'}`, `UTR-${Date.now().toString().slice(-8)}`);
+    if (!utr) return;
+    setActionLoading(true);
+    try {
+      await bookingsApi.payVendor({
+        bookingId: details.id,
+        transactionReference: utr.trim(),
+        payoutMethod: details.owner?.ownerPayoutAccounts?.[0]?.accountType || 'BANK_TRANSFER',
+      });
+      alert(`Payment of ₹${ownerShare.toLocaleString('en-IN')} successfully disbursed to ${hostName}!`);
+      const updated = await bookingsApi.getById(details.id);
+      if (updated?.data?.booking) {
+        setDetails(updated.data.booking);
+      }
+      onBookingUpdated?.();
+    } catch (err) {
+      alert(err.message || 'Failed to disburse host payment');
     } finally {
       setActionLoading(false);
     }
@@ -435,10 +460,25 @@ export const BookingDetailsModal = ({
                   Double-Entry Ledger Commercial Split (80/20 Rule)
                 </h3>
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="bg-[#0a110e] p-3 rounded-xl border border-[#1c3229]">
-                    <span className="text-[10px] text-[#577064] uppercase font-bold block">80% Fleet Host Share</span>
-                    <span className="text-lg font-bold text-[#00D26A] font-mono">₹{ownerShare.toLocaleString('en-IN')}</span>
-                    <span className="text-[10px] text-[#8ba398] block">Disbursed via automated payout</span>
+                  <div className="bg-[#0a110e] p-3 rounded-xl border border-[#1c3229] flex flex-col justify-between">
+                    <div>
+                      <span className="text-[10px] text-[#577064] uppercase font-bold block">80% Fleet Host Share</span>
+                      <span className="text-lg font-bold text-[#00D26A] font-mono">₹{ownerShare.toLocaleString('en-IN')}</span>
+                      <span className="text-[10px] text-[#8ba398] block">
+                        {details.ownerPayable?.status === 'PAID' ? '✓ Disbursed to Host' : 'Payable to Host Partner'}
+                      </span>
+                    </div>
+                    {details.status === 'COMPLETED' && details.ownerPayable?.status !== 'PAID' && (
+                      <button
+                        type="button"
+                        onClick={handleQuickPayHost}
+                        disabled={actionLoading}
+                        className="mt-2.5 w-full py-1.5 px-2 bg-[#00D26A] hover:bg-[#00F078] text-black text-xs font-bold rounded-lg transition shadow flex items-center justify-center gap-1 cursor-pointer"
+                      >
+                        <Send size={12} />
+                        <span>Pay Host (₹{ownerShare.toLocaleString('en-IN')})</span>
+                      </button>
+                    )}
                   </div>
                   <div className="bg-[#0a110e] p-3 rounded-xl border border-[#1c3229]">
                     <span className="text-[10px] text-[#577064] uppercase font-bold block">20% CountryDrive Revenue</span>

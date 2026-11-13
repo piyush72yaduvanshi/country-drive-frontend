@@ -12,7 +12,16 @@ CountryDrive's frontend repository contains three modern React applications conn
 
 ## What's New in this Release
 
-### 1. Vendor Bank Details & One-Click Payout Disbursal in Admin Portal
+### 1. Vendor Completed Rentals & Direct Host Payouts in Admin Portal
+- **Completed Rentals & Settlements Hub (`PaymentsView.jsx`)**:
+  - Live table of all `COMPLETED` vehicle rentals displaying Gross Rental, 20% CountryDrive Take Rate, and 80% Host Net Payable.
+  - Displays host verified receiving bank details directly on each row with 1-click copy utilities for Account Number, IFSC, and UPI ID.
+  - Filter pills for `All Completed`, `Pending Payout`, and `Paid`.
+  - **1-Click "Pay Host" Modal**: Admin can enter the bank transfer UTR / Transaction Reference and disburse payment immediately. The system generates an `OwnerPayout` batch and updates `OwnerPayable` to `PAID`.
+- **Quick Pay Host from Booking Details (`BookingDetailsModal.jsx`)**:
+  - In the Commercial Split (80/20 Rule) tab, admin can disburse host earnings directly with one click for any completed booking.
+
+### 2. Vendor Bank Details & One-Click Payout Disbursal in Admin Portal
 - **Direct Payout Disbursal Modal**: Added a prominent, dedicated Vendor Bank Details card inside the Admin Disburse Payout modal with:
   - Account Number with 1-click copy button
   - IFSC Code with 1-click copy button
