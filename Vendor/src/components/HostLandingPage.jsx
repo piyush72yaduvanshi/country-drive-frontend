@@ -237,219 +237,252 @@ export default function HostLandingPage({
 
   return (
     <div className="min-h-screen bg-[#F7F9FC] text-[#102A43] font-sans selection:bg-[#FFF3E8] selection:text-[#FF7900]">
-      {/* =========================================================================
-          SECTION 1: Sticky Navigation Bar
-      ========================================================================= */}
-      <header className="sticky top-0 z-50 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-md shadow-xs transition-all">
-        <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          {/* Left: CountryDrive Logo + Host Badge */}
-          <div className="flex items-center gap-3">
-            <a
-              href="#hero"
-              onClick={(e) => {
-                e.preventDefault();
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-              className="flex items-center gap-2.5 focus-visible:outline-2 focus-visible:outline-[#FF7900] rounded-xl"
-              aria-label="CountryDrive Host Central Home"
-            >
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#FFF3E8] border border-orange-200/80 p-1 shadow-sm">
-                <img
-                  src="/uploads/icons/Bright Orange Front-Facing Car Icon.png"
-                  alt="CountryDrive"
-                  className="h-8 w-8 object-contain"
-                />
-              </div>
-              <div className="flex flex-col">
-                <div className="flex items-center gap-2">
-                  <span className="text-2xl font-bold tracking-wide text-[#102A43] font-oswald uppercase">
-                    Country<span className="text-[#FF7900]">Drive</span>
-                  </span>
-                  <span className="rounded-full bg-[#FFF3E8] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#FF7900] border border-orange-200/60">
-                    Host Partner
-                  </span>
-                </div>
-                <span className="text-[11px] font-medium text-[#64748B]">
-                  Fleet &amp; Vehicle Monetization
-                </span>
-              </div>
-            </a>
-          </div>
+    
+    
 
-          {/* Center Navigation Links (Desktop) */}
-          <nav className="hidden lg:flex items-center gap-8 text-sm font-semibold text-[#102A43]">
-            <button
-              type="button"
-              onClick={() => scrollToSection('why-host')}
-              className="transition hover:text-[#FF7900] cursor-pointer"
-            >
-              Why Host With Us
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection('how-it-works')}
-              className="transition hover:text-[#FF7900] cursor-pointer"
-            >
-              How It Works
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection('categories')}
-              className="transition hover:text-[#FF7900] cursor-pointer"
-            >
-              Vehicle Types
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection('requirements')}
-              className="transition hover:text-[#FF7900] cursor-pointer"
-            >
-              Requirements
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection('faqs')}
-              className="transition hover:text-[#FF7900] cursor-pointer"
-            >
-              FAQs
-            </button>
-          </nav>
 
-          {/* Right Action CTAs - Solid User-Portal Buttons */}
-          <div className="hidden sm:flex items-center gap-3">
-            <a
-              href="/legal/contact"
-              className="px-3.5 py-2 text-xs font-bold text-[#64748B] hover:text-[#102A43] transition rounded-lg hover:bg-slate-100"
-            >
-              Help &amp; Support
-            </a>
+{/* ============================================================
+    COUNTRYDRIVE PROFESSIONAL NAVBAR - OVERLAP FIXED
+============================================================ */}
 
-            {isAuthenticated ? (
-              <button
-                type="button"
-                onClick={onGoToDashboard}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#102A43] px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-[#1f3f60] transition active:scale-[0.98]"
-              >
-                <span>Dashboard ({currentHost?.name?.split(' ')[0] || 'Host'})</span>
-                <ChevronRight className="h-4 w-4 text-[#FF7900]" />
-              </button>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={onHostLogin}
-                  className="rounded-xl border-2 border-[#102A43] bg-white px-4 py-2 text-xs font-bold text-[#102A43] shadow-xs hover:bg-[#102A43] hover:text-white transition active:scale-[0.98]"
-                >
-                  Host Login
-                </button>
-                <button
-                  type="button"
-                  onClick={onStartHosting}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#FF7900] px-5 py-2.5 text-xs font-extrabold text-white shadow-md shadow-orange-500/20 hover:bg-[#E86B00] transition active:scale-[0.98]"
-                >
-                  <span>Become a Host</span>
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-              </>
-            )}
-          </div>
+<header className="sticky top-0 z-50 w-full border-b border-slate-200 bg-white shadow-md">
 
-          {/* Mobile Menu Hamburger */}
-          <div className="flex sm:hidden items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 text-slate-700 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#FF7900] rounded-lg"
-              aria-label="Toggle navigation menu"
-            >
-              {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-            </button>
-          </div>
+  <div className="mx-auto flex min-h-[86px] w-full max-w-[1600px] items-center px-4 sm:px-6 xl:px-8">
+
+    {/* LEFT: LOGO */}
+    <div className="flex w-auto shrink-0 items-center lg:w-[245px] xl:w-[270px]">
+      <a
+        href="#hero"
+        onClick={(e) => {
+          e.preventDefault();
+          setMobileMenuOpen(false);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }}
+        className="flex items-center gap-2.5"
+        aria-label="CountryDrive Home"
+      >
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-orange-200 bg-orange-50 p-1.5 shadow-sm sm:h-14 sm:w-14">
+          <img
+            src="/uploads/icons/Bright Orange Front-Facing Car Icon.png"
+            alt="CountryDrive"
+            className="h-10 w-10 object-contain sm:h-11 sm:w-11"
+          />
         </div>
 
-        {/* Mobile Navigation Drawer */}
-        {mobileMenuOpen && (
-          <div className="border-t border-[#E2E8F0] bg-white px-4 py-6 sm:hidden animate-in fade-in duration-150">
-            <div className="flex flex-col gap-3 font-semibold text-[#102A43]">
+        <div className="flex flex-col">
+          <span className="whitespace-nowrap font-oswald text-xl font-bold uppercase tracking-wide text-[#102A43] sm:text-2xl">
+            Country<span className="text-[#FF7900]">Drive</span>
+          </span>
+
+          <span className="whitespace-nowrap text-[10px] font-medium text-slate-500 sm:text-[11px]">
+            Fleet &amp; Vehicle Monetization
+          </span>
+        </div>
+      </a>
+    </div>
+
+    {/* CENTER: DESKTOP NAVIGATION */}
+    <nav className="hidden min-w-0 flex-1 items-center justify-center gap-1 lg:flex xl:gap-2 2xl:gap-4">
+
+      <button
+        type="button"
+        onClick={() => scrollToSection("why-host")}
+        className="whitespace-nowrap rounded-lg px-2 py-3 text-xs font-bold text-[#102A43] transition hover:bg-orange-50 hover:text-[#FF7900] xl:px-2.5 xl:text-sm 2xl:text-[15px]"
+      >
+        Why Host With Us
+      </button>
+
+      <button
+        type="button"
+        onClick={() => scrollToSection("how-it-works")}
+        className="whitespace-nowrap rounded-lg px-2 py-3 text-xs font-bold text-[#102A43] transition hover:bg-orange-50 hover:text-[#FF7900] xl:px-2.5 xl:text-sm 2xl:text-[15px]"
+      >
+        How It Works
+      </button>
+
+      <button
+        type="button"
+        onClick={() => scrollToSection("categories")}
+        className="whitespace-nowrap rounded-lg px-2 py-3 text-xs font-bold text-[#102A43] transition hover:bg-orange-50 hover:text-[#FF7900] xl:px-2.5 xl:text-sm 2xl:text-[15px]"
+      >
+        Vehicle Types
+      </button>
+
+      <button
+        type="button"
+        onClick={() => scrollToSection("requirements")}
+        className="whitespace-nowrap rounded-lg px-2 py-3 text-xs font-bold text-[#102A43] transition hover:bg-orange-50 hover:text-[#FF7900] xl:px-2.5 xl:text-sm 2xl:text-[15px]"
+      >
+        Requirements
+      </button>
+
+      <button
+        type="button"
+        onClick={() => scrollToSection("faqs")}
+        className="whitespace-nowrap rounded-lg px-2 py-3 text-xs font-bold text-[#102A43] transition hover:bg-orange-50 hover:text-[#FF7900] xl:px-2.5 xl:text-sm 2xl:text-[15px]"
+      >
+        FAQs
+      </button>
+
+    </nav>
+
+    {/* RIGHT: DESKTOP ACTIONS */}
+    <div className="hidden w-auto shrink-0 items-center justify-end gap-2 lg:flex lg:w-[245px] xl:w-[280px] xl:gap-3">
+
+      <a
+        href="/legal/contact"
+        className="hidden whitespace-nowrap rounded-lg px-2 py-3 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-[#102A43] 2xl:inline-flex"
+      >
+        Help &amp; Support
+      </a>
+
+      {isAuthenticated ? (
+        <button
+          type="button"
+          onClick={() => {
+            setMobileMenuOpen(false);
+            onGoToDashboard?.();
+          }}
+          className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-[#102A43] px-3 py-3 text-xs font-bold text-white shadow-md transition hover:bg-[#1f3f60] active:scale-95 xl:px-4 xl:text-sm"
+        >
+          Dashboard
+          <ChevronRight className="h-4 w-4 text-[#FF7900]" />
+        </button>
+      ) : (
+        <>
+          <button
+            type="button"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              onHostLogin?.();
+            }}
+            className="whitespace-nowrap rounded-xl border-2 border-[#102A43] bg-white px-3 py-3 text-xs font-bold text-[#102A43] transition hover:bg-[#102A43] hover:text-white active:scale-95 xl:px-4 xl:text-sm"
+          >
+            Host Login
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              onStartHosting?.();
+            }}
+            className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-[#FF7900] px-3 py-3 text-xs font-extrabold text-white shadow-md shadow-orange-500/20 transition hover:bg-[#E86B00] active:scale-95 xl:gap-2 xl:px-4 xl:text-sm"
+          >
+            Become a Host
+            <ArrowRight className="h-4 w-4" />
+          </button>
+        </>
+      )}
+
+    </div>
+
+    {/* MOBILE MENU BUTTON */}
+    <button
+      type="button"
+      onClick={() => setMobileMenuOpen((prev) => !prev)}
+      className="ml-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-[#102A43] transition hover:border-orange-300 hover:bg-orange-50 lg:hidden"
+      aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+      aria-expanded={mobileMenuOpen}
+    >
+      {mobileMenuOpen ? (
+        <X className="h-6 w-6" />
+      ) : (
+        <Menu className="h-6 w-6" />
+      )}
+    </button>
+
+  </div>
+
+  {/* MOBILE DRAWER */}
+  {mobileMenuOpen && (
+    <div className="absolute left-0 top-full z-50 w-full border-t border-slate-200 bg-white shadow-xl lg:hidden">
+
+      <div className="max-h-[calc(100vh-86px)] overflow-y-auto px-5 py-5 sm:px-8">
+
+        <nav className="flex flex-col">
+
+          {[
+            ["Why Host With Us", "why-host"],
+            ["How It Works", "how-it-works"],
+            ["Vehicle Types", "categories"],
+            ["Requirements & Documents", "requirements"],
+            ["FAQs", "faqs"],
+          ].map(([label, section]) => (
+            <button
+              key={section}
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                scrollToSection(section);
+              }}
+              className="border-b border-slate-100 py-4 text-left text-base font-bold text-[#102A43] transition hover:text-[#FF7900]"
+            >
+              {label}
+            </button>
+          ))}
+
+          <a
+            href="/legal/contact"
+            onClick={() => setMobileMenuOpen(false)}
+            className="border-b border-slate-100 py-4 text-base font-bold text-slate-600 hover:text-[#FF7900]"
+          >
+            Help &amp; Support
+          </a>
+
+        </nav>
+
+        {/* MOBILE ACTIONS */}
+        <div className="mt-6 flex flex-col gap-3">
+
+          {isAuthenticated ? (
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onGoToDashboard?.();
+              }}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#102A43] px-5 py-4 text-base font-bold text-white shadow-md"
+            >
+              Open Host Dashboard
+              <ChevronRight className="h-5 w-5 text-[#FF7900]" />
+            </button>
+          ) : (
+            <>
               <button
                 type="button"
-                onClick={() => scrollToSection('why-host')}
-                className="text-left py-2 hover:text-[#FF7900]"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onHostLogin?.();
+                }}
+                className="w-full rounded-xl border-2 border-[#102A43] bg-white px-5 py-4 text-base font-bold text-[#102A43] hover:bg-[#102A43] hover:text-white"
               >
-                Why Host With Us
+                Host Login
               </button>
+
               <button
                 type="button"
-                onClick={() => scrollToSection('how-it-works')}
-                className="text-left py-2 hover:text-[#FF7900]"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onStartHosting?.();
+                }}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#FF7900] px-5 py-4 text-base font-extrabold text-white shadow-lg shadow-orange-500/20 hover:bg-[#E86B00]"
               >
-                How It Works
+                Become a Host
+                <ArrowRight className="h-5 w-5" />
               </button>
-              <button
-                type="button"
-                onClick={() => scrollToSection('categories')}
-                className="text-left py-2 hover:text-[#FF7900]"
-              >
-                Vehicle Categories
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollToSection('requirements')}
-                className="text-left py-2 hover:text-[#FF7900]"
-              >
-                Requirements &amp; Documents
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollToSection('faqs')}
-                className="text-left py-2 hover:text-[#FF7900]"
-              >
-                FAQs
-              </button>
-              <a
-                href="/legal/contact"
-                className="text-left py-2 text-[#64748B] hover:text-[#102A43]"
-              >
-                Help &amp; Support
-              </a>
-              <div className="mt-4 flex flex-col gap-2.5 pt-4 border-t border-slate-100">
-                {isAuthenticated ? (
-                  <button
-                    type="button"
-                    onClick={onGoToDashboard}
-                    className="w-full rounded-xl bg-[#102A43] py-3 text-center text-sm font-bold text-white shadow-sm"
-                  >
-                    Open Host Dashboard
-                  </button>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMobileMenuOpen(false);
-                        onHostLogin();
-                      }}
-                      className="w-full rounded-xl border-2 border-[#102A43] bg-white py-3 text-center text-sm font-bold text-[#102A43]"
-                    >
-                      Host Login
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMobileMenuOpen(false);
-                        onStartHosting();
-                      }}
-                      className="w-full rounded-xl bg-[#FF7900] py-3 text-center text-sm font-bold text-white shadow-md shadow-orange-500/25"
-                    >
-                      Become a Host
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-      </header>
+            </>
+          )}
+
+        </div>
+
+      </div>
+    </div>
+  )}
+
+</header>
+
+
 
       {/* =========================================================================
           SECTION 2: Hero Section (Clean Panoramic vendor-hero.png Artwork with Playfair Display)
@@ -1409,172 +1442,247 @@ export default function HostLandingPage({
       {/* =========================================================================
           SECTION 11: Premium Footer (Matches User Website Branding)
       ========================================================================= */}
-      <footer className="border-t border-[#E2E8F0] bg-white pt-14 pb-10 text-xs text-[#64748B]">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-5">
-            {/* Column 1: Brand Info */}
-            <div className="lg:col-span-2 space-y-4">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFF3E8] border border-orange-200/80 p-1">
-                  <img
-                    src="/uploads/icons/Bright Orange Front-Facing Car Icon.png"
-                    alt="CountryDrive"
-                    className="h-7 w-7 object-contain"
-                  />
-                </div>
-                <div>
-                  <span className="text-xl font-bold tracking-wide text-[#102A43] font-oswald uppercase">
-                    Country<span className="text-[#FF7900]">Drive</span>
-                  </span>
-                  <span className="ml-2 rounded-md bg-[#FFF3E8] px-1.5 py-0.5 text-[10px] font-bold text-[#FF7900]">
-                    Host Partner
-                  </span>
-                </div>
-              </div>
-              <p className="text-xs leading-relaxed max-w-sm text-[#64748B]">
-                India's trusted vehicle sharing marketplace for cars and two-wheelers. Connect your idle vehicle with verified renters and earn with complete peace of mind.
-              </p>
-              <div className="pt-2 flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={onStartHosting}
-                  className="rounded-xl bg-[#FF7900] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#E86B00] transition active:scale-[0.98]"
-                >
-                  List Your Vehicle
-                </button>
-                <button
-                  type="button"
-                  onClick={onHostLogin}
-                  className="rounded-xl border-2 border-[#102A43] px-4 py-2 text-xs font-bold text-[#102A43] hover:bg-[#102A43] hover:text-white transition active:scale-[0.98]"
-                >
-                  Host Sign In
-                </button>
-              </div>
-            </div>
+    
+<footer className="border-t border-[#334E68] bg-[#102A43] pt-14 pb-10 text-xs text-[#CBD5E1]">
+  <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
 
-            {/* Column 2: Navigation Links */}
-            <div>
-              <h4 className="text-xs font-bold uppercase tracking-wider text-[#102A43]">
-                Host Platform
-              </h4>
-              <ul className="mt-4 space-y-2.5">
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => scrollToSection('why-host')}
-                    className="hover:text-[#FF7900] transition"
-                  >
-                    Why Host With Us
-                  </button>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => scrollToSection('how-it-works')}
-                    className="hover:text-[#FF7900] transition"
-                  >
-                    How It Works
-                  </button>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => scrollToSection('categories')}
-                    className="hover:text-[#FF7900] transition"
-                  >
-                    Vehicle Categories
-                  </button>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => scrollToSection('requirements')}
-                    className="hover:text-[#FF7900] transition"
-                  >
-                    Requirements &amp; Documents
-                  </button>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => scrollToSection('faqs')}
-                    className="hover:text-[#FF7900] transition"
-                  >
-                    Host FAQs
-                  </button>
-                </li>
-              </ul>
-            </div>
+    <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-5">
 
-            {/* Column 3: Legal & Policies */}
-            <div>
-              <h4 className="text-xs font-bold uppercase tracking-wider text-[#102A43]">
-                Legal &amp; Policies
-              </h4>
-              <ul className="mt-4 space-y-2.5">
-                <li>
-                  <a href="/legal/vendor-terms" className="hover:text-[#FF7900] transition">
-                    Host Partner Terms
-                  </a>
-                </li>
-                <li>
-                  <a href="/legal/privacy" className="hover:text-[#FF7900] transition">
-                    Privacy Policy
-                  </a>
-                </li>
-                <li>
-                  <a href="/legal/commission-payouts" className="hover:text-[#FF7900] transition">
-                    Payout &amp; Commission Policy
-                  </a>
-                </li>
-                <li>
-                  <a href="/legal/vendor-cancellations" className="hover:text-[#FF7900] transition">
-                    Cancellations &amp; Claims
-                  </a>
-                </li>
-                <li>
-                  <a href="/legal/contact" className="hover:text-[#FF7900] transition">
-                    Host Support Contact
-                  </a>
-                </li>
-              </ul>
-            </div>
+      {/* Column 1: Brand Info */}
+      <div className="lg:col-span-2 space-y-4">
 
-            {/* Column 4: Trust & Support */}
-            <div>
-              <h4 className="text-xs font-bold uppercase tracking-wider text-[#102A43]">
-                Safety &amp; Support
-              </h4>
-              <ul className="mt-4 space-y-2.5">
-                <li className="flex items-center gap-2">
-                  <ShieldCheck className="h-4 w-4 text-[#059669]" />
-                  <span>100% KYC Verified Renters</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <FileCheck2 className="h-4 w-4 text-[#FF7900]" />
-                  <span>Digital Handover Inspection</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <Lock className="h-4 w-4 text-[#2563EB]" />
-                  <span>Secure Direct Bank Settlements</span>
-                </li>
-              </ul>
-            </div>
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFF3E8] border border-orange-200/80 p-1">
+            <img
+              src="/uploads/icons/Bright Orange Front-Facing Car Icon.png"
+              alt="CountryDrive"
+              className="h-7 w-7 object-contain"
+            />
           </div>
 
-          {/* Bottom Copyright Strip */}
-          <div className="mt-12 pt-6 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-[#64748B]">
-            <p>© {new Date().getFullYear()} CountryDrive Technologies. All rights reserved.</p>
-            <div className="flex items-center gap-4">
-              <a href="/legal/vendor-terms" className="hover:text-[#FF7900]">Terms</a>
-              <span>•</span>
-              <a href="/legal/privacy" className="hover:text-[#FF7900]">Privacy</a>
-              <span>•</span>
-              <a href="/legal/contact" className="hover:text-[#FF7900]">Support</a>
-            </div>
+          <div>
+            <span className="text-xl font-bold tracking-wide text-white font-oswald uppercase">
+              Country<span className="text-[#FF7900]">Drive</span>
+            </span>
+
+            <span className="ml-2 rounded-md bg-[#FFF3E8] px-1.5 py-0.5 text-[10px] font-bold text-[#FF7900]">
+              Host Partner
+            </span>
           </div>
         </div>
-      </footer>
+
+        <p className="text-xs leading-relaxed max-w-sm text-[#CBD5E1]">
+          India's trusted vehicle sharing marketplace for cars and two-wheelers.
+          Connect your idle vehicle with verified renters and earn with complete
+          peace of mind.
+        </p>
+
+        <div className="pt-2 flex flex-wrap items-center gap-3">
+
+          <button
+            type="button"
+            onClick={onStartHosting}
+            className="rounded-xl bg-[#FF7900] px-4 py-2 text-xs font-bold text-white shadow-md hover:bg-[#E86B00] transition active:scale-[0.98]"
+          >
+            List Your Vehicle
+          </button>
+
+          <button
+            type="button"
+            onClick={onHostLogin}
+            className="rounded-xl border-2 border-[#BCCCDC] px-4 py-2 text-xs font-bold text-white hover:bg-white hover:text-[#102A43] hover:border-white transition active:scale-[0.98]"
+          >
+            Host Sign In
+          </button>
+
+        </div>
+      </div>
+
+      {/* Column 2: Navigation Links */}
+      <div>
+        <h4 className="text-xs font-bold uppercase tracking-wider text-white">
+          Host Platform
+        </h4>
+
+        <ul className="mt-4 space-y-3 text-[#CBD5E1]">
+
+          <li>
+            <button
+              type="button"
+              onClick={() => scrollToSection('why-host')}
+              className="hover:text-[#FF7900] transition"
+            >
+              Why Host With Us
+            </button>
+          </li>
+
+          <li>
+            <button
+              type="button"
+              onClick={() => scrollToSection('how-it-works')}
+              className="hover:text-[#FF7900] transition"
+            >
+              How It Works
+            </button>
+          </li>
+
+          <li>
+            <button
+              type="button"
+              onClick={() => scrollToSection('categories')}
+              className="hover:text-[#FF7900] transition"
+            >
+              Vehicle Categories
+            </button>
+          </li>
+
+          <li>
+            <button
+              type="button"
+              onClick={() => scrollToSection('requirements')}
+              className="hover:text-[#FF7900] transition"
+            >
+              Requirements &amp; Documents
+            </button>
+          </li>
+
+          <li>
+            <button
+              type="button"
+              onClick={() => scrollToSection('faqs')}
+              className="hover:text-[#FF7900] transition"
+            >
+              Host FAQs
+            </button>
+          </li>
+
+        </ul>
+      </div>
+
+      {/* Column 3: Legal & Policies */}
+      <div>
+        <h4 className="text-xs font-bold uppercase tracking-wider text-white">
+          Legal &amp; Policies
+        </h4>
+
+        <ul className="mt-4 space-y-3 text-[#CBD5E1]">
+
+          <li>
+            <a
+              href="/legal/vendor-terms"
+              className="hover:text-[#FF7900] transition"
+            >
+              Host Partner Terms
+            </a>
+          </li>
+
+          <li>
+            <a
+              href="/legal/privacy"
+              className="hover:text-[#FF7900] transition"
+            >
+              Privacy Policy
+            </a>
+          </li>
+
+          <li>
+            <a
+              href="/legal/commission-payouts"
+              className="hover:text-[#FF7900] transition"
+            >
+              Payout &amp; Commission Policy
+            </a>
+          </li>
+
+          <li>
+            <a
+              href="/legal/vendor-cancellations"
+              className="hover:text-[#FF7900] transition"
+            >
+              Cancellations &amp; Claims
+            </a>
+          </li>
+
+          <li>
+            <a
+              href="/legal/contact"
+              className="hover:text-[#FF7900] transition"
+            >
+              Host Support Contact
+            </a>
+          </li>
+
+        </ul>
+      </div>
+
+      {/* Column 4: Trust & Support */}
+      <div>
+        <h4 className="text-xs font-bold uppercase tracking-wider text-white">
+          Safety &amp; Support
+        </h4>
+
+        <ul className="mt-4 space-y-3 text-[#CBD5E1]">
+
+          <li className="flex items-center gap-2">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-400" />
+            <span>100% KYC Verified Renters</span>
+          </li>
+
+          <li className="flex items-center gap-2">
+            <FileCheck2 className="h-4 w-4 shrink-0 text-[#FF7900]" />
+            <span>Digital Handover Inspection</span>
+          </li>
+
+          <li className="flex items-center gap-2">
+            <Lock className="h-4 w-4 shrink-0 text-blue-400" />
+            <span>Secure Direct Bank Settlements</span>
+          </li>
+
+        </ul>
+      </div>
+
+    </div>
+
+    {/* Bottom Copyright Strip */}
+    <div className="mt-12 pt-6 border-t border-[#334E68] flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-[#BCCCDC]">
+
+      <p className="text-center sm:text-left">
+        © {new Date().getFullYear()} CountryDrive Technologies. All rights reserved.
+      </p>
+
+      <div className="flex items-center gap-4">
+
+        <a
+          href="/legal/vendor-terms"
+          className="hover:text-[#FF7900] transition"
+        >
+          Terms
+        </a>
+
+        <span className="text-[#627D98]">•</span>
+
+        <a
+          href="/legal/privacy"
+          className="hover:text-[#FF7900] transition"
+        >
+          Privacy
+        </a>
+
+        <span className="text-[#627D98]">•</span>
+
+        <a
+          href="/legal/contact"
+          className="hover:text-[#FF7900] transition"
+        >
+          Support
+        </a>
+
+      </div>
+    </div>
+
+  </div>
+</footer>
+
     </div>
   );
 }
