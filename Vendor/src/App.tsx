@@ -322,7 +322,7 @@ export default function VendorDashboard() {
       }
 
       // Fetch fleet, bookings, notifications, earnings, and the host's payable statement in parallel
-      const [vehiclesResult, bookingsResult, notifsResult, earningsResult, payablesResult] = await Promise.all([
+      const [vehiclesResult, bookingsResult, notifsResult, earningsResult, payablesResult, payoutHistoryResult] = await Promise.all([
         vendorApi.getVehicles()
           .then((data: any) => ({ data, error: null }))
           .catch((error: any) => ({ data: null, error })),
@@ -336,6 +336,9 @@ export default function VendorDashboard() {
           .then((data: any) => ({ data, error: null }))
           .catch((error: any) => ({ data: null, error })),
         vendorApi.getPayables({ page: 1, limit: 100 })
+          .then((data: any) => ({ data, error: null }))
+          .catch((error: any) => ({ data: null, error })),
+        vendorApi.getPayoutHistory({ page: 1, limit: 100 })
           .then((data: any) => ({ data, error: null }))
           .catch((error: any) => ({ data: null, error })),
       ]);
@@ -445,6 +448,10 @@ export default function VendorDashboard() {
         pendingSettlement: Math.round(pendingSettlement * 100) / 100,
       });
       const payablesData = payablesResult.data?.payables || payablesResult.data?.data?.payables || [];
+      const payoutRows = payoutHistoryResult.data?.withdrawals || payoutHistoryResult.data?.data?.withdrawals || [];
+      const payoutByAmount = new Map((Array.isArray(payoutRows) ? payoutRows : [])
+        .filter((payout: any) => payout.status === 'SUCCESS')
+        .map((payout: any) => [Number(payout.amount).toFixed(2), payout]));
       const vehicleByBooking = new Map((bookingRows || []).map((booking: any) => [booking.id, booking.vehicle]));
       setLedger(Array.isArray(payablesData) ? payablesData.map((payable: any) => {
         const bookingVehicle = vehicleByBooking.get(payable.bookingId) || {};
@@ -457,7 +464,8 @@ export default function VendorDashboard() {
           ownerEarning: Number(payable.netPayableAmount || 0),
           status: payable.status === 'PAID' ? 'SETTLED' : 'PENDING',
           payoutStatus: payable.status,
-          paidAt: payable.paidAt || null,
+          transactionReference: payoutByAmount.get(Number(payable.netPayableAmount).toFixed(2))?.gatewayReference || null,
+          paidAt: payoutByAmount.get(Number(payable.netPayableAmount).toFixed(2))?.processedAt || payable.paidAt || null,
           date: payable.paidAt || payable.createdAt,
         };
       }) : []);

@@ -783,6 +783,12 @@ export const vendorApi = {
     return request(`/owner/payables${query}`);
   },
 
+  /** List payout batches linked to the authenticated host's payables. */
+  async getPayoutHistory(params?: { page?: number; limit?: number }) {
+    const query = params ? `?page=${params.page || 1}&limit=${params.limit || 100}` : '';
+    return request(`/owner/withdrawal-history${query}`);
+  },
+
   /**
    * Get vendor payables: GET /api/v1/owner/payables
    */

@@ -25,12 +25,14 @@ import {
 import { usersApi } from '../services/usersApi.js';
 import { adaptOwner } from '../utils/adapters.js';
 
-export const OwnersView = () => {
+export const OwnersView = ({ searchQuery = '' }) => {
   const [owners, setOwners] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedOwner, setSelectedOwner] = useState(null);
   const [loadingOwnerDetail, setLoadingOwnerDetail] = useState(false);
+
+  useEffect(() => setSearchTerm(searchQuery || ''), [searchQuery]);
 
   const handleSelectOwner = async (o) => {
     setSelectedOwner(o);

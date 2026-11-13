@@ -3,18 +3,26 @@ import { Search, Car, Calendar, User, X, ArrowRight, Loader2 } from 'lucide-reac
 import { vehiclesApi } from '@/services/vehiclesApi.js';
 import { bookingsApi } from '@/services/bookingsApi.js';
 import { adaptVehicle, adaptBooking } from '@/utils/adapters.js';
+import { usersApi } from '@/services/usersApi.js';
 
 export const CommandPaletteModal = ({
   isOpen,
   onClose,
   onNavigateTab,
   setActiveTab,
+  initialQuery = '',
+  onSelectResult,
 }) => {
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery);
   const [liveVehicles, setLiveVehicles] = useState([]);
   const [liveBookings, setLiveBookings] = useState([]);
+  const [liveUsers, setLiveUsers] = useState([]);
   const [loading, setLoading] = useState(false);
   const navigate = onNavigateTab || setActiveTab;
+
+  useEffect(() => {
+    if (isOpen) setQuery(initialQuery || '');
+  }, [isOpen, initialQuery]);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -32,32 +40,80 @@ export const CommandPaletteModal = ({
 
   useEffect(() => {
     if (!isOpen) return;
+    let cancelled = false;
     const fetchSearchData = async () => {
       setLoading(true);
       try {
-        const [vRes, bRes] = await Promise.allSettled([
-          vehiclesApi.list({ limit: 50 }),
-          bookingsApi.getBookings({ limit: 50 }),
+        const [vRes, bRes, uRes] = await Promise.allSettled([
+          vehiclesApi.list({ page: 1, limit: 100 }),
+          bookingsApi.getBookings({ page: 1, limit: 100 }),
+          usersApi.list({ page: 1, limit: 100 }),
         ]);
 
-        if (vRes.status === 'fulfilled' && vRes.value?.data) {
+        if (!cancelled && !query.trim() && vRes.status === 'fulfilled' && vRes.value?.data) {
           const rawV = Array.isArray(vRes.value.data) ? vRes.value.data : vRes.value.data?.vehicles || [];
           setLiveVehicles(rawV.map(adaptVehicle).filter(Boolean));
         }
 
-        if (bRes.status === 'fulfilled' && bRes.value?.data) {
+        if (!cancelled && !query.trim() && bRes.status === 'fulfilled' && bRes.value?.data) {
           const rawB = Array.isArray(bRes.value.data) ? bRes.value.data : bRes.value.data?.bookings || [];
           setLiveBookings(rawB.map(adaptBooking).filter(Boolean));
+        }
+        if (!cancelled && !query.trim() && uRes.status === 'fulfilled' && uRes.value?.data) {
+          const rawU = Array.isArray(uRes.value.data) ? uRes.value.data : uRes.value.data?.users || [];
+          setLiveUsers(rawU);
         }
       } catch (err) {
         console.warn('CommandPalette fetch error:', err);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
     fetchSearchData();
+    return () => { cancelled = true; };
   }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen || !query.trim()) return undefined;
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      setLoading(true);
+      try {
+        const [vRes, bRes, uRes] = await Promise.allSettled([
+          vehiclesApi.list({ page: 1, limit: 100 }),
+          bookingsApi.getBookings({ page: 1, limit: 100 }),
+          usersApi.list({ page: 1, limit: 100, search: query.trim() }),
+        ]);
+        if (!cancelled && vRes.status === 'fulfilled') {
+          const rows = Array.isArray(vRes.value?.data) ? vRes.value.data : vRes.value?.data?.vehicles || [];
+          setLiveVehicles(rows.map(adaptVehicle).filter(Boolean));
+        } else if (!cancelled) {
+          setLiveVehicles([]);
+        }
+        if (!cancelled && bRes.status === 'fulfilled') {
+          const rows = Array.isArray(bRes.value?.data) ? bRes.value.data : bRes.value?.data?.bookings || [];
+          setLiveBookings(rows.map(adaptBooking).filter(Boolean));
+        } else if (!cancelled) {
+          setLiveBookings([]);
+        }
+        if (!cancelled && uRes.status === 'fulfilled') {
+          const rows = Array.isArray(uRes.value?.data) ? uRes.value.data : uRes.value?.data?.users || [];
+          setLiveUsers(rows);
+        } else if (!cancelled) {
+          setLiveUsers([]);
+        }
+      } catch (err) {
+        console.warn('Admin search request failed:', err);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }, 250);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [isOpen, query]);
 
   if (!isOpen) return null;
 
@@ -82,6 +138,19 @@ export const CommandPaletteModal = ({
           b.vehicleName?.toLowerCase().includes(qLower)
       )
     : [];
+
+  const matchedUsers = qLower
+    ? liveUsers.filter((u) => [u.name, u.email, u.phone, u.role, u.ownerProfile?.businessName, u.customerProfile?.businessName]
+        .some((value) => String(value || '').toLowerCase().includes(qLower)))
+    : [];
+
+  const chooseResult = (tab) => {
+    if (onSelectResult) onSelectResult(tab, query.trim());
+    else {
+      navigate && navigate(tab);
+      onClose();
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-start justify-center pt-20 px-4 animate-in fade-in duration-200">
@@ -158,10 +227,7 @@ export const CommandPaletteModal = ({
                 {matchedVehicles.map((v) => (
                   <button
                     key={v.id}
-                    onClick={() => {
-                      navigate && navigate('vehicles');
-                      onClose();
-                    }}
+                    onClick={() => chooseResult('vehicles')}
                     className="w-full flex items-center justify-between p-2 rounded-xl text-xs hover:bg-[#172721] transition-colors text-left group"
                   >
                     <div className="flex items-center gap-2.5">
@@ -188,10 +254,7 @@ export const CommandPaletteModal = ({
                 {matchedBookings.map((b) => (
                   <button
                     key={b.id}
-                    onClick={() => {
-                      navigate && navigate('bookings');
-                      onClose();
-                    }}
+                    onClick={() => chooseResult('bookings')}
                     className="w-full flex items-center justify-between p-2 rounded-xl text-xs hover:bg-[#172721] transition-colors text-left group"
                   >
                     <div className="flex items-center gap-2.5">
@@ -210,7 +273,21 @@ export const CommandPaletteModal = ({
             </div>
           )}
 
-          {qLower && matchedVehicles.length === 0 && matchedBookings.length === 0 && !loading && (
+          {matchedUsers.length > 0 && (
+            <div>
+              <p className="text-[10px] font-bold uppercase text-[#577064] px-2 mb-1.5">Customers &amp; Hosts ({matchedUsers.length})</p>
+              <div className="space-y-1">
+                {matchedUsers.map((u) => (
+                  <button key={u.id} onClick={() => chooseResult(u.role === 'HOST' ? 'owners' : 'users')} className="w-full flex items-center justify-between p-2 rounded-xl text-xs hover:bg-[#172721] text-left">
+                    <div className="flex items-center gap-2.5"><User size={15} className="text-sky-400" /><div><p className="font-semibold text-white">{u.name || 'User'}</p><p className="text-[10px] text-[#577064]">{u.phone || u.email || u.role}</p></div></div>
+                    <span className="text-[#8ba398]">{u.role || 'USER'}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {qLower && matchedVehicles.length === 0 && matchedBookings.length === 0 && matchedUsers.length === 0 && !loading && (
             <div className="py-8 text-center text-xs text-[#8ba398]">
               No results found matching &quot;{query}&quot;. Try searching for vehicle make, model, registration no, or booking ID.
             </div>

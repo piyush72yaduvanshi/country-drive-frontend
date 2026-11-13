@@ -26,26 +26,7 @@ export const ICONS = {
 };
 
 export const benefits = [
-  {
-    icon: BANNER_ICONS.clock,
-    title: 'Hourly Rentals',
-    desc: 'Pay as you go,\nflexible hours',
-  },
-  {
-    icon: BANNER_ICONS.shield,
-    title: 'Verified Vehicles',
-    desc: 'Fully sanitized,\ninspected',
-  },
-  {
-    icon: BANNER_ICONS.rupee,
-    title: 'Affordable Prices',
-    desc: 'Best hourly rates\nin town',
-  },
-  {
-    icon: BANNER_ICONS.headset,
-    title: '24/7 Support',
-    desc: 'On-road assistance\nany time',
-  },
+ 
 ];
 
 export const categories = [

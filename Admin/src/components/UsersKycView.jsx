@@ -26,7 +26,7 @@ import { usersApi } from '../services/usersApi.js';
 import { kycApi } from '../services/kycApi.js';
 import { adaptCustomer, normalizeMediaUrl } from '../utils/adapters.js';
 
-export const UsersKycView = () => {
+export const UsersKycView = ({ searchQuery = '' }) => {
   const [customers, setCustomers] = useState([]);
   const [pendingKyc, setPendingKyc] = useState([]);
   const [pendingKycError, setPendingKycError] = useState('');
@@ -42,6 +42,8 @@ export const UsersKycView = () => {
   const [rejectionReason, setRejectionReason] = useState('Document image blurry or illegible');
   const [showRejectInput, setShowRejectInput] = useState(false);
   const [lightboxMedia, setLightboxMedia] = useState(null);
+
+  useEffect(() => setSearchTerm(searchQuery || ''), [searchQuery]);
 
   // Admin Role & Password Modals
   const [statusDialogUser, setStatusDialogUser] = useState(null);

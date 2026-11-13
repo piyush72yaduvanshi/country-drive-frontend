@@ -6,23 +6,18 @@ import VehicleImage from './vehicle/VehicleImage';
 export default function SearchModal({ onClose, onSelectVehicle }) {
   const [query, setQuery] = useState('');
   const [vehicles, setVehicles] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     vehicleService.getVehicles().then((res) => {
-      if (Array.isArray(res?.vehicles)) {
-        setVehicles(res.vehicles);
-      }
-    }).catch(() => setVehicles([]));
+      if (Array.isArray(res?.vehicles)) setVehicles(res.vehicles);
+    }).catch(() => setVehicles([])).finally(() => setLoading(false));
   }, []);
 
-  const matches = query.trim()
-    ? vehicles.filter(
-        (v) =>
-          (v.name && v.name.toLowerCase().includes(query.toLowerCase())) ||
-          (v.type && v.type.toLowerCase().includes(query.toLowerCase())) ||
-          (v.fuel && v.fuel.toLowerCase().includes(query.toLowerCase())) ||
-          (v.city && v.city.toLowerCase().includes(query.toLowerCase()))
-      )
+  const normalizedQuery = query.trim().toLocaleLowerCase();
+  const matches = normalizedQuery
+    ? vehicles.filter((v) => [v.name, v.make, v.model, v.variant, v.type, v.category, v.fuel, v.transmission, v.city, v.area, v.registrationNumber]
+        .some((value) => String(value || '').toLocaleLowerCase().includes(normalizedQuery)))
     : vehicles.slice(0, 4);
 
   return (
@@ -48,8 +43,10 @@ export default function SearchModal({ onClose, onSelectVehicle }) {
 
         <div className="search-results-list">
           <div className="search-results-title">
-            {query.trim() ? `Search Results (${matches.length})` : 'Popular Recommendations'}
+            {normalizedQuery ? `Search Results (${matches.length})` : 'Popular Recommendations'}
           </div>
+
+          {loading && <div className="search-empty">Loading available vehicles...</div>}
 
           {matches.map((vehicle) => (
             <div
@@ -72,7 +69,7 @@ export default function SearchModal({ onClose, onSelectVehicle }) {
             </div>
           ))}
 
-          {matches.length === 0 && (
+          {!loading && normalizedQuery && matches.length === 0 && (
             <div className="search-empty">
               No vehicles match "{query}". Try searching "Scooter", "SUV", or "EV".
             </div>

@@ -173,7 +173,10 @@ export default function App() {
         {/* Sticky Header */}
         <Header
           searchQuery={searchQuery}
-          setSearchQuery={setSearchQuery}
+          setSearchQuery={(value) => {
+            setSearchQuery(value);
+            if (value.trim()) setIsCommandPaletteOpen(true);
+          }}
           setIsCommandPaletteOpen={setIsCommandPaletteOpen}
           setIsMobileOpen={setIsMobileOpen}
           isCollapsed={isCollapsed}
@@ -208,11 +211,11 @@ export default function App() {
           )}
 
           {(activeTab === 'users' || activeTab === 'customers' || activeTab === 'kyc') && (
-            <UsersKycView />
+            <UsersKycView searchQuery={searchQuery} />
           )}
 
           {(activeTab === 'owners' || activeTab === 'vendors') && (
-            <OwnersView />
+            <OwnersView searchQuery={searchQuery} />
           )}
 
           {activeTab === 'banners' && (
@@ -268,6 +271,12 @@ export default function App() {
         isOpen={isCommandPaletteOpen}
         onClose={() => setIsCommandPaletteOpen(false)}
         setActiveTab={setActiveTab}
+        initialQuery={searchQuery}
+        onSelectResult={(tab, query) => {
+          setSearchQuery(query);
+          setIsCommandPaletteOpen(false);
+          setActiveTab(tab, { force: true });
+        }}
       />
     </div>
   );

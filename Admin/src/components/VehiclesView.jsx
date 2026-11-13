@@ -47,6 +47,8 @@ export const VehiclesView = ({
   const [viewMode, setViewMode] = useState('grid');
   const [selectedVehicle, setSelectedVehicle] = useState(null);
 
+  useEffect(() => setSearch(searchQuery || ''), [searchQuery]);
+
   const getVehicleRows = (response) => {
     const data = response?.data ?? response;
     if (Array.isArray(data)) return data;

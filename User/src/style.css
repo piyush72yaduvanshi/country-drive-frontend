@@ -2811,7 +2811,7 @@ select.booking-value::-ms-expand {
     height: 420px;
     min-height: 420px;
     max-height: 420px;
-    background-image: linear-gradient(90deg, rgba(2, 11, 24, 0.76) 0%, rgba(6, 27, 53, 0.56) 40%, rgba(4, 14, 25, 0.42) 100%), url('/uploads/Banners/Golden Mountain Valley Highway at Sunset.png');
+    background-image: linear-gradient(90deg, rgba(2, 11, 24, 0.76) 0%, rgba(6, 27, 53, 0.56) 40%, rgba(4, 14, 25, 0.42) 100%), url('/uploads/Banners/bottom-banner1.png');
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;

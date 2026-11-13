@@ -169,6 +169,7 @@ export function adaptBackendVehicle(bv) {
   const cityName = bv.city || '';
 
   return {
+    ...bv,
     id: bv.id,
     name: bv.variant ? `${bv.make} ${bv.model} ${bv.variant}` : `${bv.make} ${bv.model}`,
     make: bv.make,
@@ -199,6 +200,11 @@ export function adaptBackendVehicle(bv) {
     description: cleanDescription || desc,
     image: mediaImg || null,
     allMedia: sortedMedia.map((m) => ({
+      ...m,
+      fileUrl: normalizeMediaUrl(m.fileUrl),
+      thumbnailUrl: normalizeMediaUrl(m.thumbnailUrl),
+    })),
+    media: sortedMedia.map((m) => ({
       ...m,
       fileUrl: normalizeMediaUrl(m.fileUrl),
       thumbnailUrl: normalizeMediaUrl(m.thumbnailUrl),
@@ -280,9 +286,10 @@ export function normalizeMediaUrl(url) {
       && (parsed.port === '9000' || parsed.port === '9001' || parsed.pathname.includes('/rental-vehicle-assets/'));
 
     if (isLocalMinio) {
-      parsed.protocol = pageProto;
-      parsed.hostname = pageHost;
-      return parsed.toString();
+      // In web apps, return root-relative path '/rental-vehicle-assets/...'
+      // This routes through Vite proxy (dev) or Backend / Nginx (prod)
+      // seamlessly without CORS, port 9000 firewall blocks, or mobile localhost issues!
+      return `${parsed.pathname}${parsed.search}`;
     }
 
     return parsed.toString();

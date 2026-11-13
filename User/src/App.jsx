@@ -114,7 +114,7 @@ function MainLayout() {
           onClose={() => setSearchModalOpen(false)}
           onSelectVehicle={(v) => {
             setSearchModalOpen(false);
-            window.location.href = `/vehicles/${v.id}`;
+            window.location.href = `/vehicles?q=${encodeURIComponent(v.name || v.model || '')}`;
           }}
         />
       )}

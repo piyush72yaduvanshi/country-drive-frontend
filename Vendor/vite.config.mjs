@@ -23,6 +23,10 @@ export default defineConfig({
         target: process.env.API_PROXY_TARGET || 'http://127.0.0.1:4000',
         changeOrigin: true,
       },
+      '/rental-vehicle-assets': {
+        target: 'http://127.0.0.1:9000',
+        changeOrigin: true,
+      },
     },
   },
   preview: {

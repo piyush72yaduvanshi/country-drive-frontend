@@ -10,8 +10,18 @@
  */
 export const normalizeMediaUrl = (url) => {
   if (!url || typeof url !== 'string') return url;
+  const raw = url.trim();
+  if (!raw) return '';
+  if (raw.startsWith('data:') || raw.startsWith('blob:')) return raw;
+  if (raw.startsWith('/')) return raw;
+
+  const assetMatch = raw.match(/\/rental-vehicle-assets\/[^\s"')]+/i);
+  if (assetMatch) {
+    return assetMatch[0];
+  }
+
   const host = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
-  return url
+  return raw
     .replace(/http:\/\/host\.docker\.internal:9000/g, `http://${host}:9000`)
     .replace(/http:\/\/minio:9000/g, `http://${host}:9000`);
 };

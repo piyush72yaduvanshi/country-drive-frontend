@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { getVehicleImage, normalizeMediaUrl } from '../../services/vehicleService';
 
 /**
@@ -6,7 +6,11 @@ import { getVehicleImage, normalizeMediaUrl } from '../../services/vehicleServic
  */
 function VehicleFallbackGraphic({ vehicle, alt, className, style }) {
   const category = (vehicle?.category || vehicle?.type || '').toLowerCase();
-  const isTwoWheeler = category.includes('scooter') || category.includes('bike') || category.includes('motorcycle') || category.includes('two');
+  const isTwoWheeler =
+    category.includes('scooter') ||
+    category.includes('bike') ||
+    category.includes('motorcycle') ||
+    category.includes('two');
 
   return (
     <div
@@ -78,71 +82,104 @@ export default function VehicleImage({ vehicle, src, alt, className, style, load
   const candidateUrls = useMemo(() => {
     const urls = [];
 
-    const addUrl = (u) => {
-      if (!u || typeof u !== 'string') return;
-      const trimmed = u.trim();
+    const addCandidate = (raw) => {
+      if (!raw || typeof raw !== 'string') return;
+      const trimmed = raw.trim();
       if (!trimmed) return;
+
+      // Extract storage path if it references rental-vehicle-assets
+      const assetMatch = trimmed.match(/\/rental-vehicle-assets\/[^\s"')]+/i);
+      if (assetMatch) {
+        const rootPath = assetMatch[0];
+        // 1. Root-relative URL (proxied by Vite or served by backend/Nginx)
+        if (!urls.includes(rootPath)) {
+          urls.push(rootPath);
+        }
+
+        // 2. Direct IPv4 MinIO loopback
+        const ipUrl = `http://127.0.0.1:9000${rootPath}`;
+        if (!urls.includes(ipUrl)) {
+          urls.push(ipUrl);
+        }
+
+        // 3. Direct localhost MinIO loopback
+        const localUrl = `http://localhost:9000${rootPath}`;
+        if (!urls.includes(localUrl)) {
+          urls.push(localUrl);
+        }
+
+        // 4. Backend port 4000 streaming fallback
+        const backendUrl = `http://127.0.0.1:4000${rootPath}`;
+        if (!urls.includes(backendUrl)) {
+          urls.push(backendUrl);
+        }
+
+        // 5. If browser has a distinct hostname (e.g. LAN IP 192.168.x.x)
+        if (
+          typeof window !== 'undefined' &&
+          window.location.hostname &&
+          window.location.hostname !== 'localhost' &&
+          window.location.hostname !== '127.0.0.1'
+        ) {
+          const lanMinio = `http://${window.location.hostname}:9000${rootPath}`;
+          if (!urls.includes(lanMinio)) {
+            urls.push(lanMinio);
+          }
+        }
+      }
+
+      // Also add normalized form if not already present
       const normalized = normalizeMediaUrl(trimmed);
       if (normalized && !urls.includes(normalized)) {
         urls.push(normalized);
       }
-
-      // If it is a local MinIO URL, add fallback hostname variants (localhost and 127.0.0.1)
-      try {
-        const p = new URL(trimmed);
-        if (
-          (p.hostname === '127.0.0.1' || p.hostname === 'localhost' || p.hostname === 'host.docker.internal' || p.hostname === 'minio') &&
-          (p.port === '9000' || p.port === '9001' || p.pathname.includes('/rental-vehicle-assets/'))
-        ) {
-          // Add localhost version
-          const pLocal = new URL(trimmed);
-          pLocal.hostname = 'localhost';
-          if (!urls.includes(pLocal.toString())) urls.push(pLocal.toString());
-
-          // Add 127.0.0.1 version
-          const pIp = new URL(trimmed);
-          pIp.hostname = '127.0.0.1';
-          if (!urls.includes(pIp.toString())) urls.push(pIp.toString());
-
-          // Add current window hostname version if distinct
-          if (typeof window !== 'undefined' && window.location.hostname && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
-            const pWin = new URL(trimmed);
-            pWin.hostname = window.location.hostname;
-            if (!urls.includes(pWin.toString())) urls.push(pWin.toString());
-          }
-        }
-      } catch {
-        // ignore parsing errors
-      }
     };
 
     // 1. Explicit src passed in
-    if (src) addUrl(src);
+    if (src) addCandidate(src);
 
     // 2. vehicle.image
-    if (vehicle?.image) addUrl(vehicle.image);
+    if (vehicle?.image) addCandidate(vehicle.image);
 
     // 3. Computed primary from getVehicleImage
     const computed = getVehicleImage(vehicle);
-    if (computed) addUrl(computed);
+    if (computed) addCandidate(computed);
 
-    // 4. coverImageUrl
-    if (vehicle?.coverImageUrl) addUrl(vehicle.coverImageUrl);
+    // 4. coverImageUrl / coverImage / imageUrl
+    if (vehicle?.coverImageUrl) addCandidate(vehicle.coverImageUrl);
+    if (vehicle?.coverImage) addCandidate(vehicle.coverImage);
+    if (vehicle?.imageUrl) addCandidate(vehicle.imageUrl);
 
-    // 5. allMedia items
-    if (Array.isArray(vehicle?.allMedia)) {
-      vehicle.allMedia.forEach((m) => {
-        addUrl(m.fileUrl);
-        addUrl(m.thumbnailUrl);
+    // 5. media items array
+    if (Array.isArray(vehicle?.media)) {
+      vehicle.media.forEach((m) => {
+        if (typeof m === 'string') addCandidate(m);
+        else if (m) {
+          addCandidate(m.fileUrl);
+          addCandidate(m.url);
+          addCandidate(m.thumbnailUrl);
+        }
       });
     }
 
-    // 6. raw media items
-    if (Array.isArray(vehicle?.media)) {
-      vehicle.media.forEach((m) => {
-        addUrl(m.fileUrl);
-        addUrl(m.thumbnailUrl);
+    // 6. allMedia items array
+    if (Array.isArray(vehicle?.allMedia)) {
+      vehicle.allMedia.forEach((m) => {
+        if (typeof m === 'string') addCandidate(m);
+        else if (m) {
+          addCandidate(m.fileUrl);
+          addCandidate(m.url);
+          addCandidate(m.thumbnailUrl);
+        }
       });
+    }
+
+    // 7. images / photos array
+    if (Array.isArray(vehicle?.images)) {
+      vehicle.images.forEach((img) => addCandidate(typeof img === 'string' ? img : img?.url || img?.fileUrl));
+    }
+    if (Array.isArray(vehicle?.photos)) {
+      vehicle.photos.forEach((img) => addCandidate(typeof img === 'string' ? img : img?.url || img?.fileUrl));
     }
 
     return urls;
@@ -166,6 +203,11 @@ export default function VehicleImage({ vehicle, src, alt, className, style, load
 
 function MultiUrlImage({ urls, vehicle, alt, className, style, loading }) {
   const [index, setIndex] = useState(0);
+
+  // CRITICAL: Reset index when candidate URLs or vehicle change
+  useEffect(() => {
+    setIndex(0);
+  }, [urls.join('|')]);
 
   // If all candidate URLs failed
   if (index >= urls.length) {

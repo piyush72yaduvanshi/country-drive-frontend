@@ -52,6 +52,10 @@ export default function VehiclesPage() {
     );
   }, []);
 
+  useEffect(() => {
+    setSearchQuery(searchParams.get('q') || '');
+  }, [searchParams]);
+
   const activeFilterCount = (category !== 'all' ? 1 : 0) +
     (fuel !== 'all' ? 1 : 0) +
     (transmission !== 'all' ? 1 : 0) +
@@ -65,11 +69,11 @@ export default function VehiclesPage() {
     try {
       setLoading(true);
       const res = await vehicleService.getVehicles({
-        city: city !== 'all' ? city : undefined,
+        city: !isNearbyActive && city !== 'all' ? city : undefined,
         category: category !== 'all' ? category.toUpperCase() : undefined,
         fuelType: fuel !== 'all' ? fuel.toUpperCase() : undefined,
       });
-      setVehicles(res.vehicles);
+      setVehicles(res.vehicles || []);
     } catch (err) {
       setError(friendlyError(err));
     } finally {
@@ -82,6 +86,10 @@ export default function VehiclesPage() {
       fetchFleet();
     }
   }, [category, city, fuel, isNearbyActive]);
+
+  useEffect(() => {
+    if (isNearbyActive) setIsNearbyActive(false);
+  }, [city, category, fuel]);
 
   const handleLocateNearMe = () => {
     if (!navigator.geolocation) {
