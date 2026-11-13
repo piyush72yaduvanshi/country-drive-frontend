@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { bookingService } from '../../services/bookingService';
-import { getVehicleImage } from '../../services/vehicleService';
+import { getVehicleImage, vehicleService } from '../../services/vehicleService';
 import { BookingRowSkeleton } from '../common/SkeletonCard';
 import VehicleImage from '../vehicle/VehicleImage';
 import { useToast } from '../../context/ToastContext';
@@ -20,10 +20,35 @@ import {
 } from 'lucide-react';
 
 function BookingVehicleImage({ vehicle, alt }) {
-  const imgSrc = vehicle?.image || getVehicleImage(vehicle);
+  const [liveVehicle, setLiveVehicle] = useState(vehicle);
+
+  useEffect(() => {
+    setLiveVehicle(vehicle);
+    const hasMedia =
+      vehicle?.image ||
+      vehicle?.coverImageUrl ||
+      vehicle?.media?.length ||
+      vehicle?.allMedia?.length;
+
+    const vId = vehicle?.id;
+    if (!hasMedia && vId) {
+      vehicleService
+        .getVehicleById(vId)
+        .then((res) => {
+          if (res?.vehicle) {
+            setLiveVehicle((prev) => ({ ...prev, ...res.vehicle }));
+          }
+        })
+        .catch(() => {});
+    }
+  }, [vehicle?.id, vehicle?.image]);
+
+  const activeV = liveVehicle || vehicle;
+  const imgSrc = activeV?.image || getVehicleImage(activeV) || activeV?.coverImageUrl;
+
   return (
     <VehicleImage
-      vehicle={vehicle}
+      vehicle={activeV}
       src={imgSrc}
       alt={alt}
       className="booking-card-thumb"

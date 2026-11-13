@@ -82,14 +82,76 @@ export const bookingService = {
   /**
    * GET /api/v1/bookings
    * List customer's bookings
+   * Enriches vehicle data with media/images from vehicle catalog because
+   * backend /bookings returns vehicle table without media relation.
    */
   async getBookings() {
-    const res = await apiClient.get('/bookings');
-    const list = Array.isArray(res.data) ? res.data : (res.data?.bookings || []);
-    return list.map((b) => ({
-      ...b,
-      vehicle: b.vehicle ? adaptBackendVehicle(b.vehicle) : b.vehicle,
-    }));
+    const [bookingsRes, vehiclesRes] = await Promise.all([
+      apiClient.get('/bookings'),
+      apiClient.get('/vehicles').catch(() => null),
+    ]);
+
+    const list = Array.isArray(bookingsRes?.data)
+      ? bookingsRes.data
+      : (bookingsRes?.data?.bookings || []);
+
+    // Build lookup map from /vehicles response
+    const vehicleMap = new Map();
+    const vList = Array.isArray(vehiclesRes?.data)
+      ? vehiclesRes.data
+      : (vehiclesRes?.data?.vehicles || []);
+
+    vList.forEach((v) => {
+      if (v?.id) {
+        vehicleMap.set(v.id, adaptBackendVehicle(v));
+      }
+    });
+
+    // For any booking whose vehicle isn't in /vehicles, fetch individually
+    const missingVehicleIds = [
+      ...new Set(
+        list
+          .map((b) => b.vehicle?.id || b.vehicleId)
+          .filter((id) => id && !vehicleMap.has(id))
+      ),
+    ];
+
+    if (missingVehicleIds.length > 0) {
+      await Promise.all(
+        missingVehicleIds.map(async (vId) => {
+          try {
+            const indRes = await apiClient.get(`/vehicles/${vId}`);
+            const singleV = indRes?.data?.vehicle || indRes?.data;
+            if (singleV) {
+              vehicleMap.set(vId, adaptBackendVehicle(singleV));
+            }
+          } catch {
+            // graceful ignore
+          }
+        })
+      );
+    }
+
+    return list.map((b) => {
+      const vId = b.vehicle?.id || b.vehicleId;
+      const richV = vId ? vehicleMap.get(vId) : null;
+      const rawV = b.vehicle ? adaptBackendVehicle(b.vehicle) : {};
+
+      const mergedVehicle = richV
+        ? {
+            ...rawV,
+            image: richV.image || rawV.image || null,
+            media: richV.media?.length ? richV.media : rawV.media || [],
+            allMedia: richV.allMedia?.length ? richV.allMedia : rawV.allMedia || [],
+            coverImageUrl: richV.coverImageUrl || rawV.coverImageUrl,
+          }
+        : rawV;
+
+      return {
+        ...b,
+        vehicle: mergedVehicle,
+      };
+    });
   },
 
   /**
@@ -99,8 +161,25 @@ export const bookingService = {
   async getBookingById(id) {
     const res = await apiClient.get(`/bookings/${id}`);
     const booking = res.data;
-    if (booking?.vehicle) {
-      booking.vehicle = adaptBackendVehicle(booking.vehicle);
+    if (booking?.vehicle?.id || booking?.vehicleId) {
+      const vId = booking.vehicle?.id || booking.vehicleId;
+      try {
+        const vRes = await apiClient.get(`/vehicles/${vId}`);
+        const singleV = vRes?.data?.vehicle || vRes?.data;
+        if (singleV) {
+          const richV = adaptBackendVehicle(singleV);
+          booking.vehicle = {
+            ...(booking.vehicle ? adaptBackendVehicle(booking.vehicle) : {}),
+            ...richV,
+          };
+        } else if (booking.vehicle) {
+          booking.vehicle = adaptBackendVehicle(booking.vehicle);
+        }
+      } catch {
+        if (booking.vehicle) {
+          booking.vehicle = adaptBackendVehicle(booking.vehicle);
+        }
+      }
     }
     return booking;
   },
