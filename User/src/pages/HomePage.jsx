@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Hero from '../components/Hero';
 import BookingBar from '../components/BookingBar';
@@ -11,7 +11,7 @@ import RoadCta from '../components/RoadCta';
 import VehicleCard from '../components/vehicle/VehicleCard';
 import { vehicleService } from '../services/vehicleService';
 import { useToast } from '../context/ToastContext';
-import { ArrowRight, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Sparkles, ChevronRight } from 'lucide-react';
 
 export default function HomePage({ onOpenAppModal }) {
   const [vehicles, setVehicles] = useState([]);
@@ -22,6 +22,17 @@ export default function HomePage({ onOpenAppModal }) {
   const [pickupDateTime, setPickupDateTime] = useState('');
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const fleetCarouselRef = useRef(null);
+
+  const scrollFleet = (direction) => {
+    if (fleetCarouselRef.current) {
+      const scrollAmount = 320;
+      fleetCarouselRef.current.scrollBy({
+        left: direction === 'next' ? scrollAmount : -scrollAmount,
+        behavior: 'smooth'
+      });
+    }
+  };
 
   useEffect(() => {
     async function loadVehicles() {
@@ -61,7 +72,7 @@ export default function HomePage({ onOpenAppModal }) {
       v.type?.toLowerCase() === selectedCategory.toLowerCase() ||
       v.fuel?.toLowerCase() === selectedCategory.toLowerCase()
     );
-  }).slice(0, 6);
+  }).slice(0, 12);
 
   return (
     <div className="page-wrapper">
@@ -91,7 +102,7 @@ export default function HomePage({ onOpenAppModal }) {
       <section className="catalog-section" id="fleet-preview">
         <div className="section-inner">
           <div className="catalog-header">
-            <div>
+            <div className="catalog-header-text">
               <span className="catalog-eyebrow">
                 <Sparkles size={14} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '6px' }} />
                 Verified Rentals Near You
@@ -105,14 +116,39 @@ export default function HomePage({ onOpenAppModal }) {
                 All vehicles sanitized, GPS-enabled &amp; fully insured with transparent hourly pricing.
               </p>
             </div>
-            <button
-              type="button"
-              className="explore-view-all btn-view-all-custom"
-              onClick={handleViewAllVehicles}
-            >
-              <span>Explore All Fleet ({vehicles.length})</span>
-              <ArrowRight size={16} />
-            </button>
+            <div className="catalog-controls">
+              <button
+                type="button"
+                className="explore-view-all btn-view-all-custom"
+                onClick={handleViewAllVehicles}
+              >
+                <span>View All ({vehicles.length})</span>
+                <ArrowRight size={16} />
+              </button>
+              <div className="fleet-nav-buttons" aria-label="Fleet navigation">
+                <button
+                  type="button"
+                  className="fleet-nav-btn fleet-prev-btn"
+                  aria-label="Previous vehicle"
+                  onClick={() => scrollFleet('prev')}
+                >
+                  <ArrowLeft size={16} />
+                </button>
+                <button
+                  type="button"
+                  className="fleet-nav-btn fleet-next-btn"
+                  aria-label="Next vehicle"
+                  onClick={() => scrollFleet('next')}
+                >
+                  <ArrowRight size={16} />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="fleet-mobile-swipe-hint">
+            <span>Swipe left to view more vehicles</span>
+            <ChevronRight size={14} />
           </div>
 
           {loading ? (
@@ -121,7 +157,7 @@ export default function HomePage({ onOpenAppModal }) {
               <p>Loading available fleet...</p>
             </div>
           ) : (
-            <div className="vehicles-grid">
+            <div className="vehicles-grid" ref={fleetCarouselRef}>
               {filteredVehicles.map((vehicle) => (
                 <VehicleCard
                   key={vehicle.id}

@@ -2168,8 +2168,19 @@ select.booking-value::-ms-expand {
     }
 
     .vehicles-grid {
-        grid-template-columns: 1fr;
-        gap: 20px;
+        display: flex;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        -webkit-overflow-scrolling: touch;
+        gap: 16px;
+        padding-bottom: 12px;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+    }
+
+    .vehicles-grid::-webkit-scrollbar {
+        display: none;
     }
 
     .why-grid {
@@ -2663,8 +2674,26 @@ select.booking-value::-ms-expand {
     }
 
     .explore-cards-grid {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        display: flex;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        -webkit-overflow-scrolling: touch;
         gap: 12px;
+        padding-bottom: 8px;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+    }
+
+    .explore-cards-grid::-webkit-scrollbar {
+        display: none;
+    }
+
+    .explore-card {
+        flex: 0 0 160px;
+        width: 160px;
+        min-width: 160px;
+        scroll-snap-align: start;
     }
 
     .wc-section {
@@ -2711,11 +2740,26 @@ select.booking-value::-ms-expand {
     }
 
     .explore-cards-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        display: flex;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        -webkit-overflow-scrolling: touch;
         gap: 10px;
+        padding-bottom: 8px;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+    }
+
+    .explore-cards-grid::-webkit-scrollbar {
+        display: none;
     }
 
     .explore-card {
+        flex: 0 0 148px;
+        width: 148px;
+        min-width: 148px;
+        scroll-snap-align: start;
         padding: 10px 10px 12px;
     }
 
@@ -3078,21 +3122,9 @@ select.booking-value::-ms-expand {
     box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3);
 }
 
-@media (max-width: 980px) {
-    .top-picks-header {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 18px;
-    }
-
-    .top-picks-controls {
-        padding-top: 0;
-    }
-}
-
-@media (max-width: 640px) {
+@media (max-width: 1024px) {
     .top-picks-section {
-        padding: 26px 14px 24px;
+        padding: 36px 16px 36px;
         height: auto;
         min-height: 0;
         max-height: none;
@@ -3102,36 +3134,72 @@ select.booking-value::-ms-expand {
         padding: 0;
     }
 
-    .top-picks-title {
-        font-size: clamp(2.1rem, 9vw, 3.2rem);
+    .top-picks-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 16px;
     }
 
     .top-picks-controls {
         width: 100%;
+        padding-top: 0;
+        display: flex;
+        align-items: center;
         justify-content: space-between;
     }
 
     .top-picks-carousel {
         overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        padding-bottom: 8px;
+    }
+
+    .top-picks-carousel::-webkit-scrollbar {
+        display: none;
     }
 
     .top-picks-track {
         display: flex;
         grid-template-columns: none;
-        gap: 16px;
+        gap: 14px;
         width: max-content;
         min-width: 100%;
+    }
+
+    .top-picks-card {
+        flex: 0 0 280px;
+        width: 280px;
+        min-width: 280px;
+        height: auto;
+        min-height: 280px;
+        scroll-snap-align: start;
+    }
+
+    .top-picks-card-media {
+        height: 145px;
+    }
+}
+
+@media (max-width: 640px) {
+    .top-picks-section {
+        padding: 26px 14px 24px;
+    }
+
+    .top-picks-title {
+        font-size: clamp(24px, 6.8vw, 34px);
     }
 
     .top-picks-card {
         flex: 0 0 min(84vw, 300px);
         width: min(84vw, 300px);
         min-width: min(84vw, 300px);
-        height: auto;
-        min-height: 290px;
+        min-height: 280px;
     }
 
     .top-picks-card-media {
-        height: 170px;
+        height: 155px;
     }
 }

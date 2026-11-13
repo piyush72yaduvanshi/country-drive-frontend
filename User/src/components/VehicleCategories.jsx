@@ -1,8 +1,20 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { exploreCategories } from '../data/mockData';
-import { ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronRight } from 'lucide-react';
 
 export default function VehicleCategories({ onSelectCategory, onViewAll }) {
+  const categoryScrollRef = useRef(null);
+
+  const scrollCategories = (direction) => {
+    if (categoryScrollRef.current) {
+      const scrollAmount = 260;
+      categoryScrollRef.current.scrollBy({
+        left: direction === 'next' ? scrollAmount : -scrollAmount,
+        behavior: 'smooth'
+      });
+    }
+  };
+
   return (
     <section className="explore-section" id="vehicles">
       <div className="explore-inner">
@@ -28,18 +40,43 @@ export default function VehicleCategories({ onSelectCategory, onViewAll }) {
               or just a drive to explore — we have the right<br />
               vehicle for every occasion.
             </p>
-            <button
-              type="button"
-              className="explore-view-all btn-view-all-custom"
-              onClick={onViewAll}
-            >
-              View All Vehicles
-              <ArrowRight size={16} />
-            </button>
+            <div className="explore-actions">
+              <button
+                type="button"
+                className="explore-view-all btn-view-all-custom"
+                onClick={onViewAll}
+              >
+                <span>View All Vehicles</span>
+                <ArrowRight size={16} />
+              </button>
+              <div className="explore-nav-buttons" aria-label="Category navigation">
+                <button
+                  type="button"
+                  className="fleet-nav-btn"
+                  aria-label="Previous categories"
+                  onClick={() => scrollCategories('prev')}
+                >
+                  <ArrowLeft size={16} />
+                </button>
+                <button
+                  type="button"
+                  className="fleet-nav-btn"
+                  aria-label="Next categories"
+                  onClick={() => scrollCategories('next')}
+                >
+                  <ArrowRight size={16} />
+                </button>
+              </div>
+            </div>
           </div>
         </div>
 
-        <div className="explore-cards-grid">
+        <div className="explore-mobile-swipe-hint">
+          <span>Swipe left to browse categories</span>
+          <ChevronRight size={14} />
+        </div>
+
+        <div className="explore-cards-grid" ref={categoryScrollRef}>
           {exploreCategories.map((cat) => (
             <div
               key={cat.name}

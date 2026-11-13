@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import { topPicks } from '../data/mockData';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronRight } from 'lucide-react';
 import VehicleImage from './vehicle/VehicleImage';
 
 export default function TopPicks({ vehicles = [], onBookVehicle, onViewAll }) {
@@ -58,6 +58,11 @@ export default function TopPicks({ vehicles = [], onBookVehicle, onViewAll }) {
               </button>
             </div>
           </div>
+        </div>
+
+        <div className="fleet-mobile-swipe-hint top-picks-mobile-hint">
+          <span>Swipe left to explore top picks</span>
+          <ChevronRight size={14} />
         </div>
 
         <div className="top-picks-carousel" ref={carouselRef} aria-label="Top picks vehicle carousel">

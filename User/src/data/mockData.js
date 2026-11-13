@@ -29,23 +29,23 @@ export const benefits = [
   {
     icon: BANNER_ICONS.clock,
     title: 'Hourly Rentals',
-    desc: 'Pay only for\nthe time you use'
+    desc: 'Pay as you go,\nflexible hours',
   },
   {
     icon: BANNER_ICONS.shield,
     title: 'Verified Vehicles',
-    desc: 'Well maintained\n& insured'
+    desc: 'Fully sanitized,\ninspected',
   },
   {
     icon: BANNER_ICONS.rupee,
     title: 'Affordable Prices',
-    desc: 'Best rates in\nyour city'
+    desc: 'Best hourly rates\nin town',
   },
   {
     icon: BANNER_ICONS.headset,
     title: '24/7 Support',
-    desc: "We're always\nhere to help"
-  }
+    desc: 'On-road assistance\nany time',
+  },
 ];
 
 export const categories = [
@@ -108,7 +108,60 @@ export const exploreCategories = [
 
 export const vehiclesCatalog = [];
 
-export const topPicks = [];
+export const topPicks = [
+  {
+    id: 'top-1',
+    name: 'TVS Jupiter 125',
+    price: 59,
+    priceUnit: 'hour',
+    image: '/uploads/cards/Modern White Scooter Product Render.png',
+    badge: 'Popular',
+    badgeClass: 'is-ev',
+    seats: 2,
+    fuel: 'Petrol',
+    transmission: 'Automatic',
+    specs: ['Automatic', 'Petrol', 'City Commute'],
+  },
+  {
+    id: 'top-2',
+    name: 'Royal Enfield Hunter 350',
+    price: 99,
+    priceUnit: 'hour',
+    image: '/uploads/cards/Black and Orange Naked Street Motorcycle.png',
+    badge: 'Cruiser',
+    badgeClass: '',
+    seats: 2,
+    fuel: 'Petrol',
+    transmission: 'Manual',
+    specs: ['Manual', 'Petrol', 'Long Rides'],
+  },
+  {
+    id: 'top-3',
+    name: 'Hyundai Creta SX',
+    price: 249,
+    priceUnit: 'hour',
+    image: '/uploads/cards/White Modern SUV Studio Render.png',
+    badge: 'Trending',
+    badgeClass: '',
+    seats: 5,
+    fuel: 'Petrol',
+    transmission: 'Automatic',
+    specs: ['Automatic', 'Petrol', '5 Seater SUV'],
+  },
+  {
+    id: 'top-4',
+    name: 'Mahindra Thar 4x4',
+    price: 399,
+    priceUnit: 'hour',
+    image: '/uploads/cards/Glossy Black Off-Road SUV on White.png',
+    badge: '4x4',
+    badgeClass: '',
+    seats: 4,
+    fuel: 'Diesel',
+    transmission: 'Automatic',
+    specs: ['Automatic', 'Diesel', '4x4 Adventure'],
+  },
+];
 
 export const whyFeatures = [
   {
