@@ -65,19 +65,31 @@ export default function ProfilePage() {
   }, [wishlist, wishlistKey]);
 
   const tabFromUrl = searchParams.get('tab');
-  const [activeTab, setActiveTab] = useState(
-    VALID_TABS.includes(tabFromUrl) ? tabFromUrl : 'personal'
-  );
+  const [activeTab, setActiveTab] = useState(() => {
+    if (tabFromUrl && VALID_TABS.includes(tabFromUrl)) return tabFromUrl;
+    if (typeof window !== 'undefined' && window.innerWidth >= 1024) return 'personal';
+    return '';
+  });
 
   useEffect(() => {
-    if (tabFromUrl && VALID_TABS.includes(tabFromUrl) && tabFromUrl !== activeTab) {
+    if (tabFromUrl && VALID_TABS.includes(tabFromUrl)) {
       setActiveTab(tabFromUrl);
+    } else if (!tabFromUrl) {
+      if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
+        setActiveTab('personal');
+      } else {
+        setActiveTab('');
+      }
     }
   }, [tabFromUrl]);
 
   const handleTabSelect = (tabId) => {
     setActiveTab(tabId);
-    setSearchParams({ tab: tabId });
+    if (tabId) {
+      setSearchParams({ tab: tabId });
+    } else {
+      setSearchParams({});
+    }
   };
 
   // 1. Personal Info State

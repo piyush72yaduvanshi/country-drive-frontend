@@ -17,6 +17,7 @@ import {
   LogOut,
   ExternalLink,
   ChevronRight,
+  ChevronLeft,
   CheckCircle2,
   Mail,
   ArrowRight
@@ -42,6 +43,17 @@ export default function AccountShell({ activeTab, onSelectTab, children }) {
 
   const [bookingCount, setBookingCount] = useState(0);
   const [kycStatus, setKycStatus] = useState(null);
+
+  const currentNav = ACCOUNT_NAV_ITEMS.find((item) => item.id === activeTab);
+  const isMobileMenu = !activeTab;
+
+  const handleBackToMenu = () => {
+    if (onSelectTab) {
+      onSelectTab('');
+    } else {
+      navigate('/profile');
+    }
+  };
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -251,8 +263,74 @@ export default function AccountShell({ activeTab, onSelectTab, children }) {
           </div>
         </nav>
 
+        {/* Mobile Section Menu (Image 3 layout, shown when no specific sub-tab is open on mobile) */}
+        {isMobileMenu && (
+          <div className="account-mobile-menu-view">
+            <div className="account-mobile-menu-card">
+              <span className="account-mobile-menu-heading">ACCOUNT SECTIONS</span>
+
+              <div className="account-mobile-menu-items">
+                {ACCOUNT_NAV_ITEMS.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleNavClick(item)}
+                      className="account-mobile-menu-item"
+                    >
+                      <div className={`account-mobile-item-icon wrap-${item.id}`}>
+                        <Icon size={18} />
+                      </div>
+
+                      <div className="account-mobile-item-info">
+                        <div className="account-mobile-item-title-row">
+                          <span className="account-mobile-item-title">{item.label}</span>
+                          {item.id === 'bookings' && bookingCount > 0 && (
+                            <span className="mobile-item-badge bookings">{bookingCount} Bookings</span>
+                          )}
+                          {item.id === 'saved' && wishlistCount > 0 && (
+                            <span className="mobile-item-badge saved">{wishlistCount} Saved</span>
+                          )}
+                          {item.id === 'kyc' && (
+                            <span className={`mobile-item-badge kyc ${isVerified ? 'verified' : 'pending'}`}>
+                              {isVerified ? '✓ Verified' : '! Pending'}
+                            </span>
+                          )}
+                        </div>
+                        <span className="account-mobile-item-subtitle">{item.subtitle}</span>
+                      </div>
+
+                      <ChevronRight size={16} className="account-mobile-item-arrow" />
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="account-mobile-menu-actions">
+                <Link to="/kyc" className="account-mobile-kyc-link">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <ShieldCheck size={16} color="var(--orange-primary)" />
+                    <span>Full KYC Verification Portal</span>
+                  </div>
+                  <ExternalLink size={13} />
+                </Link>
+
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="account-mobile-signout-btn"
+                >
+                  <LogOut size={15} />
+                  <span>Sign Out Account</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Account Layout Grid: Persistent Sidebar (Desktop) + Content Area */}
-        <div className="account-grid">
+        <div className={`account-grid ${isMobileMenu ? 'hidden-on-mobile' : ''}`}>
           {/* Desktop Persistent Sidebar (≥1024px) */}
           <aside className="account-sidebar">
             <span className="account-sidebar-heading">ACCOUNT SETTINGS</span>
@@ -322,6 +400,43 @@ export default function AccountShell({ activeTab, onSelectTab, children }) {
 
           {/* Main Content Area */}
           <main className="account-main-content">
+            {/* Mobile Active Header (Back to Account Menu) */}
+            <div className="account-mobile-active-header">
+              <button
+                type="button"
+                onClick={handleBackToMenu}
+                className="account-mobile-back-btn"
+              >
+                <ChevronLeft size={16} />
+                <span>Account Menu</span>
+              </button>
+              <span className="account-mobile-active-section-title">
+                {currentNav?.label || 'Account'}
+              </span>
+            </div>
+
+            {/* Mobile Quick Horizontal Category Switcher */}
+            <div className="account-mobile-tabs-scroll">
+              {ACCOUNT_NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const isCur = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleNavClick(item)}
+                    className={`account-mobile-tab-pill ${isCur ? 'active' : ''}`}
+                  >
+                    <Icon size={12} />
+                    <span>{item.label}</span>
+                    {item.id === 'bookings' && bookingCount > 0 && (
+                      <span className="pill-badge">{bookingCount}</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
             {children}
           </main>
         </div>

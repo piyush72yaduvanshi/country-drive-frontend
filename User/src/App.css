@@ -4977,7 +4977,7 @@ img, svg, video, canvas, audio, iframe, embed, object {
 /* 8. Top Picks Carousel Section */
 @media (max-width: 1024px) {
   .top-picks-section {
-    padding: 34px 0 40px !important;
+    padding: 30px 0 36px !important;
   }
 
   .top-picks-inner {
@@ -4987,12 +4987,14 @@ img, svg, video, canvas, audio, iframe, embed, object {
   .top-picks-header {
     flex-direction: column !important;
     align-items: flex-start !important;
-    gap: 14px !important;
-    margin-bottom: 16px !important;
+    gap: 12px !important;
+    margin-bottom: 14px !important;
   }
 
   .top-picks-title {
-    font-size: clamp(26px, 6vw, 36px) !important;
+    font-size: clamp(24px, 5.8vw, 34px) !important;
+    font-family: 'Playfair Display', Georgia, serif !important;
+    line-height: 1.15 !important;
   }
 
   .top-picks-controls {
@@ -5000,6 +5002,39 @@ img, svg, video, canvas, audio, iframe, embed, object {
     display: flex !important;
     align-items: center !important;
     justify-content: space-between !important;
+    gap: 8px !important;
+  }
+
+  .top-picks-link {
+    padding: 8px 16px !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    border-radius: 999px !important;
+    background: #FFFFFF !important;
+    border: 1.5px solid #FF7A00 !important;
+    color: #FF7A00 !important;
+    box-shadow: 0 2px 8px rgba(255, 122, 0, 0.12) !important;
+    transition: all 0.2s ease !important;
+  }
+
+  .top-picks-nav {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+  }
+
+  .top-picks-btn {
+    width: 36px !important;
+    height: 36px !important;
+    border-radius: 50% !important;
+    background: #FFFFFF !important;
+    border: 1px solid #CBD5E1 !important;
+    color: #1E293B !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06) !important;
+    cursor: pointer !important;
   }
 
   .top-picks-carousel {
@@ -5019,103 +5054,163 @@ img, svg, video, canvas, audio, iframe, embed, object {
   .top-picks-track {
     display: flex !important;
     grid-template-columns: none !important;
-    gap: 14px !important;
+    gap: 12px !important;
     width: max-content !important;
   }
 
   .top-picks-card {
-    flex: 0 0 280px !important;
-    width: 280px !important;
-    min-width: 280px !important;
+    flex: 0 0 260px !important;
+    width: 260px !important;
+    min-width: 260px !important;
     scroll-snap-align: start !important;
-    padding: 14px !important;
-    border-radius: 18px !important;
+    padding: 12px !important;
+    border-radius: 16px !important;
+    background: #FFFFFF !important;
+    border: 1px solid #E2E8F0 !important;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05) !important;
   }
 
   .top-picks-card-media {
-    height: 140px !important;
+    height: 125px !important;
+    background: #F8FAFC !important;
+    border-radius: 12px !important;
+    padding: 6px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  .top-picks-vehicle-image {
+    max-height: 100% !important;
+    object-fit: contain !important;
   }
 
   .top-picks-card-name {
-    font-size: 16px !important;
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    margin: 6px 0 2px !important;
+    color: #0F172A !important;
   }
 
   .top-picks-price {
-    font-size: 15px !important;
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    color: #00D26A !important;
+    margin-bottom: 6px !important;
+  }
+
+  .top-picks-specs {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 4px 8px !important;
+    margin: 0 0 10px !important;
+    padding: 0 !important;
+    list-style: none !important;
+  }
+
+  .top-picks-spec {
+    font-size: 11px !important;
+    color: #64748B !important;
   }
 
   .top-picks-book-btn {
-    padding: 10px 14px !important;
+    padding: 8px 12px !important;
     font-size: 12.5px !important;
-    min-height: 40px !important;
+    font-weight: 700 !important;
+    min-height: 38px !important;
+    border-radius: 10px !important;
+    background: linear-gradient(135deg, #FF7A00 0%, #FF9E3D 100%) !important;
+    color: #FFFFFF !important;
+    border: none !important;
+    box-shadow: 0 3px 10px rgba(255, 122, 0, 0.25) !important;
   }
 }
 
 @media (max-width: 640px) {
   .top-picks-card {
-    flex: 0 0 min(84vw, 300px) !important;
-    width: min(84vw, 300px) !important;
-    min-width: min(84vw, 300px) !important;
+    flex: 0 0 240px !important;
+    width: 240px !important;
+    min-width: 240px !important;
   }
 }
 
 /* 9. Country Drive App Banner */
 @media (max-width: 900px) {
   .cd-app-banner {
+    position: relative !important;
     height: auto !important;
-    min-height: 390px !important;
+    min-height: 370px !important;
     background-size: cover !important;
-    background-position: 80% center !important;
-    padding: 36px 18px 42px !important;
+    background-position: 75% center !important;
+    padding: 30px 18px 36px !important;
     border-radius: 20px !important;
-    margin: 24px 16px !important;
-    width: calc(100% - 32px) !important;
+    margin: 20px 14px !important;
+    width: calc(100% - 28px) !important;
     box-sizing: border-box !important;
+    overflow: hidden !important;
   }
 
   .cd-app-banner::before {
+    content: "" !important;
+    position: absolute !important;
+    inset: 0 !important;
     background: linear-gradient(
       180deg,
-      rgba(2, 18, 33, 0.92) 0%,
-      rgba(2, 18, 33, 0.82) 55%,
-      rgba(2, 18, 33, 0.94) 100%
+      rgba(2, 18, 33, 0.94) 0%,
+      rgba(2, 18, 33, 0.88) 55%,
+      rgba(2, 18, 33, 0.96) 100%
     ) !important;
+    z-index: 1 !important;
   }
 
   .cd-app-banner-content {
+    position: relative !important;
+    z-index: 2 !important;
     margin-left: 0 !important;
     transform: none !important;
     max-width: 100% !important;
+    text-align: left !important;
+  }
+
+  .cd-app-banner-tag {
+    color: #FFA542 !important;
+    font-size: 11px !important;
+    letter-spacing: 1.5px !important;
+    font-weight: 800 !important;
+    margin-bottom: 8px !important;
   }
 
   .cd-app-banner-title {
-    font-size: clamp(24px, 6.2vw, 36px) !important;
-    line-height: 1.1 !important;
+    font-size: clamp(23px, 6.2vw, 32px) !important;
+    line-height: 1.15 !important;
+    font-family: 'Playfair Display', Georgia, serif !important;
+    margin: 0 0 10px !important;
   }
 
   .cd-app-banner-desc {
-    font-size: 14px !important;
-    line-height: 1.5 !important;
-    margin: 12px 0 16px !important;
+    font-size: 13.5px !important;
+    line-height: 1.45 !important;
+    color: rgba(255, 255, 255, 0.86) !important;
+    margin: 0 0 14px !important;
   }
 
   .app-highlights {
     display: flex !important;
     flex-wrap: wrap !important;
     gap: 8px !important;
-    margin: 16px 0 !important;
+    margin: 12px 0 18px !important;
   }
 
   .app-highlight-item {
     display: inline-flex !important;
     align-items: center !important;
     gap: 6px !important;
-    background: rgba(255, 255, 255, 0.12) !important;
+    background: rgba(255, 255, 255, 0.14) !important;
     backdrop-filter: blur(8px) !important;
-    border: 1px solid rgba(255, 255, 255, 0.22) !important;
+    border: 1px solid rgba(255, 255, 255, 0.25) !important;
     border-radius: 999px !important;
-    padding: 6px 12px !important;
-    font-size: 12px !important;
+    padding: 5px 11px !important;
+    font-size: 11.5px !important;
     color: #FFFFFF !important;
   }
 
@@ -5124,17 +5219,17 @@ img, svg, video, canvas, audio, iframe, embed, object {
     flex-direction: column !important;
     gap: 10px !important;
     width: 100% !important;
-    max-width: 320px !important;
-    margin-top: 20px !important;
+    max-width: 290px !important;
+    margin-top: 14px !important;
   }
 
   .btn-app-download {
     width: 100% !important;
-    min-height: 44px !important;
+    min-height: 42px !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    font-size: 13px !important;
+    font-size: 12.5px !important;
     font-weight: 700 !important;
     border-radius: 12px !important;
     background: #FFFFFF !important;
@@ -7879,6 +7974,276 @@ img, svg, video, canvas, audio, iframe, embed, object {
     box-sizing: border-box;
   }
 }
+
+/* ========================================================
+   USER ACCOUNT MOBILE MENU (IMAGE 3 UX) & ACTIVE SUBNAV
+   ======================================================== */
+.account-mobile-menu-view {
+  display: none;
+}
+
+.account-mobile-active-header,
+.account-mobile-tabs-scroll {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  .account-mobile-menu-view {
+    display: block;
+    width: 100%;
+    margin-top: 10px;
+  }
+
+  .account-grid.hidden-on-mobile {
+    display: none !important;
+  }
+
+  .account-mobile-menu-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 18px;
+    padding: 16px 14px;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.04);
+  }
+
+  .account-mobile-menu-heading {
+    display: block;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: #94A3B8;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    padding: 0 4px;
+  }
+
+  .account-mobile-menu-items {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .account-mobile-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 14px;
+    border: 1px solid #F1F5F9;
+    background: #FAFAFC;
+    transition: all 0.2s ease;
+    text-align: left;
+    width: 100%;
+    cursor: pointer;
+  }
+
+  .account-mobile-menu-item:hover,
+  .account-mobile-menu-item:active {
+    background: #F1F5F9;
+    border-color: #CBD5E1;
+    transform: translateY(-1px);
+  }
+
+  .account-mobile-item-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .account-mobile-item-icon.wrap-personal { background: #EFF6FF; color: #2563EB; }
+  .account-mobile-item-icon.wrap-subscription { background: #FEF3C7; color: #D97706; }
+  .account-mobile-item-icon.wrap-bookings { background: #ECFDF5; color: #059669; }
+  .account-mobile-item-icon.wrap-saved { background: #FEE2E2; color: #DC2626; }
+  .account-mobile-item-icon.wrap-kyc { background: #F0FDF4; color: #16A34A; }
+  .account-mobile-item-icon.wrap-emergency { background: #F5F3FF; color: #7C3AED; }
+  .account-mobile-item-icon.wrap-security { background: #F8FAFC; color: #475569; }
+  .account-mobile-item-icon.wrap-preferences { background: #FFFBEB; color: #B45309; }
+
+  .account-mobile-item-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .account-mobile-item-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 2px;
+  }
+
+  .account-mobile-item-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #1E293B;
+  }
+
+  .account-mobile-item-subtitle {
+    display: block;
+    font-size: 11.5px;
+    color: #64748B;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mobile-item-badge {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 7px;
+    border-radius: 6px;
+  }
+  .mobile-item-badge.bookings { background: #EFF6FF; color: #2563EB; }
+  .mobile-item-badge.saved { background: #FEE2E2; color: #DC2626; }
+  .mobile-item-badge.kyc.verified { background: #ECFDF5; color: #059669; }
+  .mobile-item-badge.kyc.pending { background: #FEF3C7; color: #D97706; }
+
+  .account-mobile-item-arrow {
+    color: #94A3B8;
+    flex-shrink: 0;
+  }
+
+  .account-mobile-menu-actions {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid #F1F5F9;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .account-mobile-kyc-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 14px;
+    border-radius: 12px;
+    background: #FFF7ED;
+    border: 1px solid #FFEDD5;
+    color: #C2410C;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .account-mobile-signout-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px 14px;
+    border-radius: 12px;
+    background: #FEF2F2;
+    border: 1px solid #FEE2E2;
+    color: #DC2626;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    width: 100%;
+  }
+
+  /* When inside a section on mobile: Header & Tabs */
+  .account-mobile-active-header {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    padding: 8px 12px;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 14px;
+  }
+
+  .account-mobile-back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #F1F5F9;
+    color: #1E293B;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 10px;
+    border: 1px solid #E2E8F0;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .account-mobile-back-btn:hover {
+    background: #E2E8F0;
+  }
+
+  .account-mobile-active-section-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #0F172A;
+    font-family: 'Playfair Display', Georgia, serif;
+  }
+
+  .account-mobile-tabs-scroll {
+    display: flex !important;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    margin-bottom: 14px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .account-mobile-tabs-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  .account-mobile-tab-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    background: #FFFFFF;
+    color: #64748B;
+    border: 1px solid #E2E8F0;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .account-mobile-tab-pill.active {
+    background: #FF7A00;
+    color: #FFFFFF;
+    border-color: #FF7A00;
+  }
+
+  .account-mobile-tab-pill .pill-badge {
+    background: rgba(0, 0, 0, 0.08);
+    padding: 1px 5px;
+    border-radius: 6px;
+    font-size: 10px;
+  }
+
+  .account-mobile-tab-pill.active .pill-badge {
+    background: rgba(255, 255, 255, 0.25);
+    color: #FFFFFF;
+  }
+}
+
+@media (min-width: 1024px) {
+  .account-mobile-menu-view,
+  .account-mobile-active-header,
+  .account-mobile-tabs-scroll {
+    display: none !important;
+  }
+  .account-grid.hidden-on-mobile {
+    display: grid !important;
+  }
+}
+
 /* Legal and trust pages */
 .legal-page {
   min-height: 70vh;

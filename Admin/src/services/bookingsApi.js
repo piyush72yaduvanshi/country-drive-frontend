@@ -103,4 +103,11 @@ export const bookingsApi = {
       notes,
     });
   },
+
+  /**
+   * Get full rental & inspection session details: GET /api/v1/rentals/:bookingId
+   */
+  async getRentalDetails(bookingId) {
+    return apiClient.get(`/rentals/${bookingId}`);
+  },
 };

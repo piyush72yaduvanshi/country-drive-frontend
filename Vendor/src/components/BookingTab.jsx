@@ -15,8 +15,25 @@ import {
   FileText,
   DollarSign,
   ChevronRight,
-  RefreshCw
+  RefreshCw,
+  Camera,
+  CheckCircle2,
+  Maximize2
 } from 'lucide-react';
+
+const normalizeMediaUrl = (url) => {
+  if (!url || typeof url !== 'string') return url;
+  const raw = url.trim();
+  if (!raw) return '';
+  if (raw.startsWith('data:') || raw.startsWith('blob:')) return raw;
+  if (raw.startsWith('/')) return raw;
+  const assetMatch = raw.match(/\/rental-vehicle-assets\/[^\s"')]+/i);
+  if (assetMatch) return assetMatch[0];
+  const host = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
+  return raw
+    .replace(/http:\/\/host\.docker\.internal:9000/g, `http://${host}:9000`)
+    .replace(/http:\/\/minio:9000/g, `http://${host}:9000`);
+};
 
 const EMPTY_BOOKINGS = [];
 
@@ -38,6 +55,7 @@ export default function BookingsTab({
   const [bookingDetails, setBookingDetails] = useState(null);
   const [detailsError, setDetailsError] = useState('');
   const [detailsLoading, setDetailsLoading] = useState(false);
+  const [previewPhoto, setPreviewPhoto] = useState(null);
 
   const formatCurrency = (amount) =>
     Number(amount || 0).toLocaleString('en-IN');
@@ -566,28 +584,204 @@ export default function BookingsTab({
             </div>
 
             {/* Section 4: Pickup & Inspection Metrics */}
-            <div className="space-y-3">
-              <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Pickup & Inspection Audit</h4>
-              <div className="grid grid-cols-2 gap-3 text-xs">
-                <div className="rounded-lg border p-3 bg-slate-50">
-                  <span className="text-slate-500">Start Odometer</span>
-                  <p className="font-mono font-bold text-slate-800 mt-1">
-                    {bookingDetails?.rental?.rentalSession?.startOdometer != null
-                      ? `${bookingDetails.rental.rentalSession.startOdometer} KM`
-                      : 'Not recorded'}
-                  </p>
-                </div>
+            {(() => {
+              const rentalSession = bookingDetails?.rental?.rentalSession;
+              const allInspections = rentalSession?.inspections || [];
+              const pickupInsp = allInspections.find((i) => i.inspectionType === 'PICKUP');
+              const returnInsp = allInspections.find((i) => i.inspectionType === 'RETURN');
+              const pickupPhotos = pickupInsp?.media || [];
+              const returnPhotos = returnInsp?.media || [];
+              const damageReports = bookingDetails?.rental?.damageReports || rentalSession?.damageReports || [];
 
-                <div className="rounded-lg border p-3 bg-slate-50">
-                  <span className="text-slate-500">Start Fuel / Charge</span>
-                  <p className="font-bold text-slate-800 mt-1">
-                    {bookingDetails?.rental?.rentalSession?.startFuelLevel != null
-                      ? `${bookingDetails.rental.rentalSession.startFuelLevel}%`
-                      : 'Not recorded'}
-                  </p>
+              const REQUIRED_CATEGORIES = [
+                { key: 'FRONT', label: 'Front Exterior' },
+                { key: 'REAR', label: 'Rear Exterior' },
+                { key: 'LEFT', label: 'Left Side' },
+                { key: 'RIGHT', label: 'Right Side' },
+                { key: 'INTERIOR_DASHBOARD', label: 'Dashboard & Console' },
+                { key: 'INTERIOR_SEATS', label: 'Seats & Cabin' },
+              ];
+
+              return (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                      <Camera className="h-3.5 w-3.5 text-emerald-600" />
+                      <span>Pickup & Inspection Audit</span>
+                    </h4>
+                    {pickupPhotos.length > 0 && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 border border-emerald-200">
+                        <CheckCircle2 className="h-3 w-3" /> {pickupPhotos.length}/6 Photos
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+                    <div className="rounded-lg border p-2.5 bg-slate-50">
+                      <span className="text-slate-500 text-[11px]">Start Odometer</span>
+                      <p className="font-mono font-bold text-slate-800 mt-0.5">
+                        {rentalSession?.startOdometer != null ? `${rentalSession.startOdometer} KM` : 'Pending'}
+                      </p>
+                    </div>
+
+                    <div className="rounded-lg border p-2.5 bg-slate-50">
+                      <span className="text-slate-500 text-[11px]">Start Fuel / Charge</span>
+                      <p className="font-bold text-slate-800 mt-0.5">
+                        {rentalSession?.startFuelLevel != null ? `${rentalSession.startFuelLevel}%` : 'Pending'}
+                      </p>
+                    </div>
+
+                    <div className="rounded-lg border p-2.5 bg-slate-50">
+                      <span className="text-slate-500 text-[11px]">Return Odometer</span>
+                      <p className="font-mono font-bold text-slate-800 mt-0.5">
+                        {rentalSession?.endOdometer != null ? `${rentalSession.endOdometer} KM` : 'Pending'}
+                      </p>
+                    </div>
+
+                    <div className="rounded-lg border p-2.5 bg-slate-50">
+                      <span className="text-slate-500 text-[11px]">Return Fuel</span>
+                      <p className="font-bold text-slate-800 mt-0.5">
+                        {rentalSession?.endFuelLevel != null ? `${rentalSession.endFuelLevel}%` : 'Pending'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Pickup Photos Grid */}
+                  <div className="rounded-xl border border-slate-200 bg-white p-3 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-slate-800">
+                        Pickup Verification Photos ({pickupPhotos.length}/6)
+                      </span>
+                      {pickupInsp?.inspectedAt && (
+                        <span className="text-[10px] text-slate-500">
+                          {new Date(pickupInsp.inspectedAt).toLocaleString('en-IN')}
+                        </span>
+                      )}
+                    </div>
+
+                    {pickupPhotos.length === 0 ? (
+                      <div className="rounded-lg border border-dashed border-slate-200 p-4 text-center text-xs text-slate-400">
+                        No inspection photos uploaded yet. When customer or host completes the pickup inspection checklist, photos will be displayed here.
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                        {REQUIRED_CATEGORIES.map((cat) => {
+                          const media = pickupPhotos.find((m) => m.category === cat.key) || pickupPhotos.find((m) => m.category?.includes(cat.key));
+                          const src = media?.fileUrl ? normalizeMediaUrl(media.fileUrl) : null;
+
+                          return (
+                            <div
+                              key={cat.key}
+                              className={`rounded-lg border p-1.5 flex flex-col justify-between transition-all ${
+                                src
+                                  ? 'border-slate-200 bg-slate-50/50 hover:border-emerald-300'
+                                  : 'border-dashed border-slate-200 bg-slate-50/20'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between text-[10px] font-medium text-slate-700 mb-1 px-0.5">
+                                <span className="truncate">{cat.label}</span>
+                                {src ? (
+                                  <span className="text-[9px] text-emerald-600 font-bold">✓</span>
+                                ) : (
+                                  <span className="text-[9px] text-slate-400">—</span>
+                                )}
+                              </div>
+
+                              <div className="relative aspect-video w-full rounded bg-slate-100 overflow-hidden flex items-center justify-center">
+                                {src ? (
+                                  <>
+                                    <img
+                                      src={src}
+                                      alt={cat.label}
+                                      className="h-full w-full object-cover cursor-pointer hover:scale-105 transition-transform"
+                                      onClick={() => setPreviewPhoto({ url: src, label: `Pickup: ${cat.label}` })}
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => setPreviewPhoto({ url: src, label: `Pickup: ${cat.label}` })}
+                                      className="absolute bottom-1 right-1 p-1 rounded bg-black/60 text-white hover:bg-black"
+                                    >
+                                      <Maximize2 className="h-2.5 w-2.5" />
+                                    </button>
+                                  </>
+                                ) : (
+                                  <Camera className="h-4 w-4 text-slate-300" />
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Return Photos Grid (if any) */}
+                  {returnPhotos.length > 0 && (
+                    <div className="rounded-xl border border-slate-200 bg-white p-3 space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-semibold text-slate-800">
+                          Return Inspection Photos ({returnPhotos.length})
+                        </span>
+                        {returnInsp?.inspectedAt && (
+                          <span className="text-[10px] text-slate-500">
+                            {new Date(returnInsp.inspectedAt).toLocaleString('en-IN')}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                        {returnPhotos.map((photo, idx) => {
+                          const src = normalizeMediaUrl(photo.fileUrl);
+                          return (
+                            <div key={photo.id || idx} className="rounded-lg border border-slate-200 bg-slate-50/50 p-1.5">
+                              <span className="text-[10px] font-medium text-slate-700 block mb-1 truncate">
+                                {photo.category || photo.caption || `Return Photo ${idx + 1}`}
+                              </span>
+                              <div className="relative aspect-video w-full rounded bg-slate-100 overflow-hidden">
+                                <img
+                                  src={src}
+                                  alt="Return inspection"
+                                  className="h-full w-full object-cover cursor-pointer hover:scale-105 transition-transform"
+                                  onClick={() => setPreviewPhoto({ url: src, label: `Return: ${photo.caption || photo.category || 'Inspection'}` })}
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => setPreviewPhoto({ url: src, label: `Return: ${photo.caption || photo.category || 'Inspection'}` })}
+                                  className="absolute bottom-1 right-1 p-1 rounded bg-black/60 text-white"
+                                >
+                                  <Maximize2 className="h-2.5 w-2.5" />
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Damage Reports */}
+                  {damageReports.length > 0 && (
+                    <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 space-y-2 text-xs">
+                      <span className="font-bold text-rose-800 flex items-center gap-1.5">
+                        <AlertTriangle className="h-3.5 w-3.5 text-rose-600" />
+                        <span>Reported Vehicle Damages ({damageReports.length})</span>
+                      </span>
+                      {damageReports.map((dmg, idx) => (
+                        <div key={dmg.id || idx} className="rounded-lg bg-white p-2 border border-rose-100 text-slate-700">
+                          <div className="font-semibold text-rose-900">{dmg.damageType} • {dmg.severity}</div>
+                          <div>{dmg.description}</div>
+                          {dmg.estimatedCost > 0 && (
+                            <div className="font-mono text-rose-700 font-bold mt-1">
+                              Repair Estimate: ₹{Number(dmg.estimatedCost).toLocaleString('en-IN')}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              </div>
-            </div>
+              );
+            })()}
 
             {/* Section 5: Extra Usage & Dispute Status */}
             {selectedBooking.status === 'DISPUTED' ? (
@@ -622,6 +816,40 @@ export default function BookingsTab({
                   {selectedBooking.status === 'CONFIRMED' ? 'Start Pickup Inspection' : 'Start Return Inspection'}
                 </button>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Lightbox Modal for Inspection Photos */}
+      {previewPhoto && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm"
+          onClick={() => setPreviewPhoto(null)}
+        >
+          <div
+            className="relative max-h-[90vh] max-w-4xl w-full rounded-2xl bg-white p-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b pb-3 text-slate-800 text-xs font-bold">
+              <span className="flex items-center gap-1.5 text-emerald-700">
+                <Camera className="h-4 w-4" />
+                <span>{previewPhoto.label || 'Inspection Photo'}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setPreviewPhoto(null)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="flex items-center justify-center p-3">
+              <img
+                src={previewPhoto.url}
+                alt="Inspection Preview"
+                className="max-h-[75vh] max-w-full rounded-xl object-contain border"
+              />
             </div>
           </div>
         </div>
