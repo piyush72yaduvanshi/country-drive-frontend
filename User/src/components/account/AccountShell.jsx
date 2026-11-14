@@ -441,8 +441,6 @@ export default function AccountShell({ activeTab, onSelectTab, children }) {
           </main>
         </div>
 
-        {/* Mobile App-Style Bottom Tab Bar (<1024px) */}
-        <MobileBottomBar />
       </div>
     </div>
   );

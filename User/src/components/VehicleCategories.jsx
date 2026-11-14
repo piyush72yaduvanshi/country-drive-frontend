@@ -1,9 +1,22 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { exploreCategories } from '../data/mockData';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 
 export default function VehicleCategories({ onSelectCategory, onViewAll }) {
   const categoryScrollRef = useRef(null);
+  const [autoPaused, setAutoPaused] = useState(false);
+
+  useEffect(() => {
+    if (autoPaused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const timer = window.setInterval(() => {
+      const carousel = categoryScrollRef.current;
+      if (!carousel || carousel.scrollWidth <= carousel.clientWidth + 8) return;
+      const maxScroll = carousel.scrollWidth - carousel.clientWidth;
+      const nextLeft = carousel.scrollLeft - 1;
+      carousel.scrollLeft = nextLeft < 1 ? maxScroll : nextLeft;
+    }, 16);
+    return () => window.clearInterval(timer);
+  }, [autoPaused]);
 
   const scrollCategories = (direction) => {
     if (categoryScrollRef.current) {
@@ -71,7 +84,17 @@ export default function VehicleCategories({ onSelectCategory, onViewAll }) {
           </div>
         </div>
 
-        <div className="explore-cards-grid" ref={categoryScrollRef}>
+        <div
+          className="explore-cards-grid"
+          ref={categoryScrollRef}
+          onMouseEnter={() => setAutoPaused(true)}
+          onMouseLeave={() => setAutoPaused(false)}
+          onTouchStart={() => setAutoPaused(true)}
+          onTouchEnd={() => setAutoPaused(false)}
+          onFocusCapture={() => setAutoPaused(true)}
+          onBlurCapture={() => setAutoPaused(false)}
+          aria-label="Vehicle categories"
+        >
           {exploreCategories.map((cat) => (
             <div
               key={cat.name}

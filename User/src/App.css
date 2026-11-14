@@ -9404,3 +9404,7 @@ img, svg, video, canvas, audio, iframe, embed, object {
   .city-select-box, .nearby-gps-btn { grid-column: 1; justify-self: stretch; width: 100%; }
   .nearby-gps-btn { justify-content: center !important; }
 }
+
+@media (max-width: 1023px) {
+  .account-page { padding-bottom: 48px !important; }
+}
