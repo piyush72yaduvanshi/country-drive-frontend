@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef } from 'react';
 import { topPicks } from '../data/mockData';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import VehicleImage from './vehicle/VehicleImage';
@@ -29,7 +29,6 @@ function cleanBadge(badge) {
 
 export default function TopPicks({ vehicles = [], onBookVehicle, onViewAll }) {
   const carouselRef = useRef(null);
-  const [autoPaused, setAutoPaused] = useState(false);
 
   const scroll = (direction) => {
     if (carouselRef.current) {
@@ -50,18 +49,6 @@ export default function TopPicks({ vehicles = [], onBookVehicle, onViewAll }) {
   const seenNames = new Set(cleanLiveVehicles.map((v) => v.name.toLowerCase().trim()));
   const fallbackVehicles = topPicks.filter((p) => !seenNames.has(p.name.toLowerCase().trim()));
   const displayList = [...cleanLiveVehicles, ...fallbackVehicles].slice(0, 6);
-
-  useEffect(() => {
-    if (autoPaused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
-    const timer = window.setInterval(() => {
-      const carousel = carouselRef.current;
-      if (!carousel || carousel.scrollWidth <= carousel.clientWidth + 8) return;
-      const atEnd = carousel.scrollLeft + carousel.clientWidth >= carousel.scrollWidth - 12;
-      if (atEnd) carousel.scrollTo({ left: 0, behavior: 'smooth' });
-      else carousel.scrollBy({ left: Math.min(280, carousel.clientWidth * 0.75), behavior: 'smooth' });
-    }, 3500);
-    return () => window.clearInterval(timer);
-  }, [autoPaused, displayList.length]);
 
   if (!displayList || displayList.length === 0) {
     return null;
@@ -109,12 +96,6 @@ export default function TopPicks({ vehicles = [], onBookVehicle, onViewAll }) {
           className="top-picks-carousel"
           ref={carouselRef}
           aria-label="Top picks vehicle carousel"
-          onMouseEnter={() => setAutoPaused(true)}
-          onMouseLeave={() => setAutoPaused(false)}
-          onTouchStart={() => setAutoPaused(true)}
-          onTouchEnd={() => setAutoPaused(false)}
-          onFocusCapture={() => setAutoPaused(true)}
-          onBlurCapture={() => setAutoPaused(false)}
         >
           <div className="top-picks-track">
             {displayList.map((vehicle) => {

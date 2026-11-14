@@ -15,10 +15,7 @@ export default function Hero() {
           Your Journey,<br />
           <span>Your Way.</span>
         </h1>
-        <p className="hero-desc">
-          Rent Scooty, Bike, Car, EV, Hybrid, Diesel or Petrol
-          from trusted owners near you. Available on hourly basis.
-        </p>
+        
         <div className="hero-benefits">
           {benefits.map((b, index) => (
             <div className="benefit-item" key={index}>
