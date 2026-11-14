@@ -110,6 +110,8 @@
   padding-top: 8px;
 }
 
+.mobile-bottom-nav { display: none; }
+
 .mobile-drawer-btn {
   display: flex !important;
   width: 100%;
@@ -1691,6 +1693,49 @@
     padding-left: 0;
     padding-top: 10px;
     width: 100%;
+  }
+}
+
+@media (max-width: 767px) {
+  .vehicles-hero-header { padding: 84px 0 26px !important; }
+  .vehicles-hero-header .section-inner { padding: 0 16px !important; }
+  .vehicles-page-title { font-size: clamp(30px, 8vw, 38px) !important; line-height: 1.08 !important; margin: 8px 0 10px !important; }
+  .vehicles-page-desc { font-size: 14px !important; line-height: 1.45 !important; margin: 0 auto 18px !important; }
+  .vehicles-search-panel {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    gap: 0 10px !important;
+    padding: 12px !important;
+    border-radius: 18px !important;
+    text-align: left;
+  }
+  .search-input-box {
+    grid-column: 1 / -1;
+    min-width: 0;
+    padding: 2px 2px 11px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .search-input-box input { min-width: 0; font-size: 14px !important; }
+  .city-select-box {
+    grid-column: 1;
+    display: flex !important;
+    justify-content: space-between;
+    gap: 6px !important;
+    border: 0 !important;
+    padding: 12px 0 0 !important;
+    width: auto !important;
+    min-width: 0;
+    font-size: 12px !important;
+  }
+  .city-select-box select { max-width: 150px; font-size: 12px !important; }
+  .nearby-gps-btn {
+    grid-column: 2;
+    justify-self: end;
+    margin-top: 8px;
+    min-height: 40px !important;
+    padding: 8px 11px !important;
+    gap: 5px !important;
+    font-size: 12px !important;
   }
 }
 
@@ -9074,4 +9119,195 @@ img, svg, video, canvas, audio, iframe, embed, object {
 .return-end-trip-btn:disabled {
   cursor: not-allowed !important;
   opacity: 0.75 !important;
+}
+
+/* My Bookings cards: stack content into readable rows on phones. */
+@media (max-width: 600px) {
+  .account-bookings-stack {
+    gap: 14px !important;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .account-booking-card {
+    display: grid !important;
+    grid-template-columns: 72px minmax(0, 1fr) !important;
+    grid-template-areas:
+      "image details"
+      "side side";
+    align-items: start !important;
+    gap: 14px 12px !important;
+    width: 100%;
+    min-width: 0 !important;
+    padding: 14px !important;
+    border-radius: 16px !important;
+    box-sizing: border-box !important;
+  }
+
+  .booking-card-main {
+    display: contents !important;
+  }
+
+  .booking-card-thumb-wrap {
+    grid-area: image;
+    width: 72px !important;
+    height: 72px !important;
+    margin: 0 !important;
+    border-radius: 12px !important;
+  }
+
+  .booking-card-thumb { object-fit: contain !important; }
+
+  .booking-card-details {
+    grid-area: details;
+    width: 100%;
+    min-width: 0 !important;
+    overflow-wrap: anywhere;
+  }
+
+  .booking-card-meta-row {
+    align-items: flex-start !important;
+    gap: 6px !important;
+    margin-bottom: 7px !important;
+  }
+
+  .booking-ref-badge {
+    max-width: 100%;
+    font-size: 10px !important;
+    line-height: 1.35 !important;
+    overflow-wrap: anywhere;
+  }
+
+  .booking-status-badge { flex: 0 0 auto; font-size: 10px !important; }
+
+  .booking-vehicle-title {
+    font-size: 16px !important;
+    line-height: 1.25 !important;
+    margin: 0 0 8px !important;
+    overflow-wrap: anywhere;
+  }
+
+  .booking-meta-chips {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 7px !important;
+    font-size: 12px !important;
+    line-height: 1.4 !important;
+  }
+
+  .booking-chip {
+    min-width: 0;
+    align-items: flex-start !important;
+    overflow-wrap: anywhere;
+  }
+
+  .booking-chip svg { flex: 0 0 13px; margin-top: 1px; }
+
+  .booking-card-side {
+    grid-area: side;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 12px !important;
+    width: 100%;
+    min-width: 0;
+    margin: 0 !important;
+    padding-top: 12px !important;
+    border-top: 1px solid #E2E8F0;
+    box-sizing: border-box;
+  }
+
+  .booking-price-summary {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    align-items: center;
+    column-gap: 8px;
+    width: 100%;
+    min-width: 0 !important;
+    text-align: left !important;
+  }
+
+  .booking-price-label { font-size: 12px !important; }
+  .booking-price-val { grid-column: 2; grid-row: 1 / span 2; font-size: 19px !important; white-space: nowrap; }
+  .booking-deposit-label { grid-column: 1; font-size: 11px !important; line-height: 1.35 !important; overflow-wrap: anywhere; }
+
+  .booking-card-actions {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)) !important;
+    gap: 8px !important;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .booking-card-actions > a,
+  .booking-card-actions .account-btn-secondary,
+  .booking-card-actions .account-btn-primary-small {
+    display: flex !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 44px !important;
+    margin: 0 !important;
+    padding: 10px 12px !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+    white-space: normal !important;
+    text-align: center !important;
+    font-size: 12px !important;
+    line-height: 1.25 !important;
+  }
+}
+
+@media (max-width: 360px) {
+  .account-booking-card { grid-template-columns: 60px minmax(0, 1fr) !important; padding: 12px !important; gap: 12px 10px !important; }
+  .booking-card-thumb-wrap { width: 60px !important; height: 60px !important; }
+  .booking-card-actions { grid-template-columns: minmax(0, 1fr) !important; }
+  .booking-price-val { font-size: 17px !important; }
+}
+
+@media (max-width: 767px) {
+  body { padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
+  .mobile-bottom-nav {
+    position: fixed; z-index: 1001; left: 0; right: 0; bottom: 0;
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+    min-height: 62px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    background: rgba(255,255,255,.97); border-top: 1px solid #e2e8f0;
+    box-shadow: 0 -6px 22px rgba(15,23,42,.08); backdrop-filter: blur(14px); box-sizing: content-box;
+  }
+  .mobile-bottom-nav-item {
+    display: flex; min-width: 0; min-height: 48px; flex-direction: column;
+    align-items: center; justify-content: center; gap: 3px; color: #64748b;
+    text-decoration: none; font-size: 10px; line-height: 1.1; font-weight: 650;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .mobile-bottom-nav-item.active { color: #ff7900; }
+  .mobile-bottom-nav-item.active svg { stroke-width: 2.6; }
+  .mobile-bottom-nav-item svg { flex-shrink: 0; }
+  .header.header-hidden { transform: none !important; }
+  #fleet-preview .vehicles-grid { gap: 14px !important; padding: 8px 18px 20px !important; margin: 0 -18px !important; scroll-padding-left: 18px; }
+  #fleet-preview .vehicle-card-v2 { flex: 0 0 min(84vw, 340px) !important; width: min(84vw, 340px) !important; min-width: min(84vw, 340px) !important; max-width: 340px !important; padding: 15px !important; }
+  #fleet-preview .vehicle-card-image-box { height: clamp(150px, 46vw, 190px) !important; }
+  #fleet-preview .vehicle-card-actions-row { flex-direction: row !important; }
+  #fleet-preview .vehicle-card-actions-row > * { min-width: 0; flex: 1; }
+  #fleet-preview .vehicle-view-details-btn, #fleet-preview .vehicle-book-btn { min-height: 44px !important; padding: 10px 8px !important; font-size: 12px !important; }
+  .catalog-section .section-inner { padding-left: 18px !important; padding-right: 18px !important; }
+  .vehicles-hero-header { padding: 84px 0 26px !important; }
+  .vehicles-hero-header .section-inner { padding: 0 16px !important; }
+  .vehicles-page-title { font-size: clamp(30px, 8vw, 38px) !important; line-height: 1.08 !important; margin: 8px 0 10px !important; }
+  .vehicles-page-desc { font-size: 14px !important; line-height: 1.45 !important; margin: 0 auto 18px !important; }
+  .vehicles-search-panel { display: grid !important; grid-template-columns: minmax(0, 1fr) auto !important; gap: 0 10px !important; padding: 12px !important; border-radius: 18px !important; text-align: left; }
+  .search-input-box { grid-column: 1 / -1; min-width: 0; padding: 2px 2px 11px; border-bottom: 1px solid #e2e8f0; }
+  .search-input-box input { min-width: 0; font-size: 14px !important; }
+  .city-select-box { grid-column: 1; display: flex !important; justify-content: space-between; gap: 6px !important; border: 0 !important; padding: 12px 0 0 !important; width: auto !important; min-width: 0; font-size: 12px !important; }
+  .city-select-box select { max-width: 150px; font-size: 12px !important; }
+  .nearby-gps-btn { grid-column: 2; justify-self: end; margin-top: 8px; min-height: 40px !important; padding: 8px 11px !important; gap: 5px !important; font-size: 12px !important; }
+}
+
+@media (max-width: 380px) {
+  .mobile-bottom-nav { padding-left: 4px; padding-right: 4px; }
+  .mobile-bottom-nav-item { font-size: 9px; }
+  #fleet-preview .vehicle-card-actions-row { flex-direction: column !important; }
+  #fleet-preview .vehicle-card-actions-row > * { width: 100%; }
+  .vehicles-search-panel { grid-template-columns: minmax(0, 1fr) !important; }
+  .city-select-box, .nearby-gps-btn { grid-column: 1; justify-self: stretch; width: 100%; }
+  .nearby-gps-btn { justify-content: center !important; }
 }

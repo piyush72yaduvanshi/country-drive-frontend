@@ -3,12 +3,36 @@ import { topPicks } from '../data/mockData';
 import { ArrowLeft, ArrowRight, ChevronRight } from 'lucide-react';
 import VehicleImage from './vehicle/VehicleImage';
 
+// Helper to filter out dummy/test vehicles from appearing on client-facing Top Picks
+function isCleanVehicle(v) {
+  if (!v || !v.name) return false;
+  const name = v.name.trim();
+  // Filter out short junk or test strings
+  if (name.length < 3) return false;
+  if (/^[0-9\s\-_]+$/.test(name)) return false; // purely numbers/symbols e.g. "365 756 564"
+  if (/^(dcs|ed3s2e|xr3fec|zws|test|dummy|demo|temp|asdf)/i.test(name)) return false;
+  if (/\b(dcs|xr3fec|ed3s2e|zws)\b/i.test(name)) return false;
+  if (/^([a-z])\s+\1\s+\1$/i.test(name)) return false; // "g g g" or "s s s"
+  // Check price sanity if numeric
+  if (typeof v.price === 'number' && v.price > 0 && v.price < 49) return false;
+  return true;
+}
+
+// Clean up badges (remove cryptic icons or test badges like "Ps")
+function cleanBadge(badge) {
+  if (!badge || typeof badge !== 'string') return null;
+  const b = badge.trim();
+  if (b.length <= 2 && b.toUpperCase() !== 'EV' && b.toUpperCase() !== '4X4') return null;
+  if (/^(ps|test|temp|dummy|demo)$/i.test(b)) return null;
+  return b;
+}
+
 export default function TopPicks({ vehicles = [], onBookVehicle, onViewAll }) {
   const carouselRef = useRef(null);
 
   const scroll = (direction) => {
     if (carouselRef.current) {
-      const scrollAmount = 320;
+      const scrollAmount = carouselRef.current.clientWidth > 768 ? 300 : 280;
       carouselRef.current.scrollBy({
         left: direction === 'next' ? scrollAmount : -scrollAmount,
         behavior: 'smooth'
@@ -16,8 +40,16 @@ export default function TopPicks({ vehicles = [], onBookVehicle, onViewAll }) {
     }
   };
 
-  const rawList = Array.isArray(vehicles) && vehicles.length > 0 ? vehicles : topPicks;
-  const displayList = rawList.filter((v) => (!v.status || v.status === 'AVAILABLE') && v.isAvailable !== false);
+  // 1. Filter live vehicles to keep only clean, showroom-ready vehicles
+  const cleanLiveVehicles = Array.isArray(vehicles)
+    ? vehicles.filter((v) => (!v.status || v.status === 'AVAILABLE') && v.isAvailable !== false && isCleanVehicle(v))
+    : [];
+
+  // 2. Supplement with curated showroom topPicks so clients always see 4-5 high quality vehicles
+  const seenNames = new Set(cleanLiveVehicles.map((v) => v.name.toLowerCase().trim()));
+  const fallbackVehicles = topPicks.filter((p) => !seenNames.has(p.name.toLowerCase().trim()));
+  const displayList = [...cleanLiveVehicles, ...fallbackVehicles].slice(0, 6);
+
   if (!displayList || displayList.length === 0) {
     return null;
   }
@@ -28,7 +60,7 @@ export default function TopPicks({ vehicles = [], onBookVehicle, onViewAll }) {
         <div className="top-picks-header">
           <div className="top-picks-heading-wrap">
             <span className="top-picks-eyebrow">POPULAR VEHICLES NEAR YOU</span>
-            <h2 className="top-picks-title">Top Picks<br />For Your Next Ride</h2>
+            <h4 className="top-picks-title">Top Picks<br />For Your Next Ride</h4>
           </div>
 
           <div className="top-picks-controls">
@@ -72,13 +104,14 @@ export default function TopPicks({ vehicles = [], onBookVehicle, onViewAll }) {
               const specs = Array.isArray(vehicle.specs)
                 ? vehicle.specs
                 : [vehicle.transmission || '—', vehicle.fuel || '—', `${vehicle.seats ?? '—'} Seater`];
+              const sanitizedBadge = cleanBadge(vehicle.badge);
 
               return (
                 <article className="top-picks-card" key={vehicle.id}>
                   <div className="top-picks-card-media">
-                    {vehicle.badge && (
+                    {sanitizedBadge && (
                       <span className={`top-picks-badge ${vehicle.badgeClass || ''}`}>
-                        {vehicle.badge}
+                        {sanitizedBadge}
                       </span>
                     )}
                     <VehicleImage

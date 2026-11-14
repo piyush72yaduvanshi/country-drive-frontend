@@ -42,7 +42,7 @@ export default function MySubscriptionCard() {
   }, []);
 
   const handleCancelSubscription = async () => {
-    if (!window.confirm('Cancel this membership now? The backend will mark it as cancelled immediately and its benefits will no longer apply.')) {
+    if (!window.confirm('Cancel this membership now? Your benefits will end immediately and the plan will be marked as cancelled.')) {
       return;
     }
 

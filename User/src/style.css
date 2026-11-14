@@ -1538,17 +1538,16 @@ select.booking-value::-ms-expand {
 }
 
 .testimonial-section {
-    padding: 16px 0;
-    background: radial-gradient(ellipse at 72% 50%, rgba(20, 61, 93, 0.28), transparent 48%), linear-gradient(110deg, #071626 0%, #0a2035 55%, #07182b 100%);
+    padding: 44px 0;
+    background: radial-gradient(ellipse at 72% 50%, rgba(20, 61, 93, 0.35), transparent 50%), linear-gradient(110deg, #071626 0%, #0a2035 55%, #07182b 100%);
     color: #FFFFFF;
 }
 
 .testimonial-layout {
     display: grid;
-    grid-template-columns: minmax(210px, 0.78fr) minmax(0, 2.65fr);
-    gap: 24px;
+    grid-template-columns: minmax(220px, 0.82fr) minmax(0, 2.5fr);
+    gap: 32px;
     align-items: center;
-    min-height: 158px;
 }
 
 .testimonial-intro {
@@ -1557,9 +1556,9 @@ select.booking-value::-ms-expand {
 
 .testimonial-eyebrow {
     display: block;
-    margin-bottom: 7px;
-    color: #f28a32;
-    font-size: 10px;
+    margin-bottom: 8px;
+    color: #FF7A00;
+    font-size: 11px;
     line-height: 1;
     font-weight: 800;
     letter-spacing: 2px;
@@ -1570,16 +1569,16 @@ select.booking-value::-ms-expand {
     margin: 0;
     color: #FFFFFF;
     font-family: 'Playfair Display', 'DM Serif Display', Georgia, serif;
-    font-size: 32px;
+    font-size: 34px;
     font-weight: 700;
-    line-height: 0.98;
+    line-height: 1.15;
 }
 
 .testimonial-description {
-    margin: 8px 0 0;
-    color: rgba(231, 238, 246, 0.72);
-    font-size: 11px;
-    line-height: 1.4;
+    margin: 10px 0 0;
+    color: rgba(231, 238, 246, 0.75);
+    font-size: 13px;
+    line-height: 1.5;
 }
 
 .testimonial-carousel {
@@ -1587,103 +1586,137 @@ select.booking-value::-ms-expand {
     min-width: 0;
 }
 
-.testimonial-controls {
-    position: absolute;
-    top: -27px;
-    right: 0;
-    z-index: 2;
+.testimonial-controls-bar {
     display: flex;
-    gap: 6px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+}
+
+.testimonial-swipe-hint {
+    font-size: 11px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.55);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.testimonial-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
 }
 
 .testimonial-nav {
     display: inline-flex;
-    width: 22px;
-    height: 22px;
+    width: 36px;
+    height: 36px;
     align-items: center;
     justify-content: center;
     padding: 0;
     border-radius: 50%;
-    border: 1px solid rgba(195, 216, 238, 0.24);
-    background: rgba(9, 26, 44, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.08);
     color: #FFFFFF;
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1;
     cursor: pointer;
-    transition: background 0.2s ease, border-color 0.2s ease;
+    transition: all 0.2s ease;
 }
 
 .testimonial-nav:hover {
-    background: rgba(43, 76, 109, 0.9);
-    border-color: rgba(219, 233, 248, 0.55);
+    background: #FF7A00;
+    border-color: #FF7A00;
+    color: #FFFFFF;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(255, 122, 0, 0.35);
 }
 
 .testimonial-track {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-    padding-top: 10px;
+    display: flex;
+    gap: 16px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding: 4px 2px 8px;
+}
+
+.testimonial-track::-webkit-scrollbar {
+    display: none;
 }
 
 .testimonial-card {
-    display: grid;
-    grid-template-columns: 42px minmax(0, 1fr);
-    align-items: start;
-    gap: 9px;
-    min-width: 0;
-    min-height: 118px;
-    padding: 11px 10px;
-    border: 1px solid rgba(190, 214, 239, 0.1);
-    border-radius: 9px;
-    background: linear-gradient(145deg, rgba(255, 255, 255, 0.085), rgba(255, 255, 255, 0.035));
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14);
+    flex: 0 0 340px;
+    min-width: 290px;
+    max-width: 360px;
+    scroll-snap-align: start;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 20px 20px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.06);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.2);
+    transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.testimonial-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(255, 122, 0, 0.45);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+}
+
+.testimonial-card-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
 }
 
 .testimonial-avatar {
-    width: 42px;
-    height: 42px;
-    border: 1px solid rgba(255, 255, 255, 0.45);
+    width: 46px;
+    height: 46px;
+    border: 2px solid rgba(255, 122, 0, 0.45);
     border-radius: 50%;
     object-fit: cover;
-}
-
-.testimonial-card-content {
-    min-width: 0;
-}
-
-.testimonial-stars {
-    color: #f7bd43;
-    font-size: 10px;
-    line-height: 1;
-    letter-spacing: 1px;
-    white-space: nowrap;
-}
-
-.testimonial-text {
-    margin: 5px 0 6px;
-    color: rgba(247, 249, 252, 0.88);
-    font-size: 10px;
-    line-height: 1.35;
-    white-space: pre-line;
+    flex-shrink: 0;
 }
 
 .testimonial-person {
     display: flex;
     flex-direction: column;
-    gap: 1px;
+    gap: 2px;
+    min-width: 0;
 }
 
 .testimonial-name {
     color: #FFFFFF;
-    font-size: 10px;
+    font-size: 14px;
     font-weight: 700;
     line-height: 1.2;
 }
 
 .testimonial-role {
-    color: rgba(207, 219, 233, 0.65);
-    font-size: 9px;
+    color: rgba(207, 219, 233, 0.72);
+    font-size: 11.5px;
     line-height: 1.2;
+}
+
+.testimonial-stars {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+}
+
+.testimonial-text {
+    margin: 0;
+    color: rgba(247, 249, 252, 0.92);
+    font-size: 13.5px;
+    line-height: 1.55;
+    font-style: normal;
 }
 
 .road-cta {
@@ -1774,12 +1807,12 @@ select.booking-value::-ms-expand {
     }
 
     .testimonial-section {
-        padding: 32px 0 36px;
+        padding: 36px 0 40px;
     }
 
     .testimonial-layout {
         grid-template-columns: 1fr;
-        gap: 22px;
+        gap: 20px;
         min-height: 0;
     }
 
@@ -1789,9 +1822,9 @@ select.booking-value::-ms-expand {
 
     .testimonial-track {
         display: flex;
-        gap: 12px;
+        gap: 14px;
         overflow-x: auto;
-        padding: 12px 0 2px;
+        padding: 8px 0 12px;
         scroll-snap-type: x mandatory;
         scrollbar-width: none;
     }
@@ -1801,12 +1834,9 @@ select.booking-value::-ms-expand {
     }
 
     .testimonial-card {
-        flex: 0 0 calc((100% - 12px) / 2);
+        flex: 0 0 calc((100% - 14px) / 2);
+        max-width: none;
         scroll-snap-align: start;
-    }
-
-    .testimonial-controls {
-        top: -24px;
     }
 }
 
@@ -1827,20 +1857,22 @@ select.booking-value::-ms-expand {
     }
 
     .testimonial-section {
-        padding: 28px 0 30px;
+        padding: 30px 0 32px;
     }
 
     .testimonial-layout {
-        gap: 18px;
+        gap: 16px;
     }
 
     .testimonial-heading {
-        font-size: 29px;
+        font-size: 26px;
     }
 
     .testimonial-card {
-        flex-basis: 100%;
-        min-height: 116px;
+        flex: 0 0 calc(100vw - 44px);
+        max-width: 330px;
+        scroll-snap-align: center;
+        min-height: auto;
     }
 }
 
@@ -2902,39 +2934,50 @@ select.booking-value::-ms-expand {
 }
 
 .top-picks-btn {
-    width: 30px;
-    height: 30px;
-    border: 1px solid rgba(255,255,255,0.6);
+    width: 34px;
+    height: 34px;
+    border: 1px solid #CBD5E1;
     border-radius: 50%;
-    background: rgba(255,255,255,0.12);
-    color: #ffffff;
-    font-size: 16px;
+    background: #FFFFFF;
+    color: #0F172A;
+    font-size: 15px;
     line-height: 1;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    transition: all 0.2s ease;
 }
 
 .top-picks-btn:hover {
     transform: translateY(-1px);
-    background: rgba(255,255,255,0.25);
-    border-color: rgba(255,255,255,0.9);
+    background: #FF7A00;
+    color: #FFFFFF;
+    border-color: #FF7A00;
+    box-shadow: 0 4px 12px rgba(255, 122, 0, 0.3);
 }
 
 .top-picks-btn.top-picks-next {
-    background: #ffffff;
-    color: #051B35;
-    border-color: rgba(255,255,255,0.9);
+    background: #FFFFFF;
+    color: #0F172A;
+    border-color: #CBD5E1;
+}
+
+.top-picks-btn.top-picks-next:hover {
+    background: #FF7A00;
+    color: #FFFFFF;
+    border-color: #FF7A00;
 }
 
 .top-picks-carousel {
-    overflow: visible;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
     scrollbar-width: none;
     -ms-overflow-style: none;
     flex: 1 1 auto;
     min-height: 0;
+    padding: 6px 2px 14px;
 }
 
 .top-picks-carousel::-webkit-scrollbar {
@@ -2942,17 +2985,17 @@ select.booking-value::-ms-expand {
 }
 
 .top-picks-track {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px;
-    width: 100%;
-    min-width: 0;
+    display: flex;
+    gap: 14px;
+    width: max-content;
+    min-width: 100%;
     align-items: stretch;
 }
 
 .top-picks-card {
-    min-width: 0;
-    width: 100%;
+    flex: 0 0 268px;
+    width: 268px;
+    min-width: 268px;
     max-width: none;
     background: #FFFFFF;
     border-radius: 14px;

@@ -225,7 +225,7 @@ export default function ProfilePage() {
 
     try {
       setInstantApproving(true);
-      showToast('Triggering Automated AI Document & License Verification...', 'info');
+      showToast('Verifying driving license details...', 'info');
 
       const expiryIso = licenseExpiryAt
         ? new Date(licenseExpiryAt).toISOString()
@@ -594,7 +594,7 @@ export default function ProfilePage() {
                 disabled={instantApproving || !licenseNumber}
               >
                 <Sparkles size={14} />
-                <span>{instantApproving ? 'Verifying with AI...' : 'Verify Instantly with AI'}</span>
+                <span>{instantApproving ? 'Verifying...' : 'Instant Verification'}</span>
               </button>
             )}
           </div>
@@ -675,7 +675,7 @@ export default function ProfilePage() {
                   className="account-btn-secondary"
                 >
                   <Sparkles size={14} />
-                  <span>{instantApproving ? 'Verifying...' : 'Instant AI Approval'}</span>
+                  <span>{instantApproving ? 'Verifying...' : 'Quick Verification'}</span>
                 </button>
               )}
             </div>

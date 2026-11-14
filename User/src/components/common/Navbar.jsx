@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { LOGO_PATH, SITE_NAME } from '../../data/mockData';
-import { Search, ArrowRight, Menu, X, User, ShieldCheck, Car, ChevronDown, Bell, Sparkles, LifeBuoy, CheckCheck, Heart } from 'lucide-react';
+import { Search, ArrowRight, Menu, X, User, ShieldCheck, Car, ChevronDown, Bell, Sparkles, LifeBuoy, CheckCheck, Heart, Home, Map } from 'lucide-react';
 import { notificationService } from '../../services/notificationService';
 import { useWishlist } from '../../context/WishlistContext';
 
@@ -521,6 +521,27 @@ export default function Navbar({ onOpenSearch }) {
           )}
         </div>
       )}
+
+      <nav className="mobile-bottom-nav" aria-label="Quick navigation">
+        {[
+          { label: 'Home', path: '/', icon: Home },
+          { label: 'Explore', path: '/vehicles', icon: Map },
+          { label: 'Bookings', path: '/my-bookings', icon: Car },
+          { label: 'Saved', path: '/wishlist', icon: Heart },
+          { label: 'Profile', path: '/profile', icon: User },
+        ].map(({ label, path, icon: Icon }) => (
+          <Link
+            key={label}
+            to={path}
+            className={`mobile-bottom-nav-item ${isCurrent(path) ? 'active' : ''}`}
+            aria-current={isCurrent(path) ? 'page' : undefined}
+            onClick={() => setMobileMenuOpen(false)}
+          >
+            <Icon size={19} fill={label === 'Saved' && wishlistCount > 0 ? 'currentColor' : 'none'} />
+            <span>{label}</span>
+          </Link>
+        ))}
+      </nav>
     </header>
   );
 }

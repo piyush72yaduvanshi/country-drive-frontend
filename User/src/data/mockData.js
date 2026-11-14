@@ -97,7 +97,7 @@ export const topPicks = [
     priceUnit: 'hour',
     image: '/uploads/cards/Modern White Scooter Product Render.png',
     badge: 'Popular',
-    badgeClass: 'is-ev',
+    badgeClass: '',
     seats: 2,
     fuel: 'Petrol',
     transmission: 'Automatic',
@@ -141,6 +141,19 @@ export const topPicks = [
     fuel: 'Diesel',
     transmission: 'Automatic',
     specs: ['Automatic', 'Diesel', '4x4 Adventure'],
+  },
+  {
+    id: 'top-5',
+    name: 'Tata Nexon EV',
+    price: 189,
+    priceUnit: 'hour',
+    image: '/uploads/cards/White Modern SUV Studio Render.png',
+    badge: 'Electric',
+    badgeClass: 'is-ev',
+    seats: 5,
+    fuel: 'Electric',
+    transmission: 'Automatic',
+    specs: ['Automatic', 'Electric (EV)', 'Eco Commute'],
   },
 ];
 
@@ -199,6 +212,24 @@ export const testimonials = [
     avatar: '/uploads/testimonial/Friendly Professional Avatar.png',
     stars: 5,
     role: 'Business Owner'
+  },
+  {
+    id: 4,
+    name: 'Sneha Patel',
+    location: 'Bangalore',
+    text: 'Country Drive made our road trip so effortless. The car was spotless, fully fueled, and delivered right on schedule. Seamless checkout!',
+    avatar: '/uploads/testimonial/Professional Circular Headshot Portrait.png',
+    stars: 5,
+    role: 'Software Engineer'
+  },
+  {
+    id: 5,
+    name: 'Vikram Malhotra',
+    location: 'Mumbai',
+    text: 'Top-tier hourly self-drive service. Transparent pricing with zero hidden charges. Highly recommended for weekend getaways!',
+    avatar: '/uploads/testimonial/Professional Circular Headshot Avatar.png',
+    stars: 5,
+    role: 'Creative Director'
   }
 ];
 

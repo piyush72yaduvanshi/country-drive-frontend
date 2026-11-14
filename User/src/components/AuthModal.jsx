@@ -213,7 +213,7 @@ export default function AuthModal({ onClose }) {
             alignItems: 'center',
             justifyContent: 'space-between',
           }}>
-            <span><strong>Development Mode OTP:</strong> {debugOtp}</span>
+            <span><strong>Verification Code:</strong> {debugOtp}</span>
             <button
               type="button"
               onClick={() => setOtp(debugOtp)}
@@ -418,54 +418,6 @@ export default function AuthModal({ onClose }) {
               >
                 Forgot your password?
               </button>
-
-              <div style={{ marginTop: '16px', paddingTop: '14px', borderTop: '1px dashed #E2E8F0' }}>
-                <span style={{ fontSize: '11px', color: '#64748B', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block', marginBottom: '8px' }}>
-                  Quick Test Login (Pre-Verified KYC Customers)
-                </span>
-                <div style={{ display: 'flex', gap: '8px', justifyContent: 'center' }}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPhone('9870123456');
-                      setPassword('UserPassword123');
-                      setErrorMessage('');
-                    }}
-                    style={{
-                      padding: '6px 12px',
-                      borderRadius: '8px',
-                      border: '1px solid #CBD5E1',
-                      background: '#F8FAFC',
-                      fontSize: '12px',
-                      color: '#0F172A',
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    Rohit (+919870123456)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPhone('9870654321');
-                      setPassword('UserPassword123');
-                      setErrorMessage('');
-                    }}
-                    style={{
-                      padding: '6px 12px',
-                      borderRadius: '8px',
-                      border: '1px solid #CBD5E1',
-                      background: '#F8FAFC',
-                      fontSize: '12px',
-                      color: '#0F172A',
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    Neha (+919870654321)
-                  </button>
-                </div>
-              </div>
             </div>
           )}
 

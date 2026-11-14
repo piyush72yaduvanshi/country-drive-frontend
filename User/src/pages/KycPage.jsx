@@ -366,23 +366,6 @@ export default function KycPage() {
     }
   };
 
-  // Quick Demo Login helper for pre-verified testing
-  const handleDemoLogin = async () => {
-    try {
-      setLoading(true);
-      showToast('Signing in with verified test customer (Rohit Kumar)...', 'info');
-      await login({
-        phone: '+919870123456',
-        password: 'UserPassword123',
-      });
-      showToast('Signed in as Rohit Kumar (KYC Verified)', 'success');
-    } catch (err) {
-      showToast(err.message || 'Failed to sign in with demo customer', 'error');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   // Determine overall status
   const currentStatus =
     kycStatus?.kycStatus ||
@@ -420,30 +403,6 @@ export default function KycPage() {
             >
               <span>Sign In or Register</span>
               <ArrowRight size={18} />
-            </button>
-
-            <button
-              type="button"
-              onClick={handleDemoLogin}
-              style={{
-                width: '100%',
-                padding: '12px',
-                borderRadius: '12px',
-                border: '1px solid #CBD5E1',
-                background: '#F8FAFC',
-                color: '#334155',
-                fontSize: '13px',
-                fontWeight: 600,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '8px',
-                transition: 'all 0.2s ease',
-              }}
-            >
-              <Sparkles size={16} color="#FF7A00" />
-              <span>1-Click Test: Sign In as Pre-Verified Customer (Rohit Kumar)</span>
             </button>
           </div>
         </div>
