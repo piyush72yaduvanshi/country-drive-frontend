@@ -1,7 +1,11 @@
 $ErrorActionPreference = 'Stop'
 
 $frontendPath = $PSScriptRoot
-$backendPath = (Resolve-Path (Join-Path $frontendPath '..\Backend')).Path
+$backendCandidate = Join-Path $frontendPath '..\rental-vehicle-backend'
+if (-not (Test-Path $backendCandidate)) {
+  $backendCandidate = Join-Path $frontendPath '..\Backend'
+}
+$backendPath = (Resolve-Path $backendCandidate).Path
 $composeFile = Join-Path $backendPath 'docker-compose.yml'
 
 foreach ($requiredPath in @(
@@ -96,7 +100,7 @@ if (-not $apiReady) {
 $apps = @(
   @{ Name = 'User'; Directory = (Join-Path $frontendPath 'User'); Port = 5173; Command = 'npm run dev -- --host 0.0.0.0' },
   @{ Name = 'Admin'; Directory = (Join-Path $frontendPath 'Admin'); Port = 5174; Command = 'npm run dev -- --host 0.0.0.0' },
-  @{ Name = 'Vendor'; Directory = (Join-Path $frontendPath 'Vendor'); Port = 5175; Command = 'npm run dev -- --hostname 0.0.0.0' }
+  @{ Name = 'Vendor'; Directory = (Join-Path $frontendPath 'Vendor'); Port = 5175; Command = 'npm run dev -- --host 0.0.0.0' }
 )
 
 foreach ($app in $apps) {

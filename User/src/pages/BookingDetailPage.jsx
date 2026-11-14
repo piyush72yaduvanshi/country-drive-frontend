@@ -432,6 +432,51 @@ export default function BookingDetailPage() {
                 </div>
               </div>
 
+              {/* Host Information Card */}
+              {booking.owner && (
+                <div style={{
+                  background: '#F9FAFB',
+                  borderRadius: '12px',
+                  padding: '16px 20px',
+                  border: '1px solid #E5E7EB',
+                  marginTop: '16px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '8px',
+                }}>
+                  <h4 style={{ 
+                    fontSize: '14px', 
+                    fontWeight: '700', 
+                    color: '#111827',
+                    marginBottom: '4px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                  }}>
+                    <ShieldCheck size={16} color="#FF7A00" />
+                    Vehicle Host Information
+                  </h4>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                    <div style={{ fontSize: '13px', color: '#374151' }}>
+                      <strong>Name:</strong> {booking.owner.name || 'Host'}
+                    </div>
+                    {booking.owner.phone && (
+                      <div style={{ fontSize: '13px', color: '#374151' }}>
+                        <strong>Contact:</strong> {booking.owner.phone}
+                      </div>
+                    )}
+                    {booking.owner.email && (
+                      <div style={{ fontSize: '13px', color: '#374151' }}>
+                        <strong>Email:</strong> {booking.owner.email}
+                      </div>
+                    )}
+                  </div>
+                  <p style={{ fontSize: '11px', color: '#6B7280', marginTop: '4px', marginBottom: 0 }}>
+                    Contact your host for pickup coordination or vehicle-related queries.
+                  </p>
+                </div>
+              )}
+
               {/* Action Buttons Row */}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', margin: '20px 0' }}>
                 {booking.status === 'PAYMENT_PENDING' && (

@@ -45,7 +45,21 @@ export const vehicleService = {
    */
   async getVehicles(filters = {}) {
     try {
-      const res = await apiClient.get('/vehicles', filters);
+      // Map frontend sortBy values to backend expected values
+      let backendSortBy = filters.sortBy;
+      if (filters.sortBy === 'price_asc') backendSortBy = 'price';
+      if (filters.sortBy === 'price_desc') backendSortBy = 'priceDesc';
+      
+      const queryParams = {
+        city: filters.city && filters.city !== 'all' ? filters.city : undefined,
+        category: filters.category && filters.category !== 'all' ? filters.category : undefined,
+        fuelType: filters.fuelType && filters.fuelType !== 'all' ? filters.fuelType : undefined,
+        minPrice: filters.minPrice ? Number(filters.minPrice) : undefined,
+        maxPrice: filters.maxPrice ? Number(filters.maxPrice) : undefined,
+        sortBy: backendSortBy && backendSortBy !== 'popular' ? backendSortBy : undefined,
+      };
+      
+      const res = await apiClient.get('/vehicles', queryParams);
       const rawList = Array.isArray(res.data) ? res.data : Array.isArray(res) ? res : [];
       const adaptedList = rawList.map(adaptBackendVehicle);
       const availableOnly = adaptedList.filter(isVehicleCurrentlyAvailable);
@@ -102,13 +116,20 @@ export const vehicleService = {
       const now = new Date();
       const fourHoursAhead = new Date(now.getTime() + 4 * 60 * 60 * 1000);
 
+      // Map frontend sortBy values to backend expected values
+      let backendSortBy = params.sortBy || 'distance';
+      if (params.sortBy === 'price_asc') backendSortBy = 'price';
+      if (params.sortBy === 'price_desc') backendSortBy = 'priceDesc';
+
       const queryParams = {
         lat,
         lng,
         radiusKm: params.radiusKm || 10,
         category: params.category && params.category !== 'all' ? params.category : undefined,
         fuelType: params.fuelType && params.fuelType !== 'all' ? params.fuelType : undefined,
-        sortBy: params.sortBy || 'distance',
+        minPrice: params.minPrice ? Number(params.minPrice) : undefined,
+        maxPrice: params.maxPrice ? Number(params.maxPrice) : undefined,
+        sortBy: backendSortBy,
         startDate: params.startDate || now.toISOString(),
         endDate: params.endDate || fourHoursAhead.toISOString(),
       };

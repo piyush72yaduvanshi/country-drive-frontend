@@ -75,6 +75,9 @@ export default function VehiclesPage() {
         city: !isNearbyActive && city !== 'all' ? city : undefined,
         category: category !== 'all' ? category.toUpperCase() : undefined,
         fuelType: fuel !== 'all' ? fuel.toUpperCase() : undefined,
+        minPrice: minPrice !== '' ? minPrice : undefined,
+        maxPrice: maxPrice !== '' ? maxPrice : undefined,
+        sortBy: sortBy !== 'popular' ? sortBy : undefined,
       });
       setVehicles(res.vehicles || []);
     } catch (err) {
@@ -88,11 +91,11 @@ export default function VehiclesPage() {
     if (!isNearbyActive) {
       fetchFleet();
     }
-  }, [category, city, fuel, isNearbyActive]);
+  }, [category, city, fuel, minPrice, maxPrice, sortBy, isNearbyActive]);
 
   useEffect(() => {
     if (isNearbyActive) setIsNearbyActive(false);
-  }, [city, category, fuel]);
+  }, [city, category, fuel, minPrice, maxPrice]);
 
   const handleLocateNearMe = () => {
     if (!navigator.geolocation) {
@@ -114,6 +117,9 @@ export default function VehiclesPage() {
             radiusKm: 25,
             category: category !== 'all' ? category.toUpperCase() : undefined,
             fuelType: fuel !== 'all' ? fuel.toUpperCase() : undefined,
+            minPrice: minPrice !== '' ? minPrice : undefined,
+            maxPrice: maxPrice !== '' ? maxPrice : undefined,
+            sortBy: sortBy !== 'popular' ? sortBy : 'distance',
           });
           
           console.log('[GPS] API Response:', res);

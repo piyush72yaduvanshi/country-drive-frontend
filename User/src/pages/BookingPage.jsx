@@ -30,7 +30,9 @@ import {
   Fuel,
   Settings,
   Users,
-  Navigation
+  Navigation,
+  FileText,
+  HelpCircle
 } from 'lucide-react';
 
 const STEPS = [
@@ -1289,18 +1291,23 @@ export default function BookingPage() {
 
                 {/* KYC Verification Guidance Banner */}
                 {!isKycVerified ? (
-                  <div style={{ background: '#FFF7ED', border: '1px solid #FFEDD5', borderRadius: '12px', padding: '18px', marginBottom: '24px' }}>
-                    <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
-                      <AlertCircle size={22} color="#EA580C" style={{ flexShrink: 0, marginTop: '2px' }} />
-                      <div>
-                        <strong style={{ fontSize: '14px', color: '#9A3412', display: 'block', marginBottom: '4px' }}>
-                          Driving License &amp; KYC Verification Required
+                  <div style={{ background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: '12px', padding: '20px', marginBottom: '24px' }}>
+                    <div style={{ display: 'flex', gap: '14px', alignItems: 'flex-start' }}>
+                      <div style={{ width: '42px', height: '42px', borderRadius: '50%', background: '#FEF3C7', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                        <Clock size={22} color="#D97706" />
+                      </div>
+                      <div style={{ flex: 1 }}>
+                        <strong style={{ fontSize: '15px', color: '#92400E', display: 'block', marginBottom: '6px' }}>
+                          KYC Verification Under Review
                         </strong>
-                        <p style={{ margin: 0, fontSize: '13px', color: '#C2410C', lineHeight: '1.5' }}>
-                          Indian motor vehicle self-drive laws require a valid government Driving License before vehicle dispatch. You can fast-track your license details here or complete document upload on our dedicated verification page.
+                        <p style={{ margin: 0, fontSize: '13px', color: '#78350F', lineHeight: '1.6' }}>
+                          Your identity documents and Driving License are currently being verified by our compliance team. This process typically takes 2-4 hours during business hours.
                         </p>
-
-                        <div style={{ display: 'flex', gap: '12px', marginTop: '14px', flexWrap: 'wrap' }}>
+                        <p style={{ margin: '8px 0 0 0', fontSize: '13px', color: '#78350F', lineHeight: '1.6' }}>
+                          You will receive a confirmation email and in-app notification once your verification is approved. Your booking will remain secured during this period.
+                        </p>
+                        
+                        <div style={{ display: 'flex', gap: '12px', marginTop: '16px', flexWrap: 'wrap', alignItems: 'center' }}>
                           <Link
                             to="/kyc"
                             target="_blank"
@@ -1308,51 +1315,39 @@ export default function BookingPage() {
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: '6px',
-                              background: '#EA580C',
-                              color: '#FFFFFF',
+                              background: '#FFFFFF',
+                              color: '#D97706',
+                              border: '1px solid #FCD34D',
                               padding: '8px 16px',
                               borderRadius: '8px',
                               fontSize: '13px',
-                              fontWeight: 700,
+                              fontWeight: 600,
+                              textDecoration: 'none',
+                              transition: 'all 0.2s ease',
+                            }}
+                          >
+                            <FileText size={14} />
+                            <span>View Verification Status</span>
+                          </Link>
+                          
+                          <Link
+                            to="/support"
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '6px',
+                              color: '#92400E',
+                              fontSize: '13px',
+                              fontWeight: 600,
                               textDecoration: 'none',
                             }}
                           >
-                            <span>Open Dedicated KYC Page</span>
-                            <ExternalLink size={14} />
+                            <HelpCircle size={14} />
+                            <span>Need Help?</span>
                           </Link>
                         </div>
                       </div>
                     </div>
-
-                    {/* Quick Inline License Form */}
-                    <form onSubmit={handleSaveLicense} style={{ marginTop: '16px', borderTop: '1px dashed #FDBA74', paddingTop: '16px' }}>
-                      <strong style={{ fontSize: '13px', color: '#9A3412', display: 'block', marginBottom: '10px' }}>
-                        Or Enter Driving License Number to Fast-Track:
-                      </strong>
-                      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                        <input
-                          type="text"
-                          placeholder="DL Number (e.g. MH0120200012345)"
-                          value={licenseNumber}
-                          onChange={(e) => setLicenseNumber(e.target.value)}
-                          style={{ flex: 1, minWidth: '220px', padding: '8px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '13px', textTransform: 'uppercase' }}
-                        />
-                        <input
-                          type="tel"
-                          placeholder="Emergency Phone (Optional)"
-                          value={emergencyPhone}
-                          onChange={(e) => setEmergencyPhone(e.target.value)}
-                          style={{ width: '180px', padding: '8px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '13px' }}
-                        />
-                        <button
-                          type="submit"
-                          disabled={savingKyc}
-                          style={{ background: '#1E293B', color: '#FFF', border: 'none', padding: '8px 16px', borderRadius: '8px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
-                        >
-                          {savingKyc ? 'Saving...' : 'Save DL'}
-                        </button>
-                      </div>
-                    </form>
                   </div>
                 ) : (
                   <div style={{ background: '#F0FDF4', border: '1px solid #BBF7D0', borderRadius: '12px', padding: '18px', marginBottom: '24px', display: 'flex', alignItems: 'center', gap: '14px' }}>
