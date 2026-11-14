@@ -26,14 +26,22 @@ const normalizeMediaUrl = (url) => {
   const raw = url.trim();
   if (!raw) return '';
   if (raw.startsWith('data:') || raw.startsWith('blob:')) return raw;
-  if (raw.startsWith('/')) return raw;
-  const assetMatch = raw.match(/\/rental-vehicle-assets\/[^\s"')]+/i);
-  if (assetMatch) return assetMatch[0];
   const host = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
-  return raw
-    .replace(/http:\/\/host\.docker\.internal:9000/g, `http://${host}:9000`)
-    .replace(/http:\/\/minio:9000/g, `http://${host}:9000`);
+  const storageOrigin = `${typeof window !== 'undefined' ? window.location.protocol : 'http:'}//${host}:9000`;
+  if (raw.startsWith('/rental-vehicle-assets/')) return `${storageOrigin}${raw}`;
+  if (raw.startsWith('/')) return raw;
+  return raw.replace(/https?:\/\/(?:host\.docker\.internal|minio|localhost|127\.0\.0\.1):9000/gi, storageOrigin);
 };
+
+function VehiclePhoto({ images = [], fallback, alt, className }) {
+  const candidates = [...new Set([...(images || []), fallback].filter(Boolean).map(normalizeMediaUrl))];
+  const [index, setIndex] = useState(0);
+  useEffect(() => setIndex(0), [candidates.join('|')]);
+  if (!candidates[index]) {
+    return <div className={`${className} flex items-center justify-center text-slate-400`}><Car className="h-5 w-5" /></div>;
+  }
+  return <img src={candidates[index]} alt={alt || 'Vehicle'} className={className} onError={() => setIndex((current) => current + 1)} />;
+}
 
 const EMPTY_BOOKINGS = [];
 
@@ -244,20 +252,12 @@ export default function BookingsTab({
 
                       <td className="whitespace-nowrap px-4 py-4">
                         <div className="flex items-center gap-3">
-                          {b.vehicleImage ? (
-                            <img
-                              src={b.vehicleImage}
-                              alt={b.vehicleName}
-                              className="h-10 w-14 rounded-lg object-cover border border-slate-200 bg-slate-100 flex-shrink-0"
-                              onError={(e) => {
-                                e.currentTarget.style.display = 'none';
-                              }}
-                            />
-                          ) : (
-                            <div className="h-10 w-14 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400 flex-shrink-0">
-                              <Car className="h-5 w-5" />
-                            </div>
-                          )}
+                          <VehiclePhoto
+                            images={b.vehicleImages}
+                            fallback={b.vehicleImage}
+                            alt={b.vehicleName}
+                            className="h-10 w-14 rounded-lg object-cover border border-slate-200 bg-slate-100 flex-shrink-0"
+                          />
                           <div>
                             <span className="font-semibold text-slate-900 block">{b.vehicleName}</span>
                             {b.vehicleRegistration && (
@@ -429,20 +429,15 @@ export default function BookingsTab({
               <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Vehicle & Pickup Details</h4>
               <div className="rounded-xl border p-4 space-y-3 text-xs bg-white">
                 <div className="flex items-center gap-3.5">
-                  {(selectedBooking.vehicleImage || bookingDetails?.booking?.vehicle?.media?.[0]?.fileUrl) ? (
-                    <img
-                      src={selectedBooking.vehicleImage || bookingDetails?.booking?.vehicle?.media?.[0]?.fileUrl}
-                      alt={selectedBooking.vehicleName}
-                      className="h-16 w-24 rounded-lg object-cover border border-slate-200 bg-slate-100 flex-shrink-0"
-                      onError={(e) => {
-                        e.currentTarget.style.display = 'none';
-                      }}
-                    />
-                  ) : (
-                    <div className="h-16 w-24 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400 flex-shrink-0">
-                      <Car className="h-7 w-7" />
-                    </div>
-                  )}
+                  <VehiclePhoto
+                    images={[
+                      ...(selectedBooking.vehicleImages || []),
+                      ...(bookingDetails?.booking?.vehicle?.media || []).map((media) => media.fileUrl || media.url || media.thumbnailUrl),
+                    ]}
+                    fallback={selectedBooking.vehicleImage || bookingDetails?.booking?.vehicle?.coverImageUrl}
+                    alt={selectedBooking.vehicleName}
+                    className="h-16 w-24 rounded-lg object-cover border border-slate-200 bg-slate-100 flex-shrink-0"
+                  />
                   <div className="flex-1">
                     <div className="flex justify-between items-center">
                       <span className="font-bold text-slate-900 text-sm">

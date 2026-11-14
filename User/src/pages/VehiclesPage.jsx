@@ -35,6 +35,8 @@ export default function VehiclesPage() {
   const [fuel, setFuel] = useState('all');
   const [transmission, setTransmission] = useState('all');
   const [seats, setSeats] = useState('all');
+  const [minPrice, setMinPrice] = useState('');
+  const [maxPrice, setMaxPrice] = useState('');
   const [sortBy, setSortBy] = useState('popular');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
@@ -61,6 +63,7 @@ export default function VehiclesPage() {
     (transmission !== 'all' ? 1 : 0) +
     (seats !== 'all' ? 1 : 0) +
     (city !== 'all' ? 1 : 0) +
+    (minPrice !== '' || maxPrice !== '' ? 1 : 0) +
     (isNearbyActive ? 1 : 0);
 
   const { showToast } = useToast();
@@ -148,6 +151,8 @@ export default function VehiclesPage() {
     setFuel('all');
     setTransmission('all');
     setSeats('all');
+    setMinPrice('');
+    setMaxPrice('');
     setSortBy('popular');
     setIsNearbyActive(false);
     setSearchParams({});
@@ -230,6 +235,10 @@ export default function VehiclesPage() {
           }
         }
 
+        const hourlyPrice = Number(v.price || 0);
+        if (minPrice !== '' && hourlyPrice < Number(minPrice)) return false;
+        if (maxPrice !== '' && hourlyPrice > Number(maxPrice)) return false;
+
         return true;
       })
       .sort((a, b) => {
@@ -241,7 +250,7 @@ export default function VehiclesPage() {
         if (sortBy === 'rating') return (b.rating || 0) - (a.rating || 0);
         return 0; // Default popular / id order
       });
-  }, [vehicles, searchQuery, category, city, fuel, transmission, seats, sortBy, userCoords, isNearbyActive]);
+  }, [vehicles, searchQuery, category, city, fuel, transmission, seats, minPrice, maxPrice, sortBy, userCoords, isNearbyActive]);
 
   return (
     <div className="vehicles-page-container">
@@ -409,6 +418,36 @@ export default function VehiclesPage() {
                   {s === 'all' ? 'Any' : `${s} Seats`}
                 </button>
               ))}
+            </div>
+          </div>
+
+          <div className="filter-group">
+            <label className="filter-label">Hourly Price Range</label>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <label style={{ display: 'grid', gap: 4, color: '#64748B', fontSize: 12 }}>
+                Min ₹/hr
+                <input
+                  type="number"
+                  min="0"
+                  value={minPrice}
+                  onChange={(event) => setMinPrice(event.target.value)}
+                  placeholder="Any"
+                  aria-label="Minimum hourly price"
+                  style={{ width: '100%', minWidth: 0, border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 9px', color: '#0F172A', background: '#fff' }}
+                />
+              </label>
+              <label style={{ display: 'grid', gap: 4, color: '#64748B', fontSize: 12 }}>
+                Max ₹/hr
+                <input
+                  type="number"
+                  min={minPrice || 0}
+                  value={maxPrice}
+                  onChange={(event) => setMaxPrice(event.target.value)}
+                  placeholder="Any"
+                  aria-label="Maximum hourly price"
+                  style={{ width: '100%', minWidth: 0, border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 9px', color: '#0F172A', background: '#fff' }}
+                />
+              </label>
             </div>
           </div>
         </aside>

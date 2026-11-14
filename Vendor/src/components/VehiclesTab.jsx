@@ -19,7 +19,10 @@ import {
   Upload,
   Edit3,
   Trash2,
-  Camera
+  Camera,
+  ChevronDown,
+  MapPin,
+  Lock
 } from 'lucide-react';
 
 import { vendorApi } from '../lib/api';
@@ -115,14 +118,35 @@ export default function VehiclesTab({
   onUpdateVehicle,
   onDeleteVehicle,
   onResubmitVehicle,
+  onChangeVehicleStatus,
   onRefresh,
 }) {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [currentPage, setCurrentPage] = useState(1);
+  const [updatingStatusId, setUpdatingStatusId] = useState(null);
+  const [openStatusMenuId, setOpenStatusMenuId] = useState(null);
+  const [statusError, setStatusError] = useState('');
 
   const itemsPerPage = 9;
+
+  const changeVehicleStatus = async (vehicle, targetStatus) => {
+    if (!onChangeVehicleStatus) return;
+    const nextStatus = targetStatus || (vehicle.status === 'AVAILABLE' ? 'MAINTENANCE' : 'AVAILABLE');
+    setUpdatingStatusId(vehicle.id);
+    setStatusError('');
+    try {
+      await onChangeVehicleStatus(vehicle.id, nextStatus);
+    } catch (error) {
+      const message = error?.message || '';
+      setStatusError(message.includes('Route PATCH:') && message.includes('/status')
+        ? 'Status update needs the host status API enabled by the backend.'
+        : message || 'Could not update vehicle availability.');
+    } finally {
+      setUpdatingStatusId(null);
+    }
+  };
 
   // Gallery states
   const [galleryPhotos, setGalleryPhotos] = useState([]);
@@ -185,6 +209,10 @@ export default function VehiclesTab({
         (
           statusFilter === 'ACTIVE' &&
           ['AVAILABLE', 'APPROVED'].includes(v.status)
+        ) ||
+        (
+          statusFilter === 'UNAVAILABLE' &&
+          ['INACTIVE', 'DRAFT'].includes(v.status)
         );
 
       return matchesSearch && matchesStatus;
@@ -619,6 +647,8 @@ export default function VehiclesTab({
         </div>
       </div>
 
+      {statusError && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{statusError}</div>}
+
       {/* SEARCH AND FILTER */}
 
       <div className="flex flex-col sm:flex-row gap-3 items-center justify-between bg-white p-3 rounded-xl border border-gray-200 shadow-sm">
@@ -648,6 +678,7 @@ export default function VehiclesTab({
             'ALL',
             'ACTIVE',
             'MAINTENANCE',
+            'UNAVAILABLE',
             'PENDING_VERIFICATION',
             'REJECTED',
           ].map((status) => (
@@ -714,7 +745,7 @@ export default function VehiclesTab({
 
               <article
                 key={vehicle.id}
-                className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm hover:shadow-md"
+                className="flex min-w-0 flex-col overflow-visible rounded-xl border border-gray-200 bg-white shadow-sm hover:shadow-md"
               >
 
                 {/* MAIN IMAGE */}
@@ -753,21 +784,25 @@ export default function VehiclesTab({
                   <div className="absolute right-3 top-3 flex flex-col gap-1 items-end">
 
                     <span
-                      className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
-                        ['ACTIVE', 'AVAILABLE'].includes(vehicle.status)
+                      className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold shadow-xs ${
+                        ['ACTIVE', 'AVAILABLE', 'APPROVED'].includes(vehicle.status)
                           ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                          : vehicle.status === 'ACTIVE_RENTAL'
+                          ? 'border-blue-200 bg-blue-50 text-blue-700'
                           : vehicle.status === 'MAINTENANCE'
                           ? 'border-amber-200 bg-amber-50 text-amber-700'
+                          : vehicle.status === 'INACTIVE'
+                          ? 'border-slate-300 bg-slate-100 text-slate-700'
                           : vehicle.status === 'REJECTED'
                           ? 'border-rose-200 bg-rose-50 text-rose-700'
                           : 'border-blue-200 bg-blue-50 text-blue-700'
                       }`}
                     >
-                      {vehicle.status || 'PENDING'}
+                      {vehicle.status === 'INACTIVE' ? 'UNAVAILABLE' : vehicle.status || 'PENDING'}
                     </span>
 
                     <span
-                      className={`rounded-full border px-2 py-0.5 text-[9px] font-bold ${
+                      className={`rounded-full border px-2 py-0.5 text-[9px] font-bold shadow-xs ${
                         vehicle.verificationStatus === 'VERIFIED'
                           ? 'border-emerald-300 bg-emerald-600 text-white'
                           : vehicle.verificationStatus === 'REJECTED'
@@ -890,8 +925,9 @@ export default function VehiclesTab({
 
                       </div>
 
-                      <span className="text-[11px] font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded flex items-center gap-1">
-                        {vehicle.city || 'City unset'}{vehicle.state ? `, ${vehicle.state}` : ''}
+                      <span className="text-[11px] font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md flex items-center gap-1 border border-slate-200">
+                        <MapPin className="h-3 w-3 text-[#FF7A00]" />
+                        <span>{vehicle.city || 'City unset'}{vehicle.state ? `, ${vehicle.state}` : ''}</span>
                       </span>
 
                     </div>
@@ -1005,40 +1041,72 @@ export default function VehiclesTab({
 
                   {/* CARD ACTIONS */}
 
-                  <div className="flex items-center justify-between gap-2 border-t border-gray-200 pt-3 mt-3">
+                  <div className="border-t border-gray-200 pt-3 mt-3">
 
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center justify-between gap-2">
 
                       <button
                         type="button"
                         onClick={() => setEditingVehicle(vehicle)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-100"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 shadow-xs hover:bg-gray-50 transition"
                       >
                         <Edit3 className="h-3.5 w-3.5 text-[#FF7A00]" />
-                        Edit
+                        <span>Edit Details</span>
                       </button>
 
-                      <button
-                        type="button"
-                        disabled
-                        title="The backend does not expose a vendor availability action."
-                        className="inline-flex cursor-not-allowed items-center gap-1 rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1.5 text-xs font-semibold text-gray-500"
-                      >
-                        <RefreshCw className="h-3 w-3" />
-                        Availability unavailable
-                      </button>
+                      {['ACTIVE_RENTAL', 'BOOKED'].includes(vehicle.status) ? (
+                        <div
+                          title="Vehicle is currently on an active customer rental trip and cannot be modified until returned."
+                          className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-semibold text-blue-700"
+                        >
+                          <Lock className="h-3 w-3" />
+                          <span>On Trip</span>
+                        </div>
+                      ) : vehicle.verificationStatus === 'VERIFIED' ? (
+                        <div className="relative">
+                          <button
+                            type="button"
+                            disabled={updatingStatusId === vehicle.id}
+                            onClick={() => setOpenStatusMenuId(openStatusMenuId === vehicle.id ? null : vehicle.id)}
+                            className="inline-flex min-w-32 items-center justify-between gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 hover:border-orange-300 hover:bg-orange-50 disabled:cursor-wait disabled:opacity-60"
+                            aria-expanded={openStatusMenuId === vehicle.id}
+                          >
+                            <span className="flex items-center gap-2">
+                              <span className={`h-2 w-2 rounded-full ${['AVAILABLE', 'APPROVED'].includes(vehicle.status) ? 'bg-emerald-500' : vehicle.status === 'MAINTENANCE' ? 'bg-amber-500' : 'bg-gray-400'}`} />
+                              {updatingStatusId === vehicle.id ? 'Updating…' : ['AVAILABLE', 'APPROVED'].includes(vehicle.status) ? 'Available' : vehicle.status === 'MAINTENANCE' ? 'Maintenance' : 'Unavailable'}
+                            </span>
+                            <ChevronDown className="h-3.5 w-3.5 text-gray-400" />
+                          </button>
+                          {openStatusMenuId === vehicle.id && (
+                            <div className="absolute bottom-full right-0 z-30 mb-1 w-36 rounded-lg border border-gray-200 bg-white p-1 shadow-lg">
+                              {[
+                                ['AVAILABLE', 'Available'],
+                                ['MAINTENANCE', 'Maintenance'],
+                                ['INACTIVE', 'Unavailable'],
+                              ].map(([status, label]) => (
+                                <button
+                                  key={status}
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenStatusMenuId(null);
+                                    void changeVehicleStatus(vehicle, status);
+                                  }}
+                                  className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs font-medium text-gray-700 hover:bg-orange-50 hover:text-orange-700"
+                                >
+                                  <span className={`h-2 w-2 rounded-full ${status === 'AVAILABLE' ? 'bg-emerald-500' : status === 'MAINTENANCE' ? 'bg-amber-500' : 'bg-gray-400'}`} />
+                                  {label}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg">
+                          Verification Pending
+                        </span>
+                      )}
 
                     </div>
-
-                    <button
-                      type="button"
-                      disabled
-                      title="The backend does not expose a vendor vehicle delete/deactivate endpoint."
-                      className="inline-flex cursor-not-allowed items-center gap-1 rounded-lg border border-rose-100 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-400"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      Delete unavailable
-                    </button>
 
                   </div>
 

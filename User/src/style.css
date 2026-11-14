@@ -1568,7 +1568,7 @@ select.booking-value::-ms-expand {
 .testimonial-heading {
     margin: 0;
     color: #102a43;
-    font-family: 'Playfair Display', 'DM Serif Display', Georgia, serif;
+    font-family: 'Merriweather', 'DM Serif Display', Georgia, serif;
     font-size: 34px;
     font-weight: 700;
     line-height: 1.15;
@@ -1763,7 +1763,7 @@ select.booking-value::-ms-expand {
 .road-cta-heading {
     margin: 0 0 10px;
     color: #FFFFFF;
-    font-family: 'Playfair Display', 'DM Serif Display', Georgia, serif;
+    font-family: 'Merriweather', 'DM Serif Display', Georgia, serif;
     font-size: clamp(30px, 2.65vw, 38px);
     font-weight: 700;
     line-height: 0.98;
@@ -1928,7 +1928,7 @@ select.booking-value::-ms-expand {
 .cd-app-banner-title {
     margin: 0;
     color: #ffffff;
-    font-family: 'Playfair Display', 'DM Serif Display', Georgia, serif;
+    font-family: 'Merriweather', 'DM Serif Display', Georgia, serif;
     font-size: clamp(30px, 2.8vw, 48px);
     line-height: 0.98;
     letter-spacing: -0.05em;
@@ -2368,7 +2368,7 @@ select.booking-value::-ms-expand {
 }
 
 .explore-title {
-    font-family: 'Playfair Display', 'DM Serif Display', Georgia, serif;
+    font-family: 'Merriweather', 'DM Serif Display', Georgia, serif;
     font-size: 46px;
     font-weight: 700;
     line-height: 1.08;
@@ -2521,7 +2521,7 @@ select.booking-value::-ms-expand {
 }
 
 .wc-title {
-    font-family: 'Playfair Display', 'DM Serif Display', Georgia, serif;
+    font-family: 'Merriweather', 'DM Serif Display', Georgia, serif;
     font-size: 38px;
     font-weight: 700;
     line-height: 1.06;
@@ -2893,7 +2893,7 @@ select.booking-value::-ms-expand {
 .top-picks-title {
     margin: 0;
     color: #ffffff;
-    font-family: 'Playfair Display', 'DM Serif Display', Georgia, serif;
+    font-family: 'Merriweather', 'DM Serif Display', Georgia, serif;
     font-weight: 700;
     letter-spacing: -0.04em;
     font-size: 34px;

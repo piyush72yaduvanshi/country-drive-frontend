@@ -82,8 +82,9 @@ export default function Navbar({ onOpenSearch }) {
       }
     }
     setNotificationsOpen(false);
-    if (notif.data?.bookingId) {
-      navigate(`/my-bookings/${notif.data.bookingId}`);
+    const bookingId = notif.data?.bookingId || (notif.referenceType === 'Booking' ? notif.referenceId : null);
+    if (bookingId) {
+      navigate(`/my-bookings/${bookingId}`);
     } else if (notif.link) {
       navigate(notif.link);
     }
@@ -190,7 +191,10 @@ export default function Navbar({ onOpenSearch }) {
           <button
             className="search-btn"
             aria-label="Search"
-            onClick={onOpenSearch}
+            onClick={() => {
+              if (window.matchMedia('(max-width: 767px)').matches) navigate('/vehicles');
+              else onOpenSearch?.();
+            }}
             title="Search Vehicles"
           >
             <Search size={18} />
@@ -317,7 +321,7 @@ export default function Navbar({ onOpenSearch }) {
           </div>
 
           {isAuthenticated ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <div className="account-menu-action" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <div className="user-profile-menu-wrap" ref={userMenuRef}>
                 <div className="user-avatar-btn-group">
                   <Link

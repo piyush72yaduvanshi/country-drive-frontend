@@ -9,9 +9,9 @@ export default function AppBanner({ onOpenAppModal }) {
         <h2 className="cd-app-banner-title">Your next ride,<br />one tap away.</h2>
         <p className="cd-app-banner-desc">Find and book your ride with ease.</p>
         <div className="app-store-buttons">
-          <GooglePlayButton size="md" onClick={onOpenAppModal} />
-          <AppStoreButton size="md" onClick={onOpenAppModal} />
-          <GalaxyStoreButton size="md" onClick={onOpenAppModal} />
+          <GooglePlayButton size="md" />
+          <AppStoreButton size="md" />
+          <GalaxyStoreButton size="md" />
         </div>
       </div>
       <div className="cd-app-banner-art" aria-hidden="true">

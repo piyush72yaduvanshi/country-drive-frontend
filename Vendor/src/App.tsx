@@ -32,6 +32,21 @@ import {
   Filter
 } from 'lucide-react';
 
+const VENDOR_TABS = [
+  'overview', 'vehicles', 'bookings', 'active_rentals', 'inspections',
+  'earnings', 'settlements', 'reviews', 'notifications', 'support',
+  'profile', 'kyc', 'settings',
+];
+
+const tabFromPath = (pathname: string): string => {
+  const segment = decodeURIComponent(pathname.replace(/^\/+|\/+$/g, '')).toLowerCase();
+  if (!segment || segment === 'dashboard' || segment === 'index.html') return 'overview';
+  const matched = VENDOR_TABS.find((tab) => tab.toLowerCase() === segment);
+  return matched || 'overview';
+};
+
+const pathFromTab = (tab: string): string => tab === 'overview' ? '/' : `/${encodeURIComponent(tab)}`;
+
 export default function VendorDashboard() {
   const [mounted, setMounted] = useState(false);
   const [authChecking, setAuthChecking] = useState(true);
@@ -39,7 +54,7 @@ export default function VendorDashboard() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [activeTab, setActiveTab] = useState('overview');
+  const [activeTab, setActiveTabState] = useState(() => tabFromPath(window.location.pathname));
   const [isMobileOpen, setIsMobileOpen] = useState(false);
 
   // Routing / View State for Public Host Landing & Auth
@@ -54,10 +69,21 @@ export default function VendorDashboard() {
   const [currentPath, setCurrentPath] = useState(typeof window !== 'undefined' ? window.location.pathname : '/');
   const [authViewMode, setAuthViewMode] = useState<'landing' | 'login' | 'register'>(getInitialAuthView);
 
+  const setActiveTab = useCallback((tab: string) => {
+    if (!VENDOR_TABS.includes(tab)) return;
+    setActiveTabState(tab);
+    const targetPath = pathFromTab(tab);
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({ tab }, '', targetPath);
+    }
+  }, []);
+
   useEffect(() => {
     const handlePopState = () => {
       const path = window.location.pathname;
       setCurrentPath(path);
+      const pathTab = tabFromPath(path);
+      setActiveTabState(pathTab);
       if (path === '/login') {
         setAuthViewMode('login');
       } else if (path === '/register' || path === '/signup') {
@@ -68,6 +94,17 @@ export default function VendorDashboard() {
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  useEffect(() => {
+    const pathTab = tabFromPath(window.location.pathname);
+    setActiveTabState(pathTab);
+    if (window.location.pathname !== pathFromTab(pathTab) && !['/login', '/register', '/signup', '/host'].includes(window.location.pathname)) {
+      window.history.replaceState({ tab: pathTab }, '', pathFromTab(pathTab));
+    }
+    const onPopState = () => setActiveTabState(tabFromPath(window.location.pathname));
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
   const navigateTo = (path: string, mode?: 'landing' | 'login' | 'register') => {
@@ -100,6 +137,7 @@ export default function VendorDashboard() {
   const [syncError, setSyncError] = useState('');
   const [ledger, setLedger] = useState<any[]>([]);
   const [notifications, setNotifications] = useState<any[]>([]);
+  const [payoutAccounts, setPayoutAccounts] = useState<any[]>([]);
 
   // Filter States
   const [dateFilter, setDateFilter] = useState('30_DAYS');
@@ -114,9 +152,11 @@ export default function VendorDashboard() {
   const normalizeMediaUrl = (url: string | null | undefined): string => {
     if (!url || typeof url !== 'string') return '';
     const host = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
-    return url
-      .replace(/http:\/\/host\.docker\.internal:9000/g, `http://${host}:9000`)
-      .replace(/http:\/\/minio:9000/g, `http://${host}:9000`);
+    const storageOrigin = `${typeof window !== 'undefined' ? window.location.protocol : 'http:'}//${host}:9000`;
+    const raw = url.trim();
+    if (raw.startsWith('/rental-vehicle-assets/')) return `${storageOrigin}${raw}`;
+    return raw
+      .replace(/https?:\/\/(?:host\.docker\.internal|minio|localhost|127\.0\.0\.1):9000/gi, storageOrigin);
   };
 
   // Map backend vehicle to UI vehicle shape with full properties & media
@@ -194,6 +234,13 @@ export default function VendorDashboard() {
 
   // Map backend booking to UI booking shape
   const mapBackendBooking = (b: any) => {
+    // Accept the customer relation and common DTO aliases so customer details
+    // render when the API includes them, while retaining safe fallbacks.
+    const customer = b.customer || b.user || b.customerDetails || b.customerInfo || {};
+    const customerName = customer.name || customer.fullName || customer.displayName
+      || b.customerName || b.customerFullName || 'Customer';
+    const customerPhone = customer.phone || customer.phoneNumber || customer.mobile
+      || b.customerPhone || b.customerMobile || '';
     const totalAmount = b.totalAmount != null ? Number(b.totalAmount) : 0;
     const depositAmount = b.securityDepositAmount != null ? Number(b.securityDepositAmount) : 0;
     const subtotal = b.subtotal != null ? Number(b.subtotal) : (b.pricingSnapshot?.baseRentalAmount ? Number(b.pricingSnapshot.baseRentalAmount) : totalAmount);
@@ -217,7 +264,11 @@ export default function VendorDashboard() {
     const primaryMedia = orderedMedia.find((m: any) => (m.mediaType || 'IMAGE') === 'IMAGE' && m.isPrimary)
       || orderedMedia.find((m: any) => (m.mediaType || 'IMAGE') === 'IMAGE')
       || orderedMedia[0];
-    const vehicleImage = normalizeMediaUrl(primaryMedia?.fileUrl || primaryMedia?.thumbnailUrl || b.vehicle?.coverImageUrl || '');
+    const vehicleImage = normalizeMediaUrl(primaryMedia?.fileUrl || primaryMedia?.url || primaryMedia?.thumbnailUrl || b.vehicle?.coverImageUrl || b.vehicle?.imageUrl || '');
+    const vehicleImages = orderedMedia
+      .filter((media: any) => !media.mediaType || media.mediaType === 'IMAGE')
+      .map((media: any) => normalizeMediaUrl(media.fileUrl || media.url || media.thumbnailUrl || ''))
+      .filter(Boolean);
 
       const vObj = b.vehicle || {};
       const resolveLoc = (locObj: any) => {
@@ -267,11 +318,12 @@ export default function VendorDashboard() {
         vehicleCategory: b.vehicle?.category || '',
         vehicleFuel: b.vehicle?.fuelType || '',
         vehicleImage,
-        customerName: b.customer?.name || 'Customer',
-        customerId: b.customer?.id || null,
-        customerPhone: b.customer?.phone || '',
-        customerEmail: b.customer?.email || '',
-        faceVerified: Boolean(b.isKycVerifiedAtBooking || b.customer?.customerProfile?.isKycVerified),
+        vehicleImages,
+        customerName,
+        customerId: customer.id || b.customerId || null,
+        customerPhone,
+        customerEmail: customer.email || b.customerEmail || '',
+        faceVerified: Boolean(b.isKycVerifiedAtBooking || customer.customerProfile?.isKycVerified),
         pickupTime: b.startAt ? new Date(b.startAt).toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' }) : '',
         returnTime: b.endAt ? new Date(b.endAt).toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' }) : '',
         date: b.startAt ? b.startAt.split('T')[0] : '',
@@ -322,7 +374,7 @@ export default function VendorDashboard() {
       }
 
       // Fetch fleet, bookings, notifications, earnings, and the host's payable statement in parallel
-      const [vehiclesResult, bookingsResult, notifsResult, earningsResult, payablesResult, payoutHistoryResult] = await Promise.all([
+      const [vehiclesResult, bookingsResult, notifsResult, earningsResult, payablesResult, payoutHistoryResult, payoutAccountsResult] = await Promise.all([
         vendorApi.getVehicles()
           .then((data: any) => ({ data, error: null }))
           .catch((error: any) => ({ data: null, error })),
@@ -341,7 +393,22 @@ export default function VendorDashboard() {
         vendorApi.getPayoutHistory({ page: 1, limit: 100 })
           .then((data: any) => ({ data, error: null }))
           .catch((error: any) => ({ data: null, error })),
+        vendorApi.getPayoutAccounts()
+          .then((data: any) => ({ data, error: null }))
+          .catch((error: any) => ({ data: null, error })),
       ]);
+
+      const accountRows = payoutAccountsResult.data?.accounts || payoutAccountsResult.data?.data?.accounts || [];
+      if (!payoutAccountsResult.error && Array.isArray(accountRows)) setPayoutAccounts(accountRows);
+
+      const fleetRows = Array.isArray(vehiclesResult.data)
+        ? vehiclesResult.data
+        : Array.isArray(vehiclesResult.data?.vehicles)
+        ? vehiclesResult.data.vehicles
+        : Array.isArray(vehiclesResult.data?.data)
+        ? vehiclesResult.data.data
+        : [];
+      const fleetById = new Map(fleetRows.map((vehicle: any) => [vehicle.id, vehicle]));
 
       const bookingsResp = bookingsResult.data;
       const bookingRows = Array.isArray(bookingsResp)
@@ -355,7 +422,23 @@ export default function VendorDashboard() {
         setBookingsError(bookingsResult.error.message || 'Unable to load bookings. Please sync again.');
       } else if (bookingRows) {
         setBookingsError('');
-        setBookings(bookingRows.map(mapBackendBooking));
+        // The booking list endpoint omits vehicle media. Join the host's own
+        // listings response so the booking cards can use their uploaded photos.
+        const bookingsWithVehicleMedia = bookingRows.map((booking: any) => {
+          const fleetVehicle = fleetById.get(booking.vehicleId);
+          if (!fleetVehicle) return booking;
+          return {
+            ...booking,
+            vehicle: {
+              ...(fleetVehicle || {}),
+              ...(booking.vehicle || {}),
+              media: booking.vehicle?.media?.length ? booking.vehicle.media : (fleetVehicle.media || []),
+              coverImageUrl: booking.vehicle?.coverImageUrl || fleetVehicle.coverImageUrl,
+              imageUrl: booking.vehicle?.imageUrl || fleetVehicle.imageUrl,
+            },
+          };
+        });
+        setBookings(bookingsWithVehicleMedia.map(mapBackendBooking));
       } else {
         const error = new Error('The server returned an unexpected bookings response.');
         console.error(error);
@@ -387,8 +470,8 @@ export default function VendorDashboard() {
       let loadedVehicles: any[] | null = null;
       if (vehiclesResult.error) {
         console.error('Failed to load vendor vehicles:', vehiclesResult.error);
-      } else if (Array.isArray(vehiclesResult.data)) {
-        loadedVehicles = vehiclesResult.data.map(mapBackendVehicle);
+      } else if (fleetRows.length > 0 || Array.isArray(vehiclesResult.data)) {
+        loadedVehicles = fleetRows.map(mapBackendVehicle);
         setVehicles(loadedVehicles);
       }
 
@@ -844,6 +927,14 @@ export default function VendorDashboard() {
     }
   };
 
+  const handleChangeVehicleStatus = async (vehicleId: string, status: 'AVAILABLE' | 'MAINTENANCE' | 'INACTIVE') => {
+    await vendorApi.updateVehicleStatus(vehicleId, status);
+    const label = status === 'AVAILABLE' ? 'Available' : status === 'MAINTENANCE' ? 'In Maintenance' : 'Unavailable (Inactive)';
+    setBannerNotice(`Vehicle status changed to ${label}.`);
+    await loadBackendData();
+    setTimeout(() => setBannerNotice(''), 5000);
+  };
+
   // Complete return inspection
   const handleConfirmReturn = async (inspection: any) => {
     if (!selectedBookingForInspection) return;
@@ -1108,6 +1199,7 @@ export default function VendorDashboard() {
                     onOpenAddModal={() => setIsAddVehicleOpen(true)}
                     onSaveVehicle={handleSaveVehicle}
                     onUpdateVehicle={handleSaveVehicle}
+                    onChangeVehicleStatus={handleChangeVehicleStatus}
                     onDeleteVehicle={handleDeleteVehicle}
                     onResubmitVehicle={handleSaveVehicle}
                     onRefresh={() => loadBackendData()}
@@ -1213,6 +1305,7 @@ export default function VendorDashboard() {
                 {activeTab === 'profile' && (
                   <VendorProfileAndSettingsTab
                     ownerData={currentHost}
+                    payoutAccounts={payoutAccounts}
                     onUpdateProfile={handleUpdateProfile}
                     onLogout={handleLogout}
                   />
@@ -1225,6 +1318,7 @@ export default function VendorDashboard() {
                 {activeTab === 'settings' && (
                   <VendorProfileAndSettingsTab
                     ownerData={currentHost}
+                    payoutAccounts={payoutAccounts}
                     onUpdateProfile={handleUpdateProfile}
                     onLogout={handleLogout}
                   />

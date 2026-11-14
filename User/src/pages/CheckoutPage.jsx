@@ -26,7 +26,7 @@ import {
 export default function CheckoutPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { user, isAuthenticated, openAuthModal, refreshUser } = useAuth();
+  const { user, isAuthenticated, openAuthModal } = useAuth();
   const { showToast } = useToast();
 
   const vehicleId = searchParams.get('vehicleId');
@@ -38,16 +38,12 @@ export default function CheckoutPage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [eligibility, setEligibility] = useState({ eligible: true, issues: [] });
-  const [kycInlineFormOpen, setKycInlineFormOpen] = useState(false);
+  const [kycStatus, setKycStatus] = useState(null);
 
   // Coupon state
   const [couponCode, setCouponCode] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [validatingCoupon, setValidatingCoupon] = useState(false);
-
-  // Inline KYC details for instant submission if missing
-  const [licenseNumber, setLicenseNumber] = useState('');
-  const [emergencyPhone, setEmergencyPhone] = useState('');
 
   const endAt = new Date(new Date(startAt).getTime() + hours * 60 * 60 * 1000).toISOString();
 
@@ -67,21 +63,18 @@ export default function CheckoutPage() {
 
         // Check backend KYC eligibility if logged in
         if (isAuthenticated) {
-          try {
-            const elig = await kycService.checkEligibility({
-              vehicleId,
-              startAt,
-              endAt,
-            });
-            setEligibility(elig);
-            if (!elig.eligible) {
-              setKycInlineFormOpen(true);
-            }
-          } catch (err) {
-            console.warn('Backend eligibility check returned:', err.message);
-            setEligibility({ eligible: false, issues: [err.message] });
-            setKycInlineFormOpen(true);
+          const [eligibilityResult, kycResult] = await Promise.allSettled([
+            kycService.checkEligibility({ vehicleId, startAt, endAt }),
+            kycService.getStatus(),
+          ]);
+          if (eligibilityResult.status === 'fulfilled') {
+            setEligibility(eligibilityResult.value);
+          } else {
+            const error = eligibilityResult.reason;
+            console.warn('Backend eligibility check returned:', error?.message);
+            setEligibility({ eligible: false, issues: [error?.message || 'Unable to verify KYC eligibility.'] });
           }
+          if (kycResult.status === 'fulfilled') setKycStatus(kycResult.value);
         }
       } catch (err) {
         showToast(err.message || 'Error loading vehicle details', 'error');
@@ -176,29 +169,27 @@ export default function CheckoutPage() {
     setCouponCode('');
   };
 
-  const handleInlineKycSubmit = async (e) => {
-    e.preventDefault();
-    try {
-      const isTwoWheeler = vehicle?.type?.toLowerCase() === 'bike' || vehicle?.type?.toLowerCase() === 'scooty';
-      await kycService.saveDetails({
-        licenseNumber: licenseNumber.trim().toUpperCase(),
-        licenseExpiryAt: new Date(Date.now() + 3650 * 24 * 3600 * 1000).toISOString().split('T')[0],
-        dateOfBirth: '1995-01-01',
-        licenseCategories: isTwoWheeler ? ['MCWG'] : ['LMV'],
-        emergencyPhone: emergencyPhone?.trim() || undefined,
-      });
-      await refreshUser();
-      setEligibility({ eligible: true, issues: [] });
-      setKycInlineFormOpen(false);
-      showToast('Driving License details saved successfully!', 'success');
-    } catch (err) {
-      showToast(err.message || 'Failed to update KYC details', 'error');
-    }
-  };
+  const isKycVerified = Boolean(
+    kycStatus?.isKycVerified ||
+    kycStatus?.kycStatus === 'VERIFIED' ||
+    user?.isKycVerified ||
+    user?.customerProfile?.isKycVerified ||
+    user?.kycStatus === 'VERIFIED'
+  );
+  const isKycPending = !isKycVerified && (
+    ['SUBMITTED', 'UNDER_REVIEW'].includes(kycStatus?.kycStatus) ||
+    (kycStatus?.kycStatus === 'PENDING' && kycStatus?.checklist?.isFullySubmitted)
+  );
 
   const handleConfirmBooking = async () => {
     if (!isAuthenticated) {
       openAuthModal();
+      return;
+    }
+
+    if (!eligibility.eligible) {
+      if (!isKycVerified && !isKycPending) navigate('/kyc');
+      showToast(isKycPending ? 'Your KYC is under review. Booking will be available after approval.' : 'Please complete KYC before booking.', 'warning');
       return;
     }
 
@@ -275,7 +266,7 @@ export default function CheckoutPage() {
     } catch (err) {
       showToast(err.message || 'Failed to complete booking. Please verify details.', 'error');
       if (err.message?.includes('KYC') || err.message?.includes('Licence') || err.code === 'KYC_OR_POLICY_REQUIREMENT_FAILED') {
-        setKycInlineFormOpen(true);
+        navigate('/kyc');
       }
     } finally {
       setSubmitting(false);
@@ -357,79 +348,42 @@ export default function CheckoutPage() {
             <div className="checkout-card">
               <div className="kyc-notice-header">
                 <div className="kyc-notice-title">
-                  <ShieldCheck size={20} color={eligibility.eligible ? '#10B981' : '#F59E0B'} />
+                  <ShieldCheck size={20} color={isKycVerified ? '#10B981' : isKycPending ? '#2563EB' : '#F59E0B'} />
                   <h3>Renter Identity &amp; Driving License Verification</h3>
                 </div>
-                <span className={`kyc-status-chip ${eligibility.eligible ? 'status-ok' : 'status-warn'}`}>
-                  {eligibility.eligible ? 'Ready to Book' : 'Details Required'}
+                <span className={`kyc-status-chip ${isKycVerified ? 'status-ok' : isKycPending ? '' : 'status-warn'}`}>
+                  {isKycVerified ? (eligibility.eligible ? 'Verified' : 'Verified · Check requirements') : isKycPending ? 'Under review' : 'KYC required'}
                 </span>
               </div>
 
-              {!eligibility.eligible && (
+              {isKycVerified ? (
+                <div className="kyc-issues-alert" style={{ borderColor: '#A7F3D0', background: '#ECFDF5', color: '#065F46' }}>
+                  <ShieldCheck size={18} />
+                  <div>
+                    <strong>KYC is complete. You do not need to submit it again.</strong>
+                    {!eligibility.eligible && <ul>{eligibility.issues.map((issue, index) => <li key={index}>{issue}</li>)}</ul>}
+                  </div>
+                </div>
+              ) : isKycPending ? (
+                <div className="kyc-issues-alert" style={{ borderColor: '#BFDBFE', background: '#EFF6FF', color: '#1E40AF' }}>
+                  <Clock size={18} />
+                  <div>
+                    <strong>Your KYC application has been submitted and is under review.</strong>
+                    <p style={{ margin: '4px 0 0' }}>Approval is expected soon. You can book as soon as verification is complete.</p>
+                  </div>
+                </div>
+              ) : (
                 <div className="kyc-issues-alert">
                   <AlertCircle size={18} />
                   <div>
-                    <strong>Action Required for Instant Reservation:</strong>
-                    <ul>
-                      {eligibility.issues.map((iss, i) => (
-                        <li key={i}>{iss}</li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              )}
-
-              {/* Inline KYC submission if not yet complete */}
-              {kycInlineFormOpen && (
-                <form className="inline-kyc-form" onSubmit={handleInlineKycSubmit}>
-                  <h4>Submit Driving License Details</h4>
-                  <div className="modal-form-row">
-                    <div className="modal-form-group">
-                      <label>Valid Indian Driving License No.</label>
-                      <input
-                        type="text"
-                        placeholder="e.g. MH1220190012345"
-                        value={licenseNumber}
-                        onChange={(e) => setLicenseNumber(e.target.value)}
-                        required
-                      />
-                    </div>
-                    <div className="modal-form-group">
-                      <label>Emergency Contact Phone</label>
-                      <input
-                        type="tel"
-                        placeholder="10-digit mobile number"
-                        value={emergencyPhone}
-                        onChange={(e) => setEmergencyPhone(e.target.value)}
-                        required
-                      />
-                    </div>
-                  </div>
-                  <div style={{ marginTop: '12px', display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
-                    <button type="submit" className="btn-app">
-                      Save &amp; Continue
-                    </button>
-                    <Link
-                      to="/kyc"
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        padding: '10px 16px',
-                        borderRadius: '10px',
-                        fontSize: '0.88rem',
-                        fontWeight: 600,
-                        border: '1px solid #d1d5db',
-                        background: '#f9fafb',
-                        color: '#374151',
-                        textDecoration: 'none',
-                      }}
-                    >
-                      <ShieldCheck size={16} color="#FF7A00" />
-                      <span>Upload DL &amp; Selfie in KYC Portal →</span>
+                    <strong>Please complete KYC before booking.</strong>
+                    {eligibility.issues?.length > 0 && <ul>{eligibility.issues.map((issue, index) => <li key={index}>{issue}</li>)}</ul>}
+                    {kycStatus?.rejectionReason && <p>{kycStatus.rejectionReason}</p>}
+                    <Link to="/kyc" className="btn-app" style={{ display: 'inline-flex', marginTop: 10, textDecoration: 'none' }}>
+                      <ShieldCheck size={16} /> Complete KYC
                     </Link>
                   </div>
-                </form>
+                </div>
               )}
 
               <p className="kyc-disclaimer-text">
@@ -537,15 +491,16 @@ export default function CheckoutPage() {
               <button
                 type="button"
                 className="btn-confirm-checkout"
-                disabled={submitting}
+                disabled={submitting || !eligibility.eligible}
                 onClick={handleConfirmBooking}
+                title={!eligibility.eligible ? (isKycPending ? 'Your KYC is under review' : 'Complete KYC and booking requirements to continue') : undefined}
               >
                 {submitting ? (
                   <span>Processing Reservation...</span>
                 ) : (
                   <>
-                    <CreditCard size={18} />
-                    <span>Confirm &amp; Reserve Ride</span>
+                    {isKycPending ? <Clock size={18} /> : <CreditCard size={18} />}
+                    <span>{isKycPending ? 'Waiting for KYC Approval' : eligibility.eligible ? 'Confirm & Reserve Ride' : 'Complete KYC to Book'}</span>
                   </>
                 )}
               </button>

@@ -16,7 +16,7 @@ import {
   HelpCircle
 } from 'lucide-react';
 
-export default function VendorProfileAndSettingsTab({ ownerData, onUpdateProfile, onLogout }) {
+export default function VendorProfileAndSettingsTab({ ownerData, payoutAccounts = [], onUpdateProfile, onLogout }) {
   const [profile, setProfile] = useState({
     name: ownerData?.name || '',
     phone: ownerData?.phone || '',
@@ -57,6 +57,7 @@ export default function VendorProfileAndSettingsTab({ ownerData, onUpdateProfile
   const [successMessage, setSuccessMessage] = useState('');
   const [saveError, setSaveError] = useState('');
   const [saving, setSaving] = useState(false);
+  const payoutAccount = payoutAccounts.find((account) => account.isDefault || account.isPrimary) || payoutAccounts[0] || null;
 
   const handleSaveProfile = async (e) => {
     e.preventDefault();
@@ -210,10 +211,10 @@ export default function VendorProfileAndSettingsTab({ ownerData, onUpdateProfile
         <div className="p-5 border-b bg-slate-50 flex justify-between items-center">
           <div>
             <h3 className="text-sm font-bold text-slate-900">Bank & Payout Account</h3>
-            <p className="text-xs text-slate-500">Bank account data is not provided by the vendor profile API.</p>
+            <p className="text-xs text-slate-500">Your saved payout account details and verification status.</p>
           </div>
-          <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-semibold text-slate-700">
-            Status unavailable
+          <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${payoutAccount?.isVerified ? 'bg-emerald-50 text-emerald-700' : payoutAccount ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-700'}`}>
+            {payoutAccount ? (payoutAccount.isVerified ? 'Verified' : 'Verification pending') : 'No account saved'}
           </span>
         </div>
 
@@ -221,18 +222,26 @@ export default function VendorProfileAndSettingsTab({ ownerData, onUpdateProfile
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="p-4 rounded-xl border bg-slate-50">
               <span className="text-slate-400 block">Bank Name</span>
-              <p className="font-bold text-slate-900 mt-1">{ownerData?.bankDetails?.bankName || 'Not provided by backend'}</p>
+              <p className="font-bold text-slate-900 mt-1">{payoutAccount?.bankName || payoutAccount?.accountType || 'Not provided'}</p>
             </div>
 
             <div className="p-4 rounded-xl border bg-slate-50">
               <span className="text-slate-400 block">Account Number</span>
-              <p className="font-mono font-bold text-slate-900 mt-1">{ownerData?.bankDetails?.accountNo || 'Not provided by backend'}</p>
+              <p className="font-mono font-bold text-slate-900 mt-1">{payoutAccount?.accountNumber || 'Not provided'}</p>
             </div>
 
             <div className="p-4 rounded-xl border bg-slate-50">
               <span className="text-slate-400 block">IFSC Code</span>
-              <p className="font-mono font-bold text-slate-900 mt-1">{ownerData?.bankDetails?.ifsc || 'Not provided by backend'}</p>
+              <p className="font-mono font-bold text-slate-900 mt-1">{payoutAccount?.ifscCode || 'Not provided'}</p>
             </div>
+            <div className="p-4 rounded-xl border bg-slate-50">
+              <span className="text-slate-400 block">Account Holder</span>
+              <p className="font-bold text-slate-900 mt-1">{payoutAccount?.accountHolderName || 'Not provided'}</p>
+            </div>
+            {payoutAccount?.upiId && <div className="p-4 rounded-xl border bg-slate-50">
+              <span className="text-slate-400 block">UPI ID</span>
+              <p className="font-mono font-bold text-slate-900 mt-1">{payoutAccount.upiId}</p>
+            </div>}
           </div>
         </div>
       </div>

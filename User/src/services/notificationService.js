@@ -75,7 +75,11 @@ export const notificationService = {
     }
 
     const broadcasts = await getActiveBroadcasts();
-    const combined = [...broadcasts, ...userNotifs];
+    const normalizedUserNotifs = userNotifs.map((notification) => ({
+      ...notification,
+      isRead: notification.isRead ?? (notification.readAt != null || notification.status === 'READ'),
+    }));
+    const combined = [...broadcasts, ...normalizedUserNotifs];
 
     combined.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
     return combined;

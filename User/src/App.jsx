@@ -71,6 +71,7 @@ function MainLayout() {
   const location = useLocation();
   const { count: wishlistCount } = useWishlist();
   const isTabActive = (path) => path === '/' ? location.pathname === '/' : location.pathname.startsWith(path);
+  const showMobileBottomNav = location.pathname === '/' || location.pathname === '/vehicles';
 
   return (
     <div className="app-root">
@@ -110,7 +111,7 @@ function MainLayout() {
         </Routes>
       </main>
 
-      <nav className="mobile-bottom-nav" aria-label="Quick navigation">
+      {showMobileBottomNav && <nav className="mobile-bottom-nav" aria-label="Quick navigation">
         {[
           { label: 'Home', path: '/', icon: Home },
           { label: 'Explore', path: '/vehicles', icon: Map },
@@ -123,7 +124,7 @@ function MainLayout() {
             <span>{label}</span>
           </Link>
         ))}
-      </nav>
+      </nav>}
 
       {/* Global Footer */}
       <Footer />

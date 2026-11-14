@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import { exploreCategories } from '../data/mockData';
-import { ArrowLeft, ArrowRight, ChevronRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 
 export default function VehicleCategories({ onSelectCategory, onViewAll }) {
   const categoryScrollRef = useRef(null);
@@ -69,11 +69,6 @@ export default function VehicleCategories({ onSelectCategory, onViewAll }) {
               </div>
             </div>
           </div>
-        </div>
-
-        <div className="explore-mobile-swipe-hint">
-          <span>Swipe left to browse categories</span>
-          <ChevronRight size={14} />
         </div>
 
         <div className="explore-cards-grid" ref={categoryScrollRef}>

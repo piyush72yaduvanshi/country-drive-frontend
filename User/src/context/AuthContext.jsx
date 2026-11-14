@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { authService } from '../services/authService';
-import { getStoredToken, getStoredUser } from '../services/apiClient';
+import { getStoredToken, getStoredUser, normalizeUserData } from '../services/apiClient';
 
 const AuthContext = createContext(null);
 
@@ -20,8 +20,9 @@ export function AuthProvider({ children }) {
     }
     try {
       const liveUser = await authService.getMe();
-      setUser(liveUser);
-      return liveUser;
+      const normalized = normalizeUserData(liveUser);
+      setUser(normalized);
+      return normalized;
     } catch (err) {
       console.warn('Failed to refresh user profile from backend:', err.message);
       // If 401 Unauthorized, clear stale session
@@ -42,14 +43,16 @@ export function AuthProvider({ children }) {
 
   const login = async (credentials) => {
     const data = await authService.login(credentials);
-    setUser(data.user);
+    const normalized = normalizeUserData(data.user);
+    setUser(normalized);
     setToken(data.token);
     return data;
   };
 
   const register = async (userData) => {
     const data = await authService.register(userData);
-    setUser(data.user);
+    const normalized = normalizeUserData(data.user);
+    setUser(normalized);
     setToken(data.token);
     return data;
   };
@@ -64,8 +67,9 @@ export function AuthProvider({ children }) {
 
   const updateProfile = async (profileData) => {
     const updated = await authService.updateProfile(profileData);
-    setUser(updated);
-    return updated;
+    const normalized = normalizeUserData(updated);
+    setUser(normalized);
+    return normalized;
   };
 
   const isPhoneVerified = Boolean(user?.isPhoneVerified);

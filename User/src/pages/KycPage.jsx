@@ -373,7 +373,7 @@ export default function KycPage() {
     (user?.isKycVerified ? 'VERIFIED' : user?.kycStatus) ||
     'PENDING';
 
-  const isVerified = currentStatus === 'VERIFIED' || Boolean(user?.isKycVerified);
+  const isVerified = currentStatus === 'VERIFIED' || Boolean(user?.isKycVerified || user?.customerProfile?.isKycVerified);
 
   // Unauthenticated State View
   if (!isAuthenticated) {

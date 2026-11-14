@@ -282,6 +282,13 @@ export const vendorApi = {
     });
   },
 
+  async updateVehicleStatus(vehicleId: string, status: 'AVAILABLE' | 'MAINTENANCE' | 'INACTIVE') {
+    return request(`/vehicles/${vehicleId}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    });
+  },
+
   /** Delete or de-list vehicle when supported by the backend. */
   async deleteVehicle(vehicleId: string) {
     return request(`/vehicles/${vehicleId}`, { method: 'DELETE' });

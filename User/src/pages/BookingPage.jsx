@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, useSearchParams, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -110,6 +110,72 @@ export default function BookingPage() {
   const [licenseNumber, setLicenseNumber] = useState('');
   const [emergencyPhone, setEmergencyPhone] = useState('');
   const [savingKyc, setSavingKyc] = useState(false);
+  const [kycData, setKycData] = useState(null);
+  const [loadingKyc, setLoadingKyc] = useState(false);
+
+  // Fetch live KYC info from backend
+  const fetchKycInfo = useCallback(async () => {
+    if (!isAuthenticated) return;
+    setLoadingKyc(true);
+    try {
+      const [statusRes, detailsRes] = await Promise.allSettled([
+        kycService.getStatus(),
+        kycService.getDetails(),
+      ]);
+      const statusData = statusRes.status === 'fulfilled' ? statusRes.value : null;
+      const detailsData = detailsRes.status === 'fulfilled' ? detailsRes.value : null;
+      setKycData({
+        ...statusData,
+        ...detailsData,
+      });
+
+      const existingLicense =
+        statusData?.drivingLicense?.licenseNumber ||
+        detailsData?.licenseDetails?.licenseNumber ||
+        user?.customerProfile?.licenseNumber ||
+        user?.licenseNumber ||
+        '';
+      if (existingLicense) {
+        setLicenseNumber((prev) => prev || existingLicense);
+      }
+      const existingEmergency =
+        detailsData?.emergencyContact?.phone ||
+        user?.customerProfile?.emergencyPhone ||
+        user?.emergencyPhone ||
+        '';
+      if (existingEmergency) {
+        setEmergencyPhone((prev) => prev || existingEmergency);
+      }
+    } catch (err) {
+      console.warn('Could not load KYC status in BookingPage:', err.message);
+    } finally {
+      setLoadingKyc(false);
+    }
+  }, [isAuthenticated, user]);
+
+  useEffect(() => {
+    fetchKycInfo();
+  }, [fetchKycInfo]);
+
+  const isKycVerified = Boolean(
+    kycData?.isKycVerified ||
+    kycData?.kycStatus === 'VERIFIED' ||
+    user?.isKycVerified ||
+    user?.customerProfile?.isKycVerified ||
+    user?.kycStatus === 'VERIFIED'
+  );
+
+  const displayKycStatus = isKycVerified
+    ? 'VERIFIED'
+    : (kycData?.kycStatus || user?.kycStatus || 'PENDING');
+
+  const recordedLicense =
+    kycData?.drivingLicense?.licenseNumber ||
+    kycData?.licenseDetails?.licenseNumber ||
+    user?.customerProfile?.licenseNumber ||
+    user?.licenseNumber ||
+    licenseNumber ||
+    'None recorded';
 
   // Step 4: Coupon state
   const [couponCode, setCouponCode] = useState('');
@@ -403,6 +469,7 @@ export default function BookingPage() {
       }
 
       await refreshUser();
+      await fetchKycInfo();
       showToast('Driving License & KYC verified! You are now eligible to book.', 'success');
     } catch (err) {
       showToast(err.message || 'Failed to save driving license', 'error');
@@ -1203,11 +1270,12 @@ export default function BookingPage() {
                           fontWeight: 700,
                           padding: '4px 10px',
                           borderRadius: '8px',
-                          background: user?.kycStatus === 'VERIFIED' ? '#ECFDF5' : '#FFFBEB',
-                          color: user?.kycStatus === 'VERIFIED' ? '#059669' : '#D97706',
+                          background: isKycVerified ? '#ECFDF5' : '#FFFBEB',
+                          color: isKycVerified ? '#059669' : '#D97706',
+                          border: isKycVerified ? '1px solid #A7F3D0' : '1px solid #FDE68A',
                         }}
                       >
-                        KYC: {user?.kycStatus || 'PENDING'}
+                        KYC: {displayKycStatus}
                       </span>
                     </div>
                   </div>
@@ -1215,12 +1283,12 @@ export default function BookingPage() {
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px', fontSize: '13px', color: '#475569' }}>
                     <div><strong>Phone:</strong> {user?.phone || 'Not provided'}</div>
                     <div><strong>Email:</strong> {user?.email || 'Not provided'}</div>
-                    <div><strong>License on File:</strong> {user?.licenseNumber || 'None recorded'}</div>
+                    <div><strong>License on File:</strong> {recordedLicense}</div>
                   </div>
                 </div>
 
                 {/* KYC Verification Guidance Banner */}
-                {user?.kycStatus !== 'VERIFIED' ? (
+                {!isKycVerified ? (
                   <div style={{ background: '#FFF7ED', border: '1px solid #FFEDD5', borderRadius: '12px', padding: '18px', marginBottom: '24px' }}>
                     <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
                       <AlertCircle size={22} color="#EA580C" style={{ flexShrink: 0, marginTop: '2px' }} />
@@ -1287,12 +1355,14 @@ export default function BookingPage() {
                     </form>
                   </div>
                 ) : (
-                  <div style={{ background: '#F0FDF4', border: '1px solid #BBF7D0', borderRadius: '12px', padding: '16px', marginBottom: '24px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <ShieldCheck size={24} color="#16A34A" />
+                  <div style={{ background: '#F0FDF4', border: '1px solid #BBF7D0', borderRadius: '12px', padding: '18px', marginBottom: '24px', display: 'flex', alignItems: 'center', gap: '14px' }}>
+                    <div style={{ width: '42px', height: '42px', borderRadius: '50%', background: '#DCFCE7', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      <ShieldCheck size={24} color="#16A34A" />
+                    </div>
                     <div>
-                      <strong style={{ fontSize: '14px', color: '#166534', display: 'block' }}>KYC &amp; Driving License Verified</strong>
-                      <span style={{ fontSize: '12px', color: '#15803D' }}>
-                        Your identity and driver's license are approved. Instant digital key will be unlocked upon pickup.
+                      <strong style={{ fontSize: '14px', color: '#166534', display: 'block', marginBottom: '2px' }}>KYC &amp; Driving License Verified</strong>
+                      <span style={{ fontSize: '13px', color: '#15803D', lineHeight: '1.4', display: 'block' }}>
+                        Your identity and government Driving License ({recordedLicense !== 'None recorded' ? recordedLicense : 'verified on file'}) are approved. You are ready to proceed with your booking.
                       </span>
                     </div>
                   </div>

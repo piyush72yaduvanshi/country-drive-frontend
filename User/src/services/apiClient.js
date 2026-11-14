@@ -15,10 +15,29 @@ export const getStoredToken = () => {
   }
 };
 
+export const normalizeUserData = (rawUser) => {
+  if (!rawUser || typeof rawUser !== 'object') return rawUser;
+  const isKycVerified = Boolean(
+    rawUser.isKycVerified ||
+    rawUser.customerProfile?.isKycVerified ||
+    rawUser.kycStatus === 'VERIFIED'
+  );
+  return {
+    ...rawUser,
+    isKycVerified,
+    kycStatus: isKycVerified ? 'VERIFIED' : (rawUser.kycStatus || 'PENDING'),
+    licenseNumber: rawUser.customerProfile?.licenseNumber || rawUser.licenseNumber || '',
+    emergencyPhone: rawUser.customerProfile?.emergencyPhone || rawUser.emergencyPhone || '',
+  };
+};
+
 export const setStoredAuth = (token, user) => {
   try {
     if (token) localStorage.setItem(TOKEN_KEY, token);
-    if (user) localStorage.setItem(USER_KEY, JSON.stringify(user));
+    if (user) {
+      const normalized = normalizeUserData(user);
+      localStorage.setItem(USER_KEY, JSON.stringify(normalized));
+    }
   } catch (err) {
     console.error('Error saving user auth to localStorage', err);
   }
@@ -27,7 +46,7 @@ export const setStoredAuth = (token, user) => {
 export const getStoredUser = () => {
   try {
     const raw = localStorage.getItem(USER_KEY);
-    return raw ? JSON.parse(raw) : null;
+    return raw ? normalizeUserData(JSON.parse(raw)) : null;
   } catch {
     return null;
   }

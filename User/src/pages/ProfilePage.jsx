@@ -337,7 +337,7 @@ export default function ProfilePage() {
     }
   };
 
-  const isVerified = user?.isKycVerified || liveKycStatus?.kycStatus === 'VERIFIED';
+  const isVerified = user?.isKycVerified || user?.customerProfile?.isKycVerified || liveKycStatus?.kycStatus === 'VERIFIED';
 
   return (
     <AccountShell activeTab={activeTab} onSelectTab={handleTabSelect}>

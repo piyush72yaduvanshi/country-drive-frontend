@@ -11,7 +11,7 @@ import RoadCta from '../components/RoadCta';
 import VehicleCard from '../components/vehicle/VehicleCard';
 import { vehicleService } from '../services/vehicleService';
 import { useToast } from '../context/ToastContext';
-import { ArrowLeft, ArrowRight, Sparkles, ChevronRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Sparkles } from 'lucide-react';
 
 export default function HomePage({ onOpenAppModal }) {
   const [vehicles, setVehicles] = useState([]);
@@ -144,11 +144,6 @@ export default function HomePage({ onOpenAppModal }) {
                 </button>
               </div>
             </div>
-          </div>
-
-          <div className="fleet-mobile-swipe-hint">
-            <span>Swipe left to view more vehicles</span>
-            <ChevronRight size={14} />
           </div>
 
           {loading ? (
