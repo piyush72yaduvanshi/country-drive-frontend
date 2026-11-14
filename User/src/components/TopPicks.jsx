@@ -60,7 +60,7 @@ export default function TopPicks({ vehicles = [], onBookVehicle, onViewAll }) {
         <div className="top-picks-header">
           <div className="top-picks-heading-wrap">
             <span className="top-picks-eyebrow">POPULAR VEHICLES NEAR YOU</span>
-            <h4 className="top-picks-title">Top Picks<br />For Your Next Ride</h4>
+            <h4 className="top-picks-title">Top Picks</h4>
           </div>
 
           <div className="top-picks-controls">

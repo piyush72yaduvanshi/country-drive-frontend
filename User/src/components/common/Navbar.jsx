@@ -428,16 +428,14 @@ export default function Navbar({ onOpenSearch }) {
 
       {/* Mobile Drawer Backdrop */}
       {mobileMenuOpen && (
+        <>
         <div
           className="mobile-drawer-backdrop"
           onClick={() => setMobileMenuOpen(false)}
           aria-hidden="true"
         />
-      )}
-
-      {/* Mobile Drawer */}
-      {mobileMenuOpen && (
         <div className="mobile-nav-drawer" role="dialog" aria-modal="true" aria-label="Mobile Navigation">
+          <button type="button" className="mobile-drawer-close" aria-label="Close menu" onClick={() => setMobileMenuOpen(false)}><X size={21} /></button>
           {navLinks.map((link) => (
             <Link
               key={link.label}
@@ -486,27 +484,6 @@ export default function Navbar({ onOpenSearch }) {
                   Profile <ArrowRight size={13} />
                 </span>
               </Link>
-              <Link to="/my-bookings" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>
-                <Car size={16} /> My Bookings
-              </Link>
-              <Link to="/wishlist" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>
-                <Heart size={16} color="#ef4444" fill={wishlistCount > 0 ? '#ef4444' : 'none'} /> Saved Vehicles ({wishlistCount})
-              </Link>
-              <Link to="/subscriptions" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>
-                <Sparkles size={16} /> Memberships &amp; Plans
-              </Link>
-              <Link to="/profile?tab=subscription" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>
-                <Sparkles size={16} /> My Subscription
-              </Link>
-              <Link to="/support" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>
-                <LifeBuoy size={16} /> Help &amp; Support Tickets
-              </Link>
-              <Link to="/profile" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>
-                <User size={16} /> Profile
-              </Link>
-              <Link to="/kyc" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>
-                <ShieldCheck size={16} /> KYC Verification
-              </Link>
             </div>
           ) : (
             <div className="mobile-nav-actions" style={{ display: 'flex', marginTop: '6px' }}>
@@ -520,28 +497,9 @@ export default function Navbar({ onOpenSearch }) {
             </div>
           )}
         </div>
+        </>
       )}
 
-      <nav className="mobile-bottom-nav" aria-label="Quick navigation">
-        {[
-          { label: 'Home', path: '/', icon: Home },
-          { label: 'Explore', path: '/vehicles', icon: Map },
-          { label: 'Bookings', path: '/my-bookings', icon: Car },
-          { label: 'Saved', path: '/wishlist', icon: Heart },
-          { label: 'Profile', path: '/profile', icon: User },
-        ].map(({ label, path, icon: Icon }) => (
-          <Link
-            key={label}
-            to={path}
-            className={`mobile-bottom-nav-item ${isCurrent(path) ? 'active' : ''}`}
-            aria-current={isCurrent(path) ? 'page' : undefined}
-            onClick={() => setMobileMenuOpen(false)}
-          >
-            <Icon size={19} fill={label === 'Saved' && wishlistCount > 0 ? 'currentColor' : 'none'} />
-            <span>{label}</span>
-          </Link>
-        ))}
-      </nav>
     </header>
   );
 }

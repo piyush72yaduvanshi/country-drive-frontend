@@ -78,7 +78,7 @@ export default function CookieConsent() {
   return (
     <>
       {!consent && !open && (
-        <aside className="mx-auto mb-4 flex w-full max-w-5xl flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-lg sm:flex-row sm:items-center sm:justify-between sm:p-5" aria-label="Cookie choices">
+        <aside className="fixed bottom-4 left-4 right-4 z-[9999] mx-auto flex w-full max-w-5xl flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl sm:flex-row sm:items-center sm:justify-between sm:p-5" aria-label="Cookie choices">
           <div className="min-w-0">
             <h2 className="text-sm font-bold text-slate-900">Cookie settings</h2>
             <p className="mt-1 text-xs leading-5 text-slate-600">Necessary storage supports core site functions. Optional preferences are not enabled unless you choose them. No analytics or marketing trackers are currently registered in this portal.</p>
@@ -92,7 +92,7 @@ export default function CookieConsent() {
         </aside>
       )}
       {open && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/60 p-3" onMouseDown={(event) => { if (event.target === event.currentTarget) closeDialog(); }}>
+        <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-950/60 p-3" onMouseDown={(event) => { if (event.target === event.currentTarget) closeDialog(); }}>
           <section className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl sm:p-7" role="dialog" aria-modal="true" aria-labelledby="vendor-cookie-dialog-title" ref={dialogRef}>
             <div className="flex items-start justify-between gap-4">
               <div><p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#FF7A00]">Your privacy</p><h2 id="vendor-cookie-dialog-title" className="mt-1 text-xl font-bold text-slate-900">Cookie preferences</h2></div>

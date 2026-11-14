@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, useLocation, Link } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import { WishlistProvider } from './context/WishlistContext';
@@ -7,6 +7,8 @@ import PageLoader from './components/common/PageLoader';
 
 // Common Layout
 import Navbar from './components/common/Navbar';
+import { Home, Map, Car, Heart, User } from 'lucide-react';
+import { useWishlist } from './context/WishlistContext';
 import Footer from './components/Footer';
 import ProtectedRoute from './components/common/ProtectedRoute';
 
@@ -66,6 +68,9 @@ function MainLayout() {
   const { authModalOpen, closeAuthModal } = useAuth();
   const [searchModalOpen, setSearchModalOpen] = useState(false);
   const [appModalOpen, setAppModalOpen] = useState(false);
+  const location = useLocation();
+  const { count: wishlistCount } = useWishlist();
+  const isTabActive = (path) => path === '/' ? location.pathname === '/' : location.pathname.startsWith(path);
 
   return (
     <div className="app-root">
@@ -104,6 +109,21 @@ function MainLayout() {
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>
+
+      <nav className="mobile-bottom-nav" aria-label="Quick navigation">
+        {[
+          { label: 'Home', path: '/', icon: Home },
+          { label: 'Explore', path: '/vehicles', icon: Map },
+          { label: 'Bookings', path: '/my-bookings', icon: Car },
+          { label: 'Saved', path: '/wishlist', icon: Heart },
+          { label: 'Profile', path: '/profile', icon: User },
+        ].map(({ label, path, icon: Icon }) => (
+          <Link key={label} to={path} className={`mobile-bottom-nav-item ${isTabActive(path) ? 'active' : ''}`} aria-current={isTabActive(path) ? 'page' : undefined}>
+            <Icon size={19} fill={label === 'Saved' && wishlistCount > 0 ? 'currentColor' : 'none'} />
+            <span>{label}</span>
+          </Link>
+        ))}
+      </nav>
 
       {/* Global Footer */}
       <Footer />

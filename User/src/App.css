@@ -77,6 +77,23 @@
   z-index: 999;
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.12);
   animation: slideDown 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  padding-top: 54px;
+}
+
+.mobile-drawer-close {
+  position: fixed;
+  top: 76px;
+  right: 16px;
+  z-index: 1002;
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid #e2e8f0;
+  border-radius: 50%;
+  background: #fff;
+  color: #0f172a;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, .12);
 }
 
 .mobile-nav-link {
@@ -4505,6 +4522,66 @@ img, svg, video, canvas, audio, iframe, embed, object {
     width: 34px !important;
     height: 34px !important;
   }
+}
+
+/* Clean testimonial and app promotion cards */
+.testimonial-section { background: #f8fafc !important; color: #102a43 !important; }
+.testimonial-heading { color: #102a43 !important; }
+.testimonial-description, .testimonial-swipe-hint { color: #64748b !important; }
+.testimonial-card { background: #fff !important; color: #0f172a !important; border: 1px solid #e2e8f0 !important; box-shadow: 0 8px 24px rgba(15, 23, 42, .06); }
+.testimonial-name, .testimonial-text { color: #0f172a !important; }
+.testimonial-role { color: #64748b !important; }
+.testimonial-nav { background: #fff !important; color: #334155 !important; border-color: #e2e8f0 !important; }
+.cd-app-banner { background: #fff !important; border: 1px solid #e2e8f0 !important; border-radius: 22px !important; box-shadow: 0 14px 36px rgba(15, 23, 42, .08); }
+.cd-app-banner::before { display: none !important; }
+.cd-app-banner-content { color: #102a43 !important; }
+.cd-app-banner-tag { color: #f97316 !important; }
+.cd-app-banner-title { color: #102a43 !important; text-shadow: none !important; }
+.cd-app-banner-desc { color: #64748b !important; text-shadow: none !important; }
+.cd-app-banner-art { position: absolute; top: 0; right: 0; bottom: 0; width: 47%; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 0 22px 22px 0; background: #fff7ed; }
+.cd-app-banner-art img { width: 100%; height: 100%; object-fit: contain; object-position: center; }
+.cd-app-banner .btn-app-download { display: inline-flex; width: auto; min-width: 170px; min-height: 46px; align-items: center; justify-content: center; gap: 9px; padding: 11px 18px; border: 0; border-radius: 12px; background: #ff7900; color: #fff; font-size: 14px; font-weight: 750; box-shadow: 0 5px 14px rgba(255,121,0,.2); }
+.app-store-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.store-badge { display: inline-flex; min-height: 52px; align-items: center; gap: 9px; padding: 7px 12px; border: 1px solid #dbe2ea; border-radius: 11px; background: #101827; color: #fff; cursor: pointer; text-align: left; box-shadow: 0 3px 8px rgba(16,24,39,.12); transition: transform .18s ease, box-shadow .18s ease; }
+.store-badge:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(16,24,39,.18); }
+.store-badge-icon { width: 23px; height: 23px; flex: 0 0 auto; color: #fff; }
+.store-badge:first-child .store-badge-icon { color: #34d399; }
+.store-badge-copy { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
+.store-badge-sublabel { color: #cbd5e1; font-size: 8px; line-height: 1; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+.store-badge-copy strong { color: #fff; font-size: 12px; line-height: 1.1; white-space: nowrap; }
+.store-badge-md { min-width: 136px; }
+
+@media (max-width: 767px) {
+  .testimonial-section { padding: 32px 0 36px !important; }
+  .testimonial-section .section-inner { padding: 0 16px !important; }
+  .testimonial-layout { grid-template-columns: minmax(0, 1fr) !important; gap: 14px !important; }
+  .testimonial-heading { font-size: 27px !important; }
+  .testimonial-description br { display: none; }
+  .testimonial-card { flex-basis: min(82vw, 320px) !important; min-width: min(82vw, 320px) !important; padding: 16px !important; border-radius: 16px !important; }
+  .cd-app-banner { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(110px, 38%) !important; align-items: center !important; min-height: 0 !important; height: auto !important; aspect-ratio: auto !important; padding: 20px 0 20px 18px !important; margin: 20px 14px !important; width: calc(100% - 28px) !important; overflow: hidden !important; }
+  .cd-app-banner-content { position: relative !important; z-index: 2 !important; min-width: 0; margin: 0 !important; text-align: left !important; }
+  .cd-app-banner-tag { font-size: 9px !important; letter-spacing: 1px !important; margin-bottom: 9px !important; }
+  .cd-app-banner-title { font-size: clamp(20px, 5.6vw, 27px) !important; line-height: 1.08 !important; }
+  .cd-app-banner-desc { font-size: 12px !important; margin: 8px 0 12px !important; }
+  .cd-app-banner-art { position: relative !important; inset: auto !important; width: 100% !important; height: 170px !important; border-radius: 16px 0 0 16px !important; }
+  .cd-app-banner-art img { object-fit: contain !important; }
+  .app-store-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-top: 12px; }
+  .store-badge { min-width: 0 !important; min-height: 44px; gap: 6px; padding: 6px 7px; border-radius: 9px; }
+  .store-badge-icon { width: 18px; height: 18px; }
+  .store-badge-sublabel { font-size: 6.5px; }
+  .store-badge-copy strong { font-size: 10px; }
+}
+
+@media (max-width: 380px) {
+  .cd-app-banner { grid-template-columns: minmax(0, 1fr) 34% !important; padding-left: 14px !important; }
+  .cd-app-banner-art { height: 140px !important; }
+  .cd-app-banner-title { font-size: 20px !important; }
+}
+
+@media (max-width: 980px) {
+  .mobile-drawer-backdrop { z-index: 2000 !important; }
+  .mobile-nav-drawer { z-index: 2001 !important; top: 68px !important; max-height: calc(100dvh - 68px) !important; padding-top: 52px !important; }
+  .mobile-drawer-close { position: absolute !important; top: 10px !important; right: 16px !important; z-index: 2003 !important; }
 }
 
 /* 3. Hero Section Responsive Tuning */
@@ -9265,7 +9342,7 @@ img, svg, video, canvas, audio, iframe, embed, object {
 }
 
 @media (max-width: 767px) {
-  body { padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
+  body { padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px)); }
   .mobile-bottom-nav {
     position: fixed; z-index: 1001; left: 0; right: 0; bottom: 0;
     display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -9283,12 +9360,17 @@ img, svg, video, canvas, audio, iframe, embed, object {
   .mobile-bottom-nav-item.active svg { stroke-width: 2.6; }
   .mobile-bottom-nav-item svg { flex-shrink: 0; }
   .header.header-hidden { transform: none !important; }
-  #fleet-preview .vehicles-grid { gap: 14px !important; padding: 8px 18px 20px !important; margin: 0 -18px !important; scroll-padding-left: 18px; }
-  #fleet-preview .vehicle-card-v2 { flex: 0 0 min(84vw, 340px) !important; width: min(84vw, 340px) !important; min-width: min(84vw, 340px) !important; max-width: 340px !important; padding: 15px !important; }
-  #fleet-preview .vehicle-card-image-box { height: clamp(150px, 46vw, 190px) !important; }
+  #fleet-preview .vehicles-grid { gap: 12px !important; padding: 8px 16px 18px !important; margin: 0 -16px !important; scroll-padding-left: 16px; }
+  #fleet-preview .vehicle-card-v2 { flex: 0 0 min(76vw, 290px) !important; width: min(76vw, 290px) !important; min-width: min(76vw, 290px) !important; max-width: 290px !important; padding: 12px !important; border-radius: 16px !important; }
+  #fleet-preview .vehicle-card-image-box { height: clamp(112px, 34vw, 140px) !important; }
+  #fleet-preview .vehicle-card-content { gap: 4px !important; }
+  #fleet-preview .vehicle-card-title { font-size: 14px !important; line-height: 1.25 !important; margin: 4px 0 7px !important; }
+  #fleet-preview .vehicle-card-type-row { font-size: 10px !important; }
+  #fleet-preview .vehicle-spec-chip { padding: 3px 6px !important; font-size: 10px !important; }
+  #fleet-preview .vehicle-card-badge-row { font-size: 10px !important; }
   #fleet-preview .vehicle-card-actions-row { flex-direction: row !important; }
   #fleet-preview .vehicle-card-actions-row > * { min-width: 0; flex: 1; }
-  #fleet-preview .vehicle-view-details-btn, #fleet-preview .vehicle-book-btn { min-height: 44px !important; padding: 10px 8px !important; font-size: 12px !important; }
+  #fleet-preview .vehicle-view-details-btn, #fleet-preview .vehicle-book-btn { min-height: 38px !important; padding: 8px 6px !important; font-size: 11px !important; }
   .catalog-section .section-inner { padding-left: 18px !important; padding-right: 18px !important; }
   .vehicles-hero-header { padding: 84px 0 26px !important; }
   .vehicles-hero-header .section-inner { padding: 0 16px !important; }
@@ -9305,8 +9387,10 @@ img, svg, video, canvas, audio, iframe, embed, object {
 @media (max-width: 380px) {
   .mobile-bottom-nav { padding-left: 4px; padding-right: 4px; }
   .mobile-bottom-nav-item { font-size: 9px; }
-  #fleet-preview .vehicle-card-actions-row { flex-direction: column !important; }
-  #fleet-preview .vehicle-card-actions-row > * { width: 100%; }
+  #fleet-preview .vehicle-card-v2 { flex-basis: min(78vw, 270px) !important; width: min(78vw, 270px) !important; min-width: min(78vw, 270px) !important; padding: 11px !important; }
+  #fleet-preview .vehicle-card-image-box { height: 108px !important; }
+  #fleet-preview .vehicle-card-actions-row { flex-direction: row !important; }
+  #fleet-preview .vehicle-card-actions-row > * { width: auto; }
   .vehicles-search-panel { grid-template-columns: minmax(0, 1fr) !important; }
   .city-select-box, .nearby-gps-btn { grid-column: 1; justify-self: stretch; width: 100%; }
   .nearby-gps-btn { justify-content: center !important; }
