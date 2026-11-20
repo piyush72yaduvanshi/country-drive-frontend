@@ -5,7 +5,20 @@ import VehicleCard from '../components/vehicle/VehicleCard';
 import { VehicleCardSkeleton } from '../components/common/SkeletonCard';
 import { useToast } from '../context/ToastContext';
 import { friendlyError } from '../utils/errorMessages';
-import { Search, Filter, SlidersHorizontal, RotateCcw, Car, MapPin, Navigation } from 'lucide-react';
+import {
+  Search,
+  SlidersHorizontal,
+  RotateCcw,
+  Car,
+  MapPin,
+  Navigation,
+  X,
+  Sparkles,
+  Zap,
+  ChevronDown,
+  ArrowUpDown,
+  Check
+} from 'lucide-react';
 
 function haversineKm(lat1, lon1, lat2, lon2) {
   const R = 6371;
@@ -20,6 +33,22 @@ function haversineKm(lat1, lon1, lat2, lon2) {
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   return R * c;
 }
+
+const CATEGORY_TABS = [
+  { id: 'all', label: 'All Rides', icon: Sparkles },
+  { id: 'scooty', label: 'Scooty', icon: null },
+  { id: 'bike', label: 'Bikes', icon: null },
+  { id: 'car', label: 'Cars', icon: Car },
+  { id: 'ev', label: 'Electric EV', icon: Zap },
+];
+
+const PRICE_PRESETS = [
+  { label: 'Any', min: '', max: '' },
+  { label: 'Under ₹100/hr', min: '', max: '100' },
+  { label: '₹100 - ₹300', min: '100', max: '300' },
+  { label: '₹300 - ₹800', min: '300', max: '800' },
+  { label: '₹800+', min: '800', max: '' },
+];
 
 export default function VehiclesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -57,6 +86,18 @@ export default function VehiclesPage() {
   useEffect(() => {
     setSearchQuery(searchParams.get('q') || '');
   }, [searchParams]);
+
+  // Lock body scroll when mobile filter sheet is open
+  useEffect(() => {
+    if (mobileFiltersOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [mobileFiltersOpen]);
 
   const activeFilterCount = (category !== 'all' ? 1 : 0) +
     (fuel !== 'all' ? 1 : 0) +
@@ -103,14 +144,10 @@ export default function VehiclesPage() {
       return;
     }
     setLocating(true);
-    console.log('[GPS] Requesting location permission...');
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         try {
           const { latitude, longitude } = pos.coords;
-          console.log('[GPS] Location obtained:', latitude, longitude);
-          console.log('[GPS] Fetching nearby vehicles with radius 25km...');
-          
           const res = await vehicleService.getNearbyVehicles({
             lat: latitude,
             lng: longitude,
@@ -122,9 +159,6 @@ export default function VehiclesPage() {
             sortBy: sortBy !== 'popular' ? sortBy : 'distance',
           });
           
-          console.log('[GPS] API Response:', res);
-          console.log('[GPS] Found', res.vehicles?.length || 0, 'vehicles');
-          
           if (res.vehicles && res.vehicles.length > 0) {
             setVehicles(res.vehicles);
             setIsNearbyActive(true);
@@ -134,15 +168,13 @@ export default function VehiclesPage() {
             setIsNearbyActive(false);
           }
         } catch (err) {
-          console.error('[GPS] Error fetching nearby vehicles:', err);
           showToast('Unable to fetch nearby vehicles: ' + err.message, 'error');
           setIsNearbyActive(false);
         } finally {
           setLocating(false);
         }
       },
-      (err) => {
-        console.error('[GPS] Geolocation error:', err);
+      () => {
         setLocating(false);
         showToast('Location permission denied or unavailable.', 'warning');
       },
@@ -187,7 +219,6 @@ export default function VehiclesPage() {
         return v;
       })
       .filter((v) => {
-        // Hide booked, active rental, or inactive vehicles from user browsing
         if (v.status && v.status !== 'AVAILABLE') return false;
         if (v.isAvailable === false) return false;
 
@@ -254,7 +285,7 @@ export default function VehiclesPage() {
         if (sortBy === 'price_asc') return a.price - b.price;
         if (sortBy === 'price_desc') return b.price - a.price;
         if (sortBy === 'rating') return (b.rating || 0) - (a.rating || 0);
-        return 0; // Default popular / id order
+        return 0;
       });
   }, [vehicles, searchQuery, category, city, fuel, transmission, seats, minPrice, maxPrice, sortBy, userCoords, isNearbyActive]);
 
@@ -263,93 +294,210 @@ export default function VehiclesPage() {
       {/* Page Title & Search Header */}
       <section className="vehicles-hero-header">
         <div className="section-inner">
-          <span className="hero-eyebrow" style={{ color: 'var(--orange-primary)' }}>
-            EXPLORE THE FLEET
-          </span>
-          <h1 className="vehicles-page-title">Find Your Perfect Ride</h1>
-          <p className="vehicles-page-desc">
-            Browse verified self-drive cars, bikes &amp; scooters. Transparent hourly pricing, instant booking &amp; zero paperwork.
-          </p>
+          <div className="vehicles-hero-titles">
+            <span className="hero-eyebrow">EXPLORE THE FLEET</span>
+            <h1 className="vehicles-page-title">Find Your Perfect Ride</h1>
+            <p className="vehicles-page-desc">
+              Browse verified self-drive cars, bikes &amp; scooters with transparent hourly pricing.
+            </p>
+          </div>
 
-          {/* Unified search & location bar */}
+          {/* Unified Modern Search & Location Panel */}
           <div className="vehicles-search-panel">
             <div className="search-input-box">
               <Search size={18} className="search-icon" />
               <input
                 type="text"
-                placeholder="Search by car, bike, scooter, or model name..."
+                placeholder="Search car, bike, scooter, or model..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="search-clear-btn"
+                  aria-label="Clear search"
+                >
+                  <X size={15} />
+                </button>
+              )}
             </div>
 
-            <div className="city-select-box">
-              <label>Location:</label>
-              <select value={city} onChange={(e) => { setCity(e.target.value); setIsNearbyActive(false); }}>
-                <option value="all">All Cities</option>
-                {availableCities.map((c) => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
-              </select>
-            </div>
+            <div className="search-controls-row">
+              <div className="city-select-box">
+                <MapPin size={15} className="city-pin-icon" />
+                <select
+                  value={city}
+                  onChange={(e) => {
+                    setCity(e.target.value);
+                    setIsNearbyActive(false);
+                  }}
+                  aria-label="Select location city"
+                >
+                  <option value="all">All Cities</option>
+                  {availableCities.map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+                <ChevronDown size={14} className="city-select-chevron" />
+              </div>
 
-            <button
-              type="button"
-              className={`nearby-gps-btn ${isNearbyActive ? 'active' : ''}`}
-              onClick={handleLocateNearMe}
-              disabled={locating}
-              title="Find vehicles closest to your current GPS position"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '12px 20px',
-                borderRadius: '12px',
-                border: isNearbyActive ? '1px solid #FF7A00' : '1px solid #e2e8f0',
-                background: isNearbyActive ? '#fff7ed' : '#ffffff',
-                color: isNearbyActive ? '#FF7A00' : '#0f172a',
-                fontWeight: 600,
-                fontSize: '0.9rem',
-                cursor: 'pointer',
-                whiteSpace: 'nowrap',
-                transition: 'all 0.2s ease',
-                boxShadow: isNearbyActive ? '0 2px 8px rgba(255, 122, 0, 0.15)' : 'none',
-              }}
-            >
-              <MapPin size={16} color={isNearbyActive ? '#FF7A00' : '#64748b'} />
-              <span>{locating ? 'Locating...' : isNearbyActive ? 'Near Me (Active)' : 'Near Me (GPS)'}</span>
-            </button>
+              <button
+                type="button"
+                className={`nearby-gps-btn ${isNearbyActive ? 'active' : ''}`}
+                onClick={handleLocateNearMe}
+                disabled={locating}
+                title="Find vehicles closest to your current GPS position"
+              >
+                <Navigation size={14} className={locating ? 'spin-anim' : ''} />
+                <span>{locating ? 'Locating...' : isNearbyActive ? 'Near Me (Active)' : 'Near Me'}</span>
+              </button>
+            </div>
           </div>
         </div>
       </section>
 
+      {/* Horizontal Quick Category Tabs (Instant 1-Tap Filter) */}
+      <div className="quick-categories-bar">
+        <div className="section-inner">
+          <div className="quick-categories-scroll">
+            {CATEGORY_TABS.map((cat) => {
+              const Icon = cat.icon;
+              const isActive = category === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  className={`quick-category-pill ${isActive ? 'active' : ''}`}
+                  onClick={() => setCategory(cat.id)}
+                >
+                  {Icon && <Icon size={14} />}
+                  <span>{cat.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
       {/* Main Filter & Catalog Section */}
       <div className="section-inner vehicles-layout-grid">
-        {/* Mobile Filter Toggle */}
-        <div className="mobile-filter-bar">
+        {/* Mobile Filter & Sort Toolbar */}
+        <div className="mobile-catalog-toolbar">
           <button
             type="button"
-            className="mobile-filter-toggle-btn"
-            onClick={() => setMobileFiltersOpen(!mobileFiltersOpen)}
+            className={`mobile-filter-btn ${activeFilterCount > 0 ? 'has-active' : ''}`}
+            onClick={() => setMobileFiltersOpen(true)}
             aria-expanded={mobileFiltersOpen}
           >
-            <SlidersHorizontal size={16} />
-            <span>Filters {activeFilterCount > 0 ? `(${activeFilterCount})` : ''}</span>
+            <SlidersHorizontal size={15} />
+            <span>Filters</span>
+            {activeFilterCount > 0 && (
+              <span className="mobile-filter-badge">{activeFilterCount}</span>
+            )}
           </button>
-          {activeFilterCount > 0 && (
-            <button type="button" className="mobile-filter-reset-chip" onClick={handleResetFilters}>
-              <RotateCcw size={12} /> Clear
-            </button>
-          )}
+
+          <div className="mobile-toolbar-count">
+            <span><strong>{filteredVehicles.length}</strong> {filteredVehicles.length === 1 ? 'ride' : 'rides'}</span>
+          </div>
+
+          <div className="mobile-toolbar-sort">
+            <ArrowUpDown size={13} className="sort-icon" />
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              aria-label="Sort vehicles by"
+            >
+              <option value="popular">Recommended</option>
+              {(userCoords || isNearbyActive) && (
+                <option value="distance">Nearest (GPS)</option>
+              )}
+              <option value="price_asc">Price: Low to High</option>
+              <option value="price_desc">Price: High to Low</option>
+              <option value="rating">Highest Rated</option>
+            </select>
+            <ChevronDown size={13} className="sort-chevron" />
+          </div>
         </div>
 
-        {/* Left Filter Sidebar */}
-        <aside className={`filters-sidebar ${mobileFiltersOpen ? 'mobile-filters-open' : ''}`}>
+        {/* Active Filter Removable Pills Strip */}
+        {activeFilterCount > 0 && (
+          <div className="active-filters-strip">
+            <span className="active-label">Active:</span>
+            <div className="active-pills-list">
+              {category !== 'all' && (
+                <span className="active-filter-pill">
+                  Type: {category}
+                  <button type="button" onClick={() => setCategory('all')} aria-label="Clear category filter">
+                    <X size={12} />
+                  </button>
+                </span>
+              )}
+              {city !== 'all' && (
+                <span className="active-filter-pill">
+                  City: {city}
+                  <button type="button" onClick={() => setCity('all')} aria-label="Clear city filter">
+                    <X size={12} />
+                  </button>
+                </span>
+              )}
+              {fuel !== 'all' && (
+                <span className="active-filter-pill">
+                  Fuel: {fuel}
+                  <button type="button" onClick={() => setFuel('all')} aria-label="Clear fuel filter">
+                    <X size={12} />
+                  </button>
+                </span>
+              )}
+              {transmission !== 'all' && (
+                <span className="active-filter-pill">
+                  Trans: {transmission}
+                  <button type="button" onClick={() => setTransmission('all')} aria-label="Clear transmission filter">
+                    <X size={12} />
+                  </button>
+                </span>
+              )}
+              {seats !== 'all' && (
+                <span className="active-filter-pill">
+                  {seats} Seats
+                  <button type="button" onClick={() => setSeats('all')} aria-label="Clear seats filter">
+                    <X size={12} />
+                  </button>
+                </span>
+              )}
+              {(minPrice !== '' || maxPrice !== '') && (
+                <span className="active-filter-pill">
+                  ₹{minPrice || 0} - ₹{maxPrice || '∞'}
+                  <button type="button" onClick={() => { setMinPrice(''); setMaxPrice(''); }} aria-label="Clear price filter">
+                    <X size={12} />
+                  </button>
+                </span>
+              )}
+              {isNearbyActive && (
+                <span className="active-filter-pill active-pill-gps">
+                  Near Me
+                  <button type="button" onClick={() => setIsNearbyActive(false)} aria-label="Disable GPS near me filter">
+                    <X size={12} />
+                  </button>
+                </span>
+              )}
+              <button type="button" className="active-clear-all-btn" onClick={handleResetFilters}>
+                <RotateCcw size={11} /> Clear All
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Left Filter Sidebar (Desktop View) */}
+        <aside className="filters-sidebar">
           <div className="filters-sidebar-header">
-            <h3><SlidersHorizontal size={18} /> Filters</h3>
-            <button className="reset-btn" onClick={handleResetFilters}>
-              <RotateCcw size={13} /> Reset
-            </button>
+            <h3><SlidersHorizontal size={18} /> Filters {activeFilterCount > 0 && <span className="sidebar-filter-badge">({activeFilterCount})</span>}</h3>
+            {activeFilterCount > 0 && (
+              <button className="reset-btn" onClick={handleResetFilters}>
+                <RotateCcw size={13} /> Reset
+              </button>
+            )}
           </div>
 
           {/* Category Filter */}
@@ -427,23 +575,23 @@ export default function VehiclesPage() {
             </div>
           </div>
 
+          {/* Price Range */}
           <div className="filter-group">
-            <label className="filter-label">Hourly Price Range</label>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-              <label style={{ display: 'grid', gap: 4, color: '#64748B', fontSize: 12 }}>
-                Min ₹/hr
+            <label className="filter-label">Hourly Price Range (₹/hr)</label>
+            <div className="filter-price-inputs-grid">
+              <label>
+                <span>Min ₹</span>
                 <input
                   type="number"
                   min="0"
                   value={minPrice}
                   onChange={(event) => setMinPrice(event.target.value)}
-                  placeholder="Any"
+                  placeholder="0"
                   aria-label="Minimum hourly price"
-                  style={{ width: '100%', minWidth: 0, border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 9px', color: '#0F172A', background: '#fff' }}
                 />
               </label>
-              <label style={{ display: 'grid', gap: 4, color: '#64748B', fontSize: 12 }}>
-                Max ₹/hr
+              <label>
+                <span>Max ₹</span>
                 <input
                   type="number"
                   min={minPrice || 0}
@@ -451,7 +599,6 @@ export default function VehiclesPage() {
                   onChange={(event) => setMaxPrice(event.target.value)}
                   placeholder="Any"
                   aria-label="Maximum hourly price"
-                  style={{ width: '100%', minWidth: 0, border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 9px', color: '#0F172A', background: '#fff' }}
                 />
               </label>
             </div>
@@ -460,9 +607,10 @@ export default function VehiclesPage() {
 
         {/* Results Area */}
         <main className="vehicles-results-area">
-          <div className="results-top-bar">
+          <div className="results-top-bar desktop-only">
             <div className="results-count-text">
-              Showing <strong>{filteredVehicles.length}</strong> available vehicles
+              Showing <strong>{filteredVehicles.length}</strong> available {filteredVehicles.length === 1 ? 'vehicle' : 'vehicles'}
+              {city !== 'all' && <span> in <strong>{city}</strong></span>}
             </div>
 
             <div className="sort-dropdown-wrap">
@@ -489,7 +637,7 @@ export default function VehiclesPage() {
             <div className="empty-results-box">
               <Car size={48} color="#94A3B8" />
               <h3>No vehicles match your selected filters</h3>
-              <p>Try broadening your criteria or reset the filters to see all available rides.</p>
+              <p>Try resetting filters or searching a different category/city.</p>
               <button className="btn-app" onClick={handleResetFilters} style={{ margin: '16px auto 0' }}>
                 Clear All Filters
               </button>
@@ -507,6 +655,182 @@ export default function VehiclesPage() {
           )}
         </main>
       </div>
+
+      {/* Modern Mobile Filter Drawer / Bottom Sheet Modal */}
+      {mobileFiltersOpen && (
+        <div className="mobile-filter-modal-backdrop" onClick={() => setMobileFiltersOpen(false)}>
+          <div className="mobile-filter-drawer-sheet" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-handle" />
+            
+            <div className="sheet-header">
+              <div className="sheet-title-group">
+                <h3>Filters</h3>
+                {activeFilterCount > 0 && (
+                  <span className="sheet-active-badge">{activeFilterCount} Active</span>
+                )}
+              </div>
+              <div className="sheet-header-actions">
+                {activeFilterCount > 0 && (
+                  <button type="button" className="sheet-reset-btn" onClick={handleResetFilters}>
+                    <RotateCcw size={12} /> Reset
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="sheet-close-btn"
+                  onClick={() => setMobileFiltersOpen(false)}
+                  aria-label="Close filters"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            </div>
+
+            <div className="sheet-content-scroll">
+              {/* Category */}
+              <div className="sheet-filter-group">
+                <label className="sheet-filter-label">Vehicle Type</label>
+                <div className="sheet-chips-grid">
+                  {CATEGORY_TABS.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      className={`sheet-chip ${category === c.id ? 'active' : ''}`}
+                      onClick={() => setCategory(c.id)}
+                    >
+                      {c.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Fuel */}
+              <div className="sheet-filter-group">
+                <label className="sheet-filter-label">Fuel / Energy</label>
+                <div className="sheet-chips-grid">
+                  {['all', 'Petrol', 'Diesel', 'EV', 'Hybrid'].map((f) => (
+                    <button
+                      key={f}
+                      type="button"
+                      className={`sheet-chip ${fuel === f.toLowerCase() ? 'active' : ''}`}
+                      onClick={() => setFuel(f.toLowerCase())}
+                    >
+                      {f === 'all' ? 'Any Fuel' : f}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Transmission */}
+              <div className="sheet-filter-group">
+                <label className="sheet-filter-label">Transmission</label>
+                <div className="sheet-chips-grid">
+                  {['all', 'Automatic', 'Manual'].map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      className={`sheet-chip ${transmission === t.toLowerCase() ? 'active' : ''}`}
+                      onClick={() => setTransmission(t.toLowerCase())}
+                    >
+                      {t === 'all' ? 'All' : t}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Seating */}
+              <div className="sheet-filter-group">
+                <label className="sheet-filter-label">Seating Capacity</label>
+                <div className="sheet-chips-grid">
+                  {['all', '2', '5', '7'].map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      className={`sheet-chip ${seats === s ? 'active' : ''}`}
+                      onClick={() => setSeats(s)}
+                    >
+                      {s === 'all' ? 'Any' : `${s} Seats`}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Price Range */}
+              <div className="sheet-filter-group">
+                <label className="sheet-filter-label">Hourly Price Range (₹/hr)</label>
+                <div className="sheet-chips-grid" style={{ marginBottom: 10 }}>
+                  {PRICE_PRESETS.map((p) => {
+                    const isSelected = minPrice === p.min && maxPrice === p.max;
+                    return (
+                      <button
+                        key={p.label}
+                        type="button"
+                        className={`sheet-chip ${isSelected ? 'active' : ''}`}
+                        onClick={() => { setMinPrice(p.min); setMaxPrice(p.max); }}
+                      >
+                        {p.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="sheet-price-inputs-row">
+                  <div className="sheet-price-input-box">
+                    <span>Min ₹</span>
+                    <input
+                      type="number"
+                      min="0"
+                      placeholder="0"
+                      value={minPrice}
+                      onChange={(e) => setMinPrice(e.target.value)}
+                    />
+                  </div>
+                  <div className="sheet-price-input-box">
+                    <span>Max ₹</span>
+                    <input
+                      type="number"
+                      min="0"
+                      placeholder="Any"
+                      value={maxPrice}
+                      onChange={(e) => setMaxPrice(e.target.value)}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* City Location */}
+              <div className="sheet-filter-group">
+                <label className="sheet-filter-label">City / Hub</label>
+                <div className="sheet-city-select-box">
+                  <MapPin size={16} color="#FF7A00" />
+                  <select
+                    value={city}
+                    onChange={(e) => {
+                      setCity(e.target.value);
+                      setIsNearbyActive(false);
+                    }}
+                  >
+                    <option value="all">All Cities</option>
+                    {availableCities.map((c) => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  </select>
+                  <ChevronDown size={14} className="chevron" />
+                </div>
+              </div>
+            </div>
+
+            <div className="sheet-footer">
+              <button
+                type="button"
+                className="sheet-apply-btn"
+                onClick={() => setMobileFiltersOpen(false)}
+              >
+                View {filteredVehicles.length} {filteredVehicles.length === 1 ? 'Available Ride' : 'Available Rides'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
