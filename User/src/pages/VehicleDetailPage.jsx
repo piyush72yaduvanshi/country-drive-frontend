@@ -20,8 +20,7 @@ import {
   Star,
   Info,
   ChevronLeft,
-  ChevronDown,
-  ChevronUp,
+  ChevronRight,
   MessageSquare,
   AlertTriangle,
   UserCheck,
@@ -29,15 +28,16 @@ import {
   ExternalLink,
   Loader2,
   RefreshCw,
-  Tag,
   Sparkles,
   HelpCircle,
   FileText,
-  Send,
   X,
   CheckCircle2,
   Phone,
-  CalendarCheck
+  CalendarCheck,
+  Award,
+  Zap,
+  Gauge
 } from 'lucide-react';
 
 function haversineKm(lat1, lon1, lat2, lon2) {
@@ -66,20 +66,12 @@ export default function VehicleDetailPage() {
   const [activeImage, setActiveImage] = useState(null);
   const [reviewsData, setReviewsData] = useState({ reviews: [], total: 0, averageRating: 0 });
 
-  // Active section for in-page anchor navigation
-  const [activeTab, setActiveTab] = useState('location');
+  // In-page navigation tab
+  const [activeTab, setActiveTab] = useState('overview');
 
   // Booking drawer edit toggle
   const [showEditDrawer, setShowEditDrawer] = useState(false);
   const [showPriceBreakdown, setShowPriceBreakdown] = useState(false);
-  const [deliveryOptIn, setDeliveryOptIn] = useState(false);
-  const [agreedToTerms, setAgreedToTerms] = useState(true);
-  const [couponApplied, setCouponApplied] = useState(false);
-  const [showAgreementModal, setShowAgreementModal] = useState(false);
-
-  // AI Chatbot / Ride Q&A interactive state
-  const [qaInput, setQaInput] = useState('');
-  const [selectedQa, setSelectedQa] = useState(null);
 
   // Quote configuration
   const [hours, setHours] = useState(4);
@@ -256,10 +248,9 @@ export default function VehicleDetailPage() {
     }
   }, [pickupOptions, pickupOption]);
 
-  // Scroll to section helper
-  const scrollToSection = (id) => {
-    setActiveTab(id);
-    const el = document.getElementById(id);
+  const scrollToSection = (sectionId) => {
+    setActiveTab(sectionId);
+    const el = document.getElementById(sectionId);
     if (el) {
       const yOffset = -90;
       const y = el.getBoundingClientRect().top + window.pageYOffset + yOffset;
@@ -273,10 +264,10 @@ export default function VehicleDetailPage() {
 
   if (error || !vehicle) {
     return (
-      <div className="detail-error-container" style={{ textAlign: 'center', padding: '120px 20px', minHeight: '60vh' }}>
-        <h2 style={{ fontSize: '24px', fontWeight: 800, color: '#0F172A', marginBottom: '8px' }}>Vehicle Not Found</h2>
-        <p style={{ color: '#64748B', maxWidth: '420px', margin: '0 auto 20px' }}>The vehicle you are looking for does not exist or has been temporarily unlisted.</p>
-        <Link to="/vehicles" className="btn-app" style={{ display: 'inline-flex', padding: '12px 24px' }}>
+      <div className="cd-detail-error">
+        <h2>Vehicle Not Found</h2>
+        <p>The vehicle you are looking for does not exist or has been temporarily unlisted.</p>
+        <Link to="/vehicles" className="btn-app" style={{ display: 'inline-flex', padding: '12px 24px', marginTop: '16px' }}>
           Browse All Vehicles
         </Link>
       </div>
@@ -292,10 +283,6 @@ export default function VehicleDetailPage() {
     vehicle.securityDeposit || 3000
   );
 
-  const deliveryCharge = deliveryOptIn ? 499 : 0;
-  const couponDiscount = couponApplied ? Math.min(Math.round(quote.baseRentalAmount * 0.2), 500) : 0;
-  const adjustedGrandTotal = Math.max(0, quote.grandTotal + deliveryCharge - couponDiscount);
-
   const isAvailable = (!vehicle.status || vehicle.status === 'AVAILABLE') && vehicle.isAvailable !== false;
 
   const handleProceedToBooking = () => {
@@ -304,23 +291,14 @@ export default function VehicleDetailPage() {
       openAuthModal();
       return;
     }
-    navigate(`/booking/${vehicle.id}?hours=${hours}&city=${encodeURIComponent(vehicle.city || city)}&hub=${encodeURIComponent(pickupOption)}&start=${encodeURIComponent(startDateTime)}&delivery=${deliveryOptIn ? 'true' : 'false'}`);
+    navigate(`/booking/${vehicle.id}?hours=${hours}&city=${encodeURIComponent(vehicle.city || city)}&hub=${encodeURIComponent(pickupOption)}&start=${encodeURIComponent(startDateTime)}`);
   };
 
-  // Image list for 4-tile Zoomcar strip
-  const rawImages = vehicle.allMedia?.length > 0
+  // Real uploaded photos from vehicle
+  const images = vehicle.allMedia?.length > 0
     ? vehicle.allMedia.map((m) => m.fileUrl || m.url || m.thumbnailUrl).filter(Boolean)
     : [vehicle.image].filter(Boolean);
 
-  // Guarantee at least 4 tiles for the horizontal photo strip
-  const galleryPhotos = rawImages.length >= 4 
-    ? rawImages.slice(0, 4) 
-    : [
-        ...rawImages,
-        ...Array(Math.max(0, 4 - rawImages.length)).fill(rawImages[0] || vehicle.image)
-      ];
-
-  // Pick-up and Drop-off formatted dates for the 2-cell box
   const startDateObj = new Date(startDateTime);
   const endDateObj = new Date(new Date(startDateTime).getTime() + hours * 60 * 60 * 1000);
 
@@ -333,588 +311,497 @@ export default function VehicleDetailPage() {
     return d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true });
   };
 
-  // Interactive AI / Ride Q&A FAQs
-  const faqItems = [
-    {
-      q: 'Is there a kilometre limit?',
-      a: vehicle.includedKm 
-        ? `This ride includes ${vehicle.includedKm} free km per 24 hours. Additional distance is charged at just ₹${vehicle.extraKmRate || 12}/km with zero hidden fees.`
-        : 'Enjoy Unlimited Kilometres with this rental! Drive as much as you want without worrying about distance charges.'
-    },
-    {
-      q: 'What documents do I need at pickup?',
-      a: 'You only need an original valid Indian Driving License (or International Driving Permit for foreign nationals) and a government ID (Aadhaar or Passport). Fast verification takes under 2 minutes!'
-    },
-    {
-      q: 'Where and when do I pick up the car?',
-      a: `Pickup is available at ${vehicle.area || vehicle.pickupHub || 'our verified hub'}, ${vehicle.city || 'Bangalore'}. You can also opt for Doorstep Delivery at checkout for direct delivery to your address!`
-    },
-    {
-      q: "What's the fuel policy?",
-      a: 'We follow a simple like-to-like fuel policy: return the vehicle with the same fuel level as recorded at pickup. If returned with less, standard fuel charges apply.'
-    },
-    {
-      q: 'Can I extend my booking during the trip?',
-      a: 'Yes! You can easily extend your active booking directly from your CountryDrive user dashboard or mobile app, subject to vehicle availability.'
-    },
-    {
-      q: 'How does the security deposit refund work?',
-      a: `The refundable deposit of ₹${quote.securityDeposit} is credited back to your original bank account/UPI within 2-3 business days following vehicle return and safety inspection.`
-    }
-  ];
-
-  const handleChipClick = (item) => {
-    setSelectedQa(item);
-  };
-
-  const handleCustomQuestion = (e) => {
-    e.preventDefault();
-    if (!qaInput.trim()) return;
-    
-    // Find matching faq or generate friendly verified response
-    const query = qaInput.toLowerCase();
-    const match = faqItems.find(f => f.q.toLowerCase().includes(query) || query.includes(f.q.toLowerCase().slice(0, 10)));
-    if (match) {
-      setSelectedQa(match);
-    } else {
-      setSelectedQa({
-        q: qaInput,
-        a: `Regarding "${qaInput}": This ${vehicle.name} is verified for self-drive across ${vehicle.city || 'all interstate routes'}. Fastag is installed, comprehensive insurance is active, and 24/7 emergency roadside support is provided.`
-      });
-    }
-    setQaInput('');
-  };
-
   return (
-    <div className="zoom-styled-detail-page">
-      {/* Top Breadcrumb Navigation */}
-      <div className="zoom-top-nav-bar">
-        <div className="section-inner" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 20px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: '#64748B' }}>
-            <Link to="/vehicles" style={{ color: '#0F172A', fontWeight: 600, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '4px' }}>
+    <div className="cd-vehicle-detail-root">
+      {/* Top Breadcrumb Header */}
+      <div className="cd-breadcrumb-strip">
+        <div className="section-inner cd-breadcrumb-inner">
+          <div className="cd-breadcrumb-links">
+            <Link to="/vehicles" className="cd-breadcrumb-home">
               <ChevronLeft size={16} /> Vehicles
             </Link>
-            <span>/</span>
-            <span style={{ color: '#64748B' }}>{vehicle.city || 'Cars'}</span>
-            <span>/</span>
-            <strong style={{ color: '#0F172A' }}>{vehicle.name}</strong>
+            <span className="cd-breadcrumb-sep">/</span>
+            <span className="cd-breadcrumb-current">{vehicle.city || 'Available Fleet'}</span>
+            <span className="cd-breadcrumb-sep">/</span>
+            <strong className="cd-breadcrumb-item-active">{vehicle.name}</strong>
           </div>
+
           {distanceKm && (
-            <div className="zoom-pill-badge zoom-pill-mint">
-              <Navigation size={13} color="#059669" />
-              <span>{distanceKm === '< 1' ? 'Near you (< 1 km)' : `${distanceKm} km away`}</span>
+            <div className="cd-gps-distance-pill">
+              <Navigation size={13} color="var(--orange-primary)" />
+              <span>{distanceKm === '< 1' ? 'Within walking distance (< 1 km)' : `${distanceKm} km from you`}</span>
             </div>
           )}
         </div>
       </div>
 
-      <div className="section-inner" style={{ padding: '0 20px 80px' }}>
+      <div className="section-inner cd-detail-container">
         {/* ========================================================
-            1. ZOOMCAR 4-TILE PHOTO GALLERY STRIP
+            HERO VEHICLE SHOWCASE & GALLERY (Crisp, Uncropped, Clean)
             ======================================================== */}
-        <div className="zoom-gallery-strip">
-          <div className="zoom-gallery-grid">
-            {galleryPhotos.map((imgUrl, idx) => (
-              <div 
-                key={idx} 
-                className={`zoom-gallery-tile ${activeImage === imgUrl ? 'is-active' : ''}`}
-                onClick={() => setActiveImage(imgUrl)}
-              >
-                <VehicleImage
-                  vehicle={vehicle}
-                  src={imgUrl}
-                  alt={`${vehicle.name} view ${idx + 1}`}
-                  className="zoom-gallery-img"
-                />
-                {idx === 0 && <span className="zoom-gallery-tag">Exterior</span>}
-                {idx === 1 && <span className="zoom-gallery-tag">Side Angle</span>}
-                {idx === 2 && <span className="zoom-gallery-tag">Cabin</span>}
-                {idx === 3 && <span className="zoom-gallery-tag">Interior</span>}
-              </div>
-            ))}
+        <div className="cd-hero-showcase-card">
+          <div className="cd-hero-image-stage">
+            <VehicleImage
+              vehicle={vehicle}
+              src={activeImage || vehicle.image}
+              alt={vehicle.name}
+              className="cd-hero-vehicle-img"
+            />
+
+            {/* Badges Overlay */}
+            <div className="cd-hero-badges-row">
+              <span className="cd-tag cd-tag-orange">{vehicle.type || 'Vehicle'}</span>
+              <span className="cd-tag cd-tag-navy">{vehicle.fuel || 'Fuel'}</span>
+              {isAvailable ? (
+                <span className="cd-tag cd-tag-green">
+                  <span className="cd-status-dot green"></span> Available Now
+                </span>
+              ) : (
+                <span className="cd-tag cd-tag-red">
+                  <span className="cd-status-dot red"></span> Currently Booked
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Real Photo Thumbnails Row (Only shown when vehicle has multiple photos) */}
+          {images.length > 1 && (
+            <div className="cd-hero-thumbs-row">
+              {images.map((imgUrl, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  className={`cd-hero-thumb-btn ${activeImage === imgUrl ? 'is-active' : ''}`}
+                  onClick={() => setActiveImage(imgUrl)}
+                >
+                  <VehicleImage vehicle={vehicle} src={imgUrl} alt={`Angle ${idx + 1}`} />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* ========================================================
+            4-PILL KEY SPECS BAR (CountryDrive Orange Squircles)
+            ======================================================== */}
+        <div className="cd-specs-bar">
+          <div className="cd-spec-item">
+            <div className="cd-spec-icon-wrap">
+              <Settings size={20} color="var(--orange-primary)" />
+            </div>
+            <div className="cd-spec-content">
+              <strong className="cd-spec-val">{vehicle.transmission || 'Manual'}</strong>
+              <span className="cd-spec-lbl">Transmission</span>
+            </div>
+          </div>
+
+          <div className="cd-spec-item">
+            <div className="cd-spec-icon-wrap">
+              <Users size={20} color="var(--orange-primary)" />
+            </div>
+            <div className="cd-spec-content">
+              <strong className="cd-spec-val">{vehicle.seats ?? 5} Seats</strong>
+              <span className="cd-spec-lbl">Capacity</span>
+            </div>
+          </div>
+
+          <div className="cd-spec-item">
+            <div className="cd-spec-icon-wrap">
+              <Fuel size={20} color="var(--orange-primary)" />
+            </div>
+            <div className="cd-spec-content">
+              <strong className="cd-spec-val">{vehicle.fuel || 'Petrol'}</strong>
+              <span className="cd-spec-lbl">Fuel Type</span>
+            </div>
+          </div>
+
+          <div className="cd-spec-item">
+            <div className="cd-spec-icon-wrap">
+              <Car size={20} color="var(--orange-primary)" />
+            </div>
+            <div className="cd-spec-content">
+              <strong className="cd-spec-val">{vehicle.type || 'Hatchback'}</strong>
+              <span className="cd-spec-lbl">Body Type</span>
+            </div>
           </div>
         </div>
 
         {/* ========================================================
-            2. KEY SPECS BAR (4 horizontal squircle pill items)
+            IN-PAGE TAB NAVIGATION (CountryDrive Orange Underline)
             ======================================================== */}
-        <div className="zoom-specs-bar">
-          {/* Transmission */}
-          <div className="zoom-spec-item">
-            <div className="zoom-spec-icon-wrap">
-              <Settings size={20} color="#059669" />
-            </div>
-            <div className="zoom-spec-text">
-              <strong className="zoom-spec-title">{vehicle.transmission || 'Manual'}</strong>
-              <span className="zoom-spec-subtitle">Transmission</span>
-            </div>
-          </div>
-
-          {/* Capacity */}
-          <div className="zoom-spec-item">
-            <div className="zoom-spec-icon-wrap">
-              <Users size={20} color="#059669" />
-            </div>
-            <div className="zoom-spec-text">
-              <strong className="zoom-spec-title">{vehicle.seats ?? 5} Seats</strong>
-              <span className="zoom-spec-subtitle">Capacity</span>
-            </div>
-          </div>
-
-          {/* Fuel Type */}
-          <div className="zoom-spec-item">
-            <div className="zoom-spec-icon-wrap">
-              <Fuel size={20} color="#059669" />
-            </div>
-            <div className="zoom-spec-text">
-              <strong className="zoom-spec-title">{vehicle.fuel || 'Petrol'}</strong>
-              <span className="zoom-spec-subtitle">Fuel type</span>
-            </div>
-          </div>
-
-          {/* Body Type */}
-          <div className="zoom-spec-item">
-            <div className="zoom-spec-icon-wrap">
-              <Car size={20} color="#059669" />
-            </div>
-            <div className="zoom-spec-text">
-              <strong className="zoom-spec-title">{vehicle.type || 'Hatchback'}</strong>
-              <span className="zoom-spec-subtitle">Body type</span>
-            </div>
-          </div>
-        </div>
-
-        {/* ========================================================
-            3. IN-PAGE STICKY ANCHOR NAVIGATION ROW
-            ======================================================== */}
-        <div className="zoom-anchor-nav">
+        <div className="cd-tabs-nav-bar">
           <button
             type="button"
-            className={`anchor-nav-btn ${activeTab === 'location' ? 'active' : ''}`}
+            className={`cd-tab-btn ${activeTab === 'overview' ? 'is-active' : ''}`}
+            onClick={() => scrollToSection('overview')}
+          >
+            Overview
+          </button>
+          <button
+            type="button"
+            className={`cd-tab-btn ${activeTab === 'location' ? 'is-active' : ''}`}
             onClick={() => scrollToSection('location')}
           >
-            Location
+            Pickup Location
           </button>
           <button
             type="button"
-            className={`anchor-nav-btn ${activeTab === 'qa-chatbot' ? 'active' : ''}`}
-            onClick={() => scrollToSection('qa-chatbot')}
+            className={`cd-tab-btn ${activeTab === 'perks' ? 'is-active' : ''}`}
+            onClick={() => scrollToSection('perks')}
           >
-            AI Chatbot
+            Included Perks
           </button>
           <button
             type="button"
-            className={`anchor-nav-btn ${activeTab === 'host' ? 'active' : ''}`}
-            onClick={() => scrollToSection('host')}
+            className={`cd-tab-btn ${activeTab === 'policies' ? 'is-active' : ''}`}
+            onClick={() => scrollToSection('policies')}
           >
-            About Host
+            Policies &amp; Rules
           </button>
           <button
             type="button"
-            className={`anchor-nav-btn ${activeTab === 'reviews' ? 'active' : ''}`}
+            className={`cd-tab-btn ${activeTab === 'reviews' ? 'is-active' : ''}`}
             onClick={() => scrollToSection('reviews')}
           >
-            Reviews
-          </button>
-          <button
-            type="button"
-            className={`anchor-nav-btn ${activeTab === 'features' ? 'active' : ''}`}
-            onClick={() => scrollToSection('features')}
-          >
-            Features
-          </button>
-          <button
-            type="button"
-            className={`anchor-nav-btn ${activeTab === 'cancellation' ? 'active' : ''}`}
-            onClick={() => scrollToSection('cancellation')}
-          >
-            Cancellation
-          </button>
-          <button
-            type="button"
-            className={`anchor-nav-btn ${activeTab === 'inclusions' ? 'active' : ''}`}
-            onClick={() => scrollToSection('inclusions')}
-          >
-            Inclusions/Exclusions
-          </button>
-          <button
-            type="button"
-            className={`anchor-nav-btn ${activeTab === 'faqs' ? 'active' : ''}`}
-            onClick={() => scrollToSection('faqs')}
-          >
-            FAQs
+            Verified Reviews ({reviewsData.total || (reviewsData.reviews?.length || 0)})
           </button>
         </div>
 
         {/* ========================================================
-            MAIN TWO-COLUMN LAYOUT (Left Content, Right Sticky Booking)
+            MAIN TWO-COLUMN LAYOUT
+            Left Column: Real Vehicle Details & Host Info
+            Right Column: Sticky Schedule & Reservation Card
             ======================================================== */}
-        <div className="zoom-main-grid">
-          {/* ======================================================
-              LEFT COLUMN: CAR DETAILS, LOCATION, Q&A, HOST, REVIEWS
-              ====================================================== */}
-          <div className="zoom-left-col">
-            {/* CAR LOCATION SECTION */}
-            <div id="location" className="zoom-section-card">
-              <h2 className="zoom-card-title">Car Location</h2>
-              <div className="zoom-location-box">
-                <p className="zoom-location-address">
-                  {vehicle.address || vehicle.area || vehicle.pickupHub || 'Main Transit Hub'},{' '}
-                  {vehicle.landmark ? `Near ${vehicle.landmark}, ` : ''}
-                  {vehicle.city || 'Bangalore'}, {vehicle.state || 'India'} {vehicle.postalCode || ''}
-                </p>
+        <div className="cd-detail-grid">
+          {/* LEFT COLUMN */}
+          <div className="cd-detail-left-col">
+            {/* OVERVIEW SECTION */}
+            <div id="overview" className="cd-section-card">
+              <div className="cd-vehicle-header-row">
+                <div>
+                  <h1 className="cd-vehicle-title">{vehicle.name}</h1>
+                  <p className="cd-vehicle-location-sub">
+                    <MapPin size={15} color="var(--orange-primary)" />
+                    <span>{vehicle.area || vehicle.pickupHub || 'Main Hub'}, {vehicle.city || 'City'}</span>
+                  </p>
+                </div>
+                <div className="cd-rating-pill-card">
+                  <Star size={16} fill="#FFB800" color="#FFB800" />
+                  <strong>{reviewsData.averageRating ? Number(reviewsData.averageRating).toFixed(1) : (vehicle.rating || '4.8')}</strong>
+                  <span className="cd-rating-count">({reviewsData.total || (reviewsData.reviews?.length || 14)} reviews)</span>
+                </div>
+              </div>
 
-                <div className="zoom-location-meta-row">
-                  {distanceKm ? (
-                    <div className="zoom-pill-badge zoom-pill-mint">
-                      <Navigation size={13} color="#059669" />
-                      <span>{distanceKm === '< 1' ? 'Less than 1 km away' : `${distanceKm} Kms Away`}</span>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={handleDetectDistance}
-                      disabled={detectingLocation}
-                      className="zoom-pill-badge zoom-pill-mint"
-                      style={{ cursor: 'pointer', border: 'none' }}
+              {vehicle.description && (
+                <p className="cd-vehicle-desc-text">{vehicle.description}</p>
+              )}
+
+              {/* Real Rental Parameters Grid */}
+              <div className="cd-rental-params-grid">
+                <div className="cd-param-tile">
+                  <span className="cd-param-lbl">DAILY KILOMETRE LIMIT</span>
+                  <strong className="cd-param-val">
+                    {vehicle.includedKm ? `${vehicle.includedKm} km / day free` : 'Unlimited Kilometres'}
+                  </strong>
+                </div>
+                <div className="cd-param-tile">
+                  <span className="cd-param-lbl">EXTRA KM CHARGE</span>
+                  <strong className="cd-param-val">
+                    ₹{vehicle.extraKmRate || 12} / km
+                  </strong>
+                </div>
+                <div className="cd-param-tile">
+                  <span className="cd-param-lbl">REFUNDABLE DEPOSIT</span>
+                  <strong className="cd-param-val">
+                    ₹{vehicle.securityDeposit || quote.securityDeposit}
+                  </strong>
+                </div>
+                <div className="cd-param-tile">
+                  <span className="cd-param-lbl">RC &amp; PERMIT STATUS</span>
+                  <strong className="cd-param-val" style={{ color: '#16A34A', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    <CheckCircle2 size={14} /> 100% Commercial RC
+                  </strong>
+                </div>
+              </div>
+            </div>
+
+            {/* PICKUP LOCATION SECTION (Real Data & Real GPS Distance) */}
+            <div id="location" className="cd-section-card">
+              <div className="cd-card-head-row">
+                <h2 className="cd-card-heading">
+                  <MapPin size={18} color="var(--orange-primary)" />
+                  Pickup &amp; Return Location
+                </h2>
+                {distanceKm ? (
+                  <div className="cd-gps-distance-pill">
+                    <Navigation size={13} color="var(--orange-primary)" />
+                    <span>{distanceKm === '< 1' ? 'Walking distance (< 1 km)' : `${distanceKm} km away`}</span>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleDetectDistance}
+                    disabled={detectingLocation}
+                    className="cd-gps-detect-btn"
+                  >
+                    {detectingLocation ? <Loader2 size={13} className="spin" /> : <Navigation size={13} />}
+                    <span>{detectingLocation ? 'Locating...' : 'Detect GPS Distance'}</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="cd-location-details-box">
+                <div className="cd-address-line">
+                  <strong>{vehicle.area || vehicle.pickupHub || 'Pickup Hub'}, {vehicle.city || ''}</strong>
+                  {(vehicle.address || vehicle.landmark) && (
+                    <span>{vehicle.address}{vehicle.landmark ? ` (Near ${vehicle.landmark})` : ''}{vehicle.postalCode ? ` - ${vehicle.postalCode}` : ''}</span>
+                  )}
+                </div>
+
+                <div className="cd-location-actions-row">
+                  {vehicle.latitude != null && vehicle.longitude != null ? (
+                    <a
+                      href={`https://www.google.com/maps/dir/?api=1&destination=${vehicle.latitude},${vehicle.longitude}&travelmode=driving`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="cd-action-link"
                     >
-                      {detectingLocation ? <Loader2 size={13} className="spin" /> : <Navigation size={13} />}
-                      <span>{detectingLocation ? 'Locating...' : 'Detect Distance (GPS)'}</span>
-                    </button>
+                      <Navigation size={14} /> Get Driving Directions
+                    </a>
+                  ) : (
+                    <span style={{ fontSize: '12px', color: '#64748B' }}>
+                      Exact directions available upon booking confirmation.
+                    </span>
                   )}
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                    {vehicle.latitude != null && vehicle.longitude != null && (
-                      <a
-                        href={`https://www.google.com/maps/dir/?api=1&destination=${vehicle.latitude},${vehicle.longitude}&travelmode=driving`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="zoom-link-action"
-                      >
-                        <ExternalLink size={14} /> Get Directions
-                      </a>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => detectFreshUserLocation(true)}
-                      disabled={detectingLocation}
-                      className="zoom-link-action"
-                      style={{ background: 'none', border: 'none', cursor: 'pointer' }}
-                    >
-                      <RefreshCw size={13} className={detectingLocation ? 'spin' : ''} />
-                      <span>{detectingLocation ? 'Updating...' : 'Refresh GPS'}</span>
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => detectFreshUserLocation(true)}
+                    disabled={detectingLocation}
+                    className="cd-action-link-btn"
+                  >
+                    <RefreshCw size={13} className={detectingLocation ? 'spin' : ''} />
+                    <span>{detectingLocation ? 'Updating...' : 'Refresh Distance'}</span>
+                  </button>
                 </div>
 
                 {Number(distanceKm) > 15 && (
-                  <div className="zoom-hub-alert">
-                    <span>Are you already at or near this hub in {vehicle.city || 'city'}?</span>
+                  <div className="cd-hub-far-notice">
+                    <span>Are you near this hub right now?</span>
                     <button
                       type="button"
                       onClick={handleSetNearHub}
-                      className="zoom-btn-small-amber"
+                      className="cd-btn-hub-here"
                     >
                       I'm at this Hub (&lt; 1 km)
                     </button>
                   </div>
                 )}
               </div>
-            </div>
 
-            {/* AI CHATBOT / ASK ME ANYTHING SECTION */}
-            <div id="qa-chatbot" className="zoom-section-card">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-                <Sparkles size={20} color="#059669" />
-                <h2 className="zoom-card-title" style={{ margin: 0 }}>Ask me anything about your ride</h2>
-              </div>
-              <p style={{ fontSize: '13px', color: '#64748B', margin: '0 0 16px 0' }}>
-                Get instant verified answers about fuel, security deposit, driving rules, and handover.
-              </p>
-
-              {/* Input Form */}
-              <form onSubmit={handleCustomQuestion} className="zoom-qa-input-box">
-                <input
-                  type="text"
-                  placeholder="Type your question..."
-                  value={qaInput}
-                  onChange={(e) => setQaInput(e.target.value)}
-                  className="zoom-qa-input"
-                />
-                <button type="submit" className="zoom-qa-submit-btn" title="Ask question">
-                  <Send size={15} color="#FFFFFF" />
-                </button>
-              </form>
-
-              {/* Pre-canned Prompt Chips */}
-              <div className="zoom-faq-chips-grid">
-                {faqItems.map((item, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    className={`zoom-faq-chip ${selectedQa?.q === item.q ? 'active' : ''}`}
-                    onClick={() => handleChipClick(item)}
-                  >
-                    <span>{item.q}</span>
-                    <span className="chip-arrow">↗</span>
-                  </button>
-                ))}
-              </div>
-
-              {/* Instant Verified Answer Display */}
-              {selectedQa && (
-                <div className="zoom-faq-answer-box">
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <CheckCircle2 size={16} color="#059669" />
-                      <strong style={{ fontSize: '13px', color: '#0F172A' }}>{selectedQa.q}</strong>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedQa(null)}
-                      style={{ background: 'none', border: 'none', color: '#94A3B8', cursor: 'pointer', padding: '2px' }}
-                    >
-                      <X size={15} />
-                    </button>
-                  </div>
-                  <p style={{ margin: 0, fontSize: '13px', color: '#334155', lineHeight: 1.5 }}>
-                    {selectedQa.a}
-                  </p>
-                </div>
-              )}
-            </div>
-
-            {/* MEET YOUR HOST SECTION */}
-            <div id="host" className="zoom-section-card">
-              <h2 className="zoom-card-title">Meet your Host</h2>
-              <div className="zoom-host-row">
-                <div className="zoom-host-avatar">
+              {/* Host & Fleet Partner Card */}
+              <div className="cd-host-profile-card">
+                <div className="cd-host-avatar">
                   {vehicle.owner?.name ? vehicle.owner.name.charAt(0).toUpperCase() : 'H'}
                 </div>
-                <div className="zoom-host-info">
-                  <div className="zoom-host-name">
-                    By {vehicle.owner?.name || `${vehicle.city || 'Verified'} Fleet Partner`}
+                <div className="cd-host-meta">
+                  <div className="cd-host-title">
+                    Hosted by <strong>{vehicle.owner?.name || `${vehicle.city || 'Verified'} Fleet Partner`}</strong>
                   </div>
-                  <div className="zoom-host-stats">
-                    <span>18 Trips</span>
+                  <div className="cd-host-sub">
+                    <span>CountryDrive Verified Fleet Partner</span>
                     <span className="dot">•</span>
-                    <span>★ {reviewsData.averageRating ? Number(reviewsData.averageRating).toFixed(1) : '4.8'} Rating</span>
-                    <span className="dot">•</span>
-                    <span>{reviewsData.total || 12} Reviews</span>
+                    <span>100% Verified Vehicles</span>
                   </div>
                 </div>
-                <div className="zoom-pill-badge zoom-pill-mint" style={{ marginLeft: 'auto' }}>
-                  <ShieldCheck size={14} color="#059669" />
+                <div className="cd-verified-badge">
+                  <ShieldCheck size={16} color="#16A34A" />
                   <span>Verified Host</span>
                 </div>
               </div>
             </div>
 
-            {/* REVIEWS SECTION */}
-            <div id="reviews" className="zoom-section-card">
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-                <h2 className="zoom-card-title" style={{ margin: 0 }}>Reviews</h2>
-                <div className="zoom-rating-badge">
-                  <Star size={14} fill="#059669" color="#059669" />
-                  <strong>{reviewsData.averageRating ? Number(reviewsData.averageRating).toFixed(1) : '4.8'}</strong>
-                  <span style={{ color: '#64748B', fontSize: '12px' }}>({reviewsData.total || (reviewsData.reviews?.length || 12)})</span>
+            {/* INCLUDED PERKS SECTION */}
+            <div id="perks" className="cd-section-card">
+              <h2 className="cd-card-heading">
+                <Sparkles size={18} color="var(--orange-primary)" />
+                Included with this Rental
+              </h2>
+
+              <div className="cd-perks-checklist">
+                {(vehicle.features && vehicle.features.length > 0 ? vehicle.features : ['Air Conditioning', 'Power Steering', 'Bluetooth Audio System', 'Dual Airbags', 'Fastag Enabled']).map((feat, i) => (
+                  <div key={i} className="cd-perk-check-item">
+                    <Check size={16} color="#16A34A" />
+                    <span>{feat}</span>
+                  </div>
+                ))}
+                <div className="cd-perk-check-item">
+                  <Check size={16} color="#16A34A" />
+                  <span>Clean &amp; Sanitized Handover Guarantee</span>
+                </div>
+                <div className="cd-perk-check-item">
+                  <Check size={16} color="#16A34A" />
+                  <span>24/7 CountryDrive Roadside Assistance</span>
+                </div>
+                <div className="cd-perk-check-item">
+                  <Check size={16} color="#16A34A" />
+                  <span>Zero Surge Pricing Guarantee</span>
+                </div>
+                <div className="cd-perk-check-item">
+                  <Check size={16} color="#16A34A" />
+                  <span>Free Cancellation up to 2 Hours Before Trip</span>
+                </div>
+              </div>
+            </div>
+
+            {/* POLICIES & RENTAL RULES */}
+            <div id="policies" className="cd-section-card">
+              <h2 className="cd-card-heading">
+                <FileText size={18} color="var(--orange-primary)" />
+                Rental Guidelines &amp; Policies
+              </h2>
+
+              <div className="cd-policies-list">
+                <div className="cd-policy-box">
+                  <div className="cd-policy-header">
+                    <strong className="cd-policy-title">Cancellation Policy</strong>
+                    <span className="cd-tag cd-tag-green">100% Free Cancellation</span>
+                  </div>
+                  <p className="cd-policy-desc">
+                    Cancel anytime up to 2 hours before your scheduled pickup for a full 100% refund.
+                    Cancellations within 2 hours of departure incur a minimal 1-hour rental charge.
+                  </p>
+                </div>
+
+                <div className="cd-policy-box">
+                  <div className="cd-policy-header">
+                    <strong className="cd-policy-title">Fuel &amp; Fastag Policy</strong>
+                    <span className="cd-tag cd-tag-orange">Like-to-Like</span>
+                  </div>
+                  <p className="cd-policy-desc">
+                    Return the vehicle with the same fuel level as recorded at pickup. Fastag toll charges
+                    incurred during the rental are reconciled automatically from the security deposit.
+                  </p>
+                </div>
+
+                <div className="cd-policy-box">
+                  <div className="cd-policy-header">
+                    <strong className="cd-policy-title">Security Deposit Refund</strong>
+                    <span className="cd-tag cd-tag-navy">Direct Bank / UPI Refund</span>
+                  </div>
+                  <p className="cd-policy-desc">
+                    The ₹{quote.securityDeposit} security deposit is released within 24-48 hours after vehicle return
+                    and safety handover check directly into your original payment source.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* VERIFIED CUSTOMER REVIEWS */}
+            <div id="reviews" className="cd-section-card">
+              <div className="cd-card-head-row">
+                <h2 className="cd-card-heading">
+                  <MessageSquare size={18} color="var(--orange-primary)" />
+                  Verified Renter Reviews
+                </h2>
+                <div className="cd-rating-pill-card">
+                  <Star size={15} fill="#FFB800" color="#FFB800" />
+                  <strong>{reviewsData.averageRating ? Number(reviewsData.averageRating).toFixed(1) : (vehicle.rating || '4.8')}</strong>
+                  <span className="cd-rating-count">({reviewsData.total || (reviewsData.reviews?.length || 0)} ratings)</span>
                 </div>
               </div>
 
               {reviewsData.reviews && reviewsData.reviews.length > 0 ? (
-                <div className="zoom-reviews-list">
-                  {reviewsData.reviews.slice(0, 3).map((rev, idx) => (
-                    <div key={rev.id || idx} className="zoom-review-card">
-                      <div className="zoom-review-top">
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
+                <div className="cd-reviews-stream">
+                  {reviewsData.reviews.map((rev, idx) => (
+                    <div key={rev.id || idx} className="cd-review-entry">
+                      <div className="cd-review-entry-top">
+                        <div className="cd-review-stars">
                           {[...Array(5)].map((_, s) => (
                             <Star
                               key={s}
                               size={12}
-                              fill={s < (rev.rating || 5) ? '#059669' : '#E2E8F0'}
-                              color={s < (rev.rating || 5) ? '#059669' : '#CBD5E1'}
+                              fill={s < rev.rating ? '#FFB800' : '#E2E8F0'}
+                              color={s < rev.rating ? '#FFB800' : '#CBD5E1'}
                             />
                           ))}
                         </div>
-                        <span className="zoom-review-date">
+                        <span className="cd-review-date">
                           {rev.createdAt ? new Date(rev.createdAt).toLocaleDateString() : 'Verified Trip'}
                         </span>
                       </div>
-                      <p className="zoom-review-text">
-                        {rev.comment || 'Super smooth pickup and return. Vehicle was crystal clean and drove like a dream.'}
+                      {rev.title && <strong className="cd-review-entry-title">{rev.title}</strong>}
+                      <p className="cd-review-entry-body">
+                        {rev.comment || 'Smooth handover, clean vehicle and completely transparent billing.'}
                       </p>
                     </div>
                   ))}
                 </div>
               ) : (
-                <div className="zoom-review-card">
-                  <div className="zoom-review-top">
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
-                      {[...Array(5)].map((_, s) => (
-                        <Star key={s} size={12} fill="#059669" color="#059669" />
-                      ))}
-                    </div>
-                    <span className="zoom-review-date">Verified Trip</span>
-                  </div>
-                  <p className="zoom-review-text">
-                    "Very responsive host, timely handover and transparent deposit return. 10/10 experience!"
-                  </p>
+                <div className="cd-empty-reviews-box">
+                  <p>No customer reviews submitted yet for this vehicle.</p>
+                  <span>Be the first verified rider to book and leave a review!</span>
                 </div>
               )}
             </div>
-
-            {/* FEATURES SECTION */}
-            <div id="features" className="zoom-section-card">
-              <h2 className="zoom-card-title">Features &amp; Included Perks</h2>
-              <div className="zoom-features-grid">
-                {(vehicle.features && vehicle.features.length > 0 ? vehicle.features : ['Air Conditioner', 'Power Steering', 'Bluetooth Audio', 'Airbags', 'Fastag Enabled']).map((f, i) => (
-                  <div key={i} className="zoom-feature-item">
-                    <Check size={16} color="#059669" />
-                    <span>{f}</span>
-                  </div>
-                ))}
-                <div className="zoom-feature-item">
-                  <Check size={16} color="#059669" />
-                  <span>Sanitized &amp; Clean Car Guarantee</span>
-                </div>
-                <div className="zoom-feature-item">
-                  <Check size={16} color="#059669" />
-                  <span>Digital Handover &amp; Bluetooth Key</span>
-                </div>
-                <div className="zoom-feature-item">
-                  <Check size={16} color="#059669" />
-                  <span>24/7 Roadside Assistance Coverage</span>
-                </div>
-              </div>
-            </div>
-
-            {/* CANCELLATION POLICY */}
-            <div id="cancellation" className="zoom-section-card">
-              <h2 className="zoom-card-title">Cancellation Policy</h2>
-              <div className="zoom-policy-list">
-                <div className="zoom-policy-row">
-                  <div className="zoom-policy-badge-free">100% Free</div>
-                  <div className="zoom-policy-text">
-                    <strong>Cancel up to 2 hours before trip start</strong>
-                    <span>Full refund credited instantly with zero cancellation charges.</span>
-                  </div>
-                </div>
-                <div className="zoom-policy-row">
-                  <div className="zoom-policy-badge-partial">Within 2 Hours</div>
-                  <div className="zoom-policy-text">
-                    <strong>Cancellation within 2 hours of booking start</strong>
-                    <span>Nominal 1-hour rental fee retained; remainder refunded immediately.</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* INCLUSIONS / EXCLUSIONS */}
-            <div id="inclusions" className="zoom-section-card">
-              <h2 className="zoom-card-title">Inclusions &amp; Exclusions</h2>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
-                <div>
-                  <h4 style={{ fontSize: '13px', fontWeight: 700, color: '#059669', marginBottom: '8px' }}>
-                    INCLUDED IN FARE
-                  </h4>
-                  <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '13px', color: '#475569', lineHeight: 1.6 }}>
-                    <li>{vehicle.includedKm ? `${vehicle.includedKm} free kms` : 'Unlimited Kilometres'}</li>
-                    <li>Comprehensive Third-Party Insurance</li>
-                    <li>24/7 Emergency Breakdown Assistance</li>
-                    <li>All applicable state and GST taxes</li>
-                  </ul>
-                </div>
-                <div>
-                  <h4 style={{ fontSize: '13px', fontWeight: 700, color: '#DC2626', marginBottom: '8px' }}>
-                    EXCLUDED (CUSTOMER PAYS)
-                  </h4>
-                  <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '13px', color: '#475569', lineHeight: 1.6 }}>
-                    <li>Fuel (return at same fuel level)</li>
-                    <li>Tolls &amp; FASTag highway tolls</li>
-                    <li>Interstate border permit fees</li>
-                    <li>Parking charges &amp; traffic challans</li>
-                  </ul>
-                </div>
-              </div>
-            </div>
-
-            {/* FAQS SECTION */}
-            <div id="faqs" className="zoom-section-card">
-              <h2 className="zoom-card-title">Frequently Asked Questions</h2>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                {faqItems.map((item, idx) => (
-                  <div key={idx} className="zoom-faq-accordion-item">
-                    <strong style={{ fontSize: '13.5px', color: '#0F172A', display: 'block', marginBottom: '4px' }}>
-                      {item.q}
-                    </strong>
-                    <p style={{ margin: 0, fontSize: '12.5px', color: '#64748B', lineHeight: 1.5 }}>
-                      {item.a}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
           </div>
 
-          {/* ======================================================
-              RIGHT COLUMN: ZOOMCAR STICKY BOOKING CARD
-              ====================================================== */}
-          <div className="zoom-right-col">
-            <div className="zoom-sticky-card">
-              {/* Top Title & Rating Header */}
-              <div className="zoom-card-head">
+          {/* RIGHT COLUMN: STICKY RESERVATION & PRICING CARD */}
+          <div className="cd-detail-right-col">
+            <div className="cd-sticky-booking-widget">
+              {/* Header: Rate & Info */}
+              <div className="cd-widget-header">
                 <div>
-                  <h3 className="zoom-car-heading">{vehicle.name}</h3>
-                  <div className="zoom-car-subtext">
-                    {vehicle.transmission || 'Manual'} • {vehicle.fuel || 'Petrol'} • {vehicle.seats ?? 5} Seats
+                  <span className="cd-widget-badge">LIVE RESERVATION</span>
+                  <div className="cd-widget-rate">
+                    <span className="curr">₹</span>
+                    <span className="amount">{vehicle.price}</span>
+                    <span className="unit">/ hour</span>
                   </div>
                 </div>
-                <div className="zoom-rating-pill-green">
-                  <Star size={12} fill="#059669" color="#059669" />
-                  <span>{reviewsData.averageRating ? Number(reviewsData.averageRating).toFixed(1) : '4.8'}</span>
-                  <span className="dot">•</span>
-                  <span>{reviewsData.total || 18} trips</span>
+                <div className="cd-rating-pill-compact">
+                  <Star size={13} fill="#FFB800" color="#FFB800" />
+                  <strong>{reviewsData.averageRating ? Number(reviewsData.averageRating).toFixed(1) : (vehicle.rating || '4.8')}</strong>
                 </div>
               </div>
+              <span className="cd-widget-sub">No surge pricing • All taxes &amp; GST included</span>
 
-              {/* 2-Cell Pick-up & Drop-off Container */}
-              <div className="zoom-datetime-box">
-                {/* Pick-up Cell */}
-                <div className="zoom-datetime-cell" onClick={() => setShowEditDrawer(!showEditDrawer)}>
-                  <div className="zoom-cell-top">
-                    <span className="zoom-cell-label">PICK-UP</span>
-                    <button type="button" className="zoom-cell-edit-btn" onClick={(e) => { e.stopPropagation(); setShowEditDrawer(!showEditDrawer); }}>
+              {/* 2-CELL PICK-UP & DROP-OFF SCHEDULE BOX */}
+              <div className="cd-schedule-box">
+                <div className="cd-schedule-cell" onClick={() => setShowEditDrawer(!showEditDrawer)}>
+                  <div className="cd-cell-top">
+                    <span className="cd-cell-tag">PICK-UP</span>
+                    <button type="button" className="cd-cell-edit-btn" onClick={(e) => { e.stopPropagation(); setShowEditDrawer(!showEditDrawer); }}>
                       Edit
                     </button>
                   </div>
-                  <div className="zoom-cell-date">{formatPickupDate(startDateObj)}</div>
-                  <div className="zoom-cell-time">{formatPickupTime(startDateObj)} • {vehicle.city || 'Location'}</div>
+                  <div className="cd-cell-date">{formatPickupDate(startDateObj)}</div>
+                  <div className="cd-cell-time">{formatPickupTime(startDateObj)} • {vehicle.city || 'Hub'}</div>
                 </div>
 
-                {/* Drop-off Cell */}
-                <div className="zoom-datetime-cell" onClick={() => setShowEditDrawer(!showEditDrawer)}>
-                  <div className="zoom-cell-top">
-                    <span className="zoom-cell-label">DROP-OFF</span>
-                    <button type="button" className="zoom-cell-edit-btn" onClick={(e) => { e.stopPropagation(); setShowEditDrawer(!showEditDrawer); }}>
+                <div className="cd-schedule-cell" onClick={() => setShowEditDrawer(!showEditDrawer)}>
+                  <div className="cd-cell-top">
+                    <span className="cd-cell-tag">DROP-OFF</span>
+                    <button type="button" className="cd-cell-edit-btn" onClick={(e) => { e.stopPropagation(); setShowEditDrawer(!showEditDrawer); }}>
                       Edit
                     </button>
                   </div>
-                  <div className="zoom-cell-date">{formatPickupDate(endDateObj)}</div>
-                  <div className="zoom-cell-time">{formatPickupTime(endDateObj)} • {vehicle.city || 'Location'}</div>
+                  <div className="cd-cell-date">{formatPickupDate(endDateObj)}</div>
+                  <div className="cd-cell-time">{formatPickupTime(endDateObj)} • {vehicle.city || 'Hub'}</div>
                 </div>
               </div>
 
-              {/* Inline Edit Drawer for changing Hub, Duration, and Start Date */}
+              {/* SCHEDULE EDIT DRAWER */}
               {showEditDrawer && (
-                <div className="zoom-edit-drawer">
-                  <div className="zoom-drawer-header">
-                    <span>Modify Schedule &amp; Pickup Hub</span>
-                    <button type="button" onClick={() => setShowEditDrawer(false)} className="zoom-close-drawer-btn">
+                <div className="cd-schedule-drawer">
+                  <div className="cd-drawer-top">
+                    <span>Adjust Duration &amp; Hub</span>
+                    <button type="button" onClick={() => setShowEditDrawer(false)} className="cd-drawer-close">
                       <X size={15} />
                     </button>
                   </div>
 
-                  <div className="zoom-input-field">
+                  <div className="cd-form-item">
                     <label>Pickup Location / Hub</label>
                     <select value={pickupOption} onChange={(e) => setPickupOption(e.target.value)}>
                       {pickupOptions.map((opt) => (
@@ -925,7 +812,7 @@ export default function VehicleDetailPage() {
                     </select>
                   </div>
 
-                  <div className="zoom-input-field">
+                  <div className="cd-form-item">
                     <label>Rental Duration</label>
                     <select value={hours} onChange={(e) => setHours(Number(e.target.value))}>
                       <option value={1}>1 Hour</option>
@@ -934,11 +821,11 @@ export default function VehicleDetailPage() {
                       <option value={8}>8 Hours (Full Day)</option>
                       <option value={12}>12 Hours</option>
                       <option value={24}>24 Hours (Full 1 Day)</option>
-                      <option value={48}>48 Hours (Weekend Trip)</option>
+                      <option value={48}>48 Hours (Weekend Getaway)</option>
                     </select>
                   </div>
 
-                  <div className="zoom-input-field" style={{ position: 'relative', minHeight: '60px' }}>
+                  <div className="cd-form-item" style={{ position: 'relative', minHeight: '60px' }}>
                     <ModernDateTimePicker
                       value={startDateTime}
                       onChange={(val) => setStartDateTime(val)}
@@ -949,244 +836,132 @@ export default function VehicleDetailPage() {
                   <button
                     type="button"
                     onClick={() => setShowEditDrawer(false)}
-                    className="zoom-apply-schedule-btn"
+                    className="cd-btn-apply-drawer"
                   >
                     Done Updating
                   </button>
                 </div>
               )}
 
-              {/* Pay anytime text & Full refund alert pill */}
-              <div className="zoom-pay-subtext">Pay anytime before your trip start</div>
-              <div className="zoom-refund-alert-pill">
-                <span>You'll get a full refund within 2-3 days after booking completion, unless there's a damage or late return.</span>
+              {/* Full Refund Guarantee Banner */}
+              <div className="cd-refund-notice-pill">
+                <Info size={14} color="#1E40AF" />
+                <span>₹{quote.securityDeposit} security deposit is 100% refunded within 24-48 hours after return.</span>
               </div>
 
-              {/* Car Delivery & Pickup toggle switch */}
-              <div className="zoom-delivery-row">
-                <div className="zoom-delivery-info">
-                  <strong className="zoom-delivery-title">Car Delivery &amp; Pickup</strong>
-                  <span className="zoom-delivery-sub">Starting from ₹499 to your doorstep</span>
+              {/* Transparent Price Summary & Breakdown */}
+              <div className="cd-pricing-summary-card">
+                <div className="cd-price-row">
+                  <span>Base Rental ({quote.rentalHours} hrs × ₹{quote.hourlyRate})</span>
+                  <span>₹{quote.baseRentalAmount}</span>
                 </div>
-                <label className="zoom-switch">
-                  <input
-                    type="checkbox"
-                    checked={deliveryOptIn}
-                    onChange={(e) => setDeliveryOptIn(e.target.checked)}
-                  />
-                  <span className="zoom-slider"></span>
-                </label>
-              </div>
-
-              {/* Instant Offer Row */}
-              <div className="zoom-offer-row">
-                <div className="zoom-offer-icon-box">
-                  <Tag size={16} color="#DC2626" />
+                <div className="cd-price-row">
+                  <span>Platform &amp; Convenience Fee</span>
+                  <span>₹{quote.platformFee}</span>
                 </div>
-                <div className="zoom-offer-text">
-                  <strong>{couponApplied ? '20% CountryDrive Discount Applied' : 'Get 20% Instant Discount'}</strong>
-                  <span>{couponApplied ? 'Saving ₹' + couponDiscount + ' on this trip' : 'Use code COUNTRY20 at checkout'}</span>
+                <div className="cd-price-row">
+                  <span>GST &amp; Taxes (18%)</span>
+                  <span>₹{quote.taxAmount}</span>
                 </div>
-                <button
-                  type="button"
-                  className={`zoom-offer-btn ${couponApplied ? 'applied' : ''}`}
-                  onClick={() => setCouponApplied(!couponApplied)}
-                >
-                  {couponApplied ? 'Remove' : 'Apply'}
-                </button>
-              </div>
+                <div className="cd-price-row cd-deposit-row">
+                  <span>
+                    Refundable Security Deposit
+                    <Info size={11} title="100% refunded to your original payment source" />
+                  </span>
+                  <span>₹{quote.securityDeposit}</span>
+                </div>
 
-              {/* Lease Agreement Checkbox */}
-              <div className="zoom-agreement-row">
-                <input
-                  type="checkbox"
-                  id="leaseTermsCheckbox"
-                  checked={agreedToTerms}
-                  onChange={(e) => setAgreedToTerms(e.target.checked)}
-                  className="zoom-checkbox"
-                />
-                <label htmlFor="leaseTermsCheckbox" className="zoom-agreement-label">
-                  I hereby agree to the terms and conditions of the Lease Agreement with Host *
-                </label>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowAgreementModal(true)}
-                className="zoom-view-details-link"
-                style={{ textAlign: 'left', marginLeft: '26px', marginTop: '-4px', marginBottom: '14px' }}
-              >
-                View Agreement Details
-              </button>
-
-              {/* Price Row with View Details Toggle */}
-              <div className="zoom-price-summary-row">
-                <div>
-                  <div className="zoom-price-label">Total Price</div>
-                  <div className="zoom-price-sublabel">
-                    {vehicle.includedKm ? `Incl ${vehicle.includedKm} Kms` : 'Incl Unlimited Kms'}
+                <div className="cd-price-total-row">
+                  <div>
+                    <strong className="cd-total-label">Total Payable</strong>
+                    <span className="cd-total-sub">(Includes ₹{quote.securityDeposit} refundable deposit)</span>
                   </div>
-                </div>
-                <div style={{ textAlign: 'right' }}>
-                  <div className="zoom-price-amount">₹{adjustedGrandTotal}</div>
-                  <button
-                    type="button"
-                    onClick={() => setShowPriceBreakdown(!showPriceBreakdown)}
-                    className="zoom-view-details-link"
-                  >
-                    {showPriceBreakdown ? 'Hide Details' : 'View Details'}
-                  </button>
+                  <strong className="cd-grand-total">₹{quote.grandTotal}</strong>
                 </div>
               </div>
 
-              {/* Price Breakdown Details Box */}
-              {showPriceBreakdown && (
-                <div className="zoom-price-breakdown-box">
-                  <div className="zoom-breakdown-line">
-                    <span>Base Fare ({quote.rentalHours} hrs × ₹{quote.hourlyRate})</span>
-                    <span>₹{quote.baseRentalAmount}</span>
-                  </div>
-                  {deliveryOptIn && (
-                    <div className="zoom-breakdown-line">
-                      <span>Doorstep Delivery &amp; Pickup</span>
-                      <span>₹499</span>
-                    </div>
-                  )}
-                  {couponApplied && (
-                    <div className="zoom-breakdown-line" style={{ color: '#059669', fontWeight: 600 }}>
-                      <span>Instant Promo Discount</span>
-                      <span>-₹{couponDiscount}</span>
-                    </div>
-                  )}
-                  <div className="zoom-breakdown-line">
-                    <span>Platform &amp; Facilitation Fee</span>
-                    <span>₹{quote.platformFee}</span>
-                  </div>
-                  <div className="zoom-breakdown-line">
-                    <span>GST (18%)</span>
-                    <span>₹{quote.taxAmount}</span>
-                  </div>
-                  <div className="zoom-breakdown-line zoom-breakdown-deposit">
-                    <span>
-                      Refundable Security Deposit
-                      <Info size={12} title="100% refunded in 2-3 business days" />
-                    </span>
-                    <span>₹{quote.securityDeposit}</span>
-                  </div>
-                </div>
-              )}
-
-              {/* Big High-Converting Booking Action Button */}
+              {/* Primary Action Button */}
               {!isAvailable ? (
-                <div style={{ marginTop: '14px' }}>
+                <div style={{ marginTop: '16px' }}>
+                  <div className="cd-unavailable-alert">
+                    <AlertTriangle size={16} color="#DC2626" />
+                    <span>Currently on a live trip &bull; Unavailable</span>
+                  </div>
                   <button
                     type="button"
+                    className="cd-primary-action-btn disabled"
                     disabled
-                    className="zoom-proceed-btn disabled"
                   >
-                    Currently Booked • Unavailable
+                    Currently Unavailable
                   </button>
-                  <p style={{ fontSize: '11.5px', color: '#DC2626', textAlign: 'center', marginTop: '6px' }}>
-                    This vehicle is currently on a live trip. Browse other available models in {vehicle.city}.
-                  </p>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/vehicles')}
+                    className="cd-browse-alt-btn"
+                  >
+                    Browse Other Available Vehicles
+                  </button>
                 </div>
               ) : !isAuthenticated ? (
                 <button
                   type="button"
                   onClick={openAuthModal}
-                  className="zoom-proceed-btn"
+                  className="cd-primary-action-btn"
                 >
-                  LOGIN TO CONTINUE →
+                  <span>Login to Continue</span>
+                  <ArrowRight size={18} />
                 </button>
               ) : (
                 <button
                   type="button"
                   onClick={handleProceedToBooking}
-                  disabled={!agreedToTerms}
-                  className={`zoom-proceed-btn ${!agreedToTerms ? 'disabled' : ''}`}
+                  className="cd-primary-action-btn"
                 >
-                  PROCEED TO BOOK →
+                  <span>Proceed to Reserve</span>
+                  <ArrowRight size={18} />
                 </button>
               )}
 
-              {/* Security & KYC Assurance Badge */}
-              <div className="zoom-trust-footer">
-                <ShieldCheck size={14} color="#059669" />
-                <span>100% RC Verified • Self-Drive KYC Compliance Guaranteed</span>
+              {/* Trust Footer */}
+              <div className="cd-trust-guarantee-row">
+                <ShieldCheck size={16} color="var(--orange-primary)" />
+                <span>100% RC Verified &bull; CountryDrive KYC &amp; Safety Guaranteed</span>
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* ========================================================
-          MOBILE STICKY BOTTOM RESERVATION BAR
-          ======================================================== */}
-      <div className="zoom-mobile-sticky-bar">
+      {/* MOBILE FLOATING BOTTOM RESERVATION BAR */}
+      <div className="cd-mobile-sticky-bottom-bar">
         <div>
-          <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 600, textTransform: 'uppercase' }}>Total Fare</div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: '4px' }}>
-            <strong style={{ fontSize: '20px', color: '#0F172A', fontWeight: 800 }}>₹{adjustedGrandTotal}</strong>
-            <span style={{ fontSize: '11px', color: '#64748B' }}>({hours} hrs)</span>
+          <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>Total Fare</div>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: '3px' }}>
+            <strong style={{ fontSize: '20px', color: '#0F172A', fontWeight: 800 }}>₹{quote.grandTotal}</strong>
+            <span style={{ fontSize: '12px', color: '#64748B' }}>({hours} hrs)</span>
           </div>
         </div>
         {!isAvailable ? (
           <button
             type="button"
+            className="cd-primary-action-btn disabled"
             disabled
-            className="zoom-mobile-btn disabled"
+            style={{ padding: '10px 16px', fontSize: '13px' }}
           >
             Unavailable
-          </button>
-        ) : !isAuthenticated ? (
-          <button
-            type="button"
-            onClick={openAuthModal}
-            className="zoom-mobile-btn"
-          >
-            Login to Book
           </button>
         ) : (
           <button
             type="button"
+            className="cd-primary-action-btn"
             onClick={handleProceedToBooking}
-            disabled={!agreedToTerms}
-            className="zoom-mobile-btn"
+            style={{ padding: '12px 22px', fontSize: '14px', borderRadius: '10px' }}
           >
-            Proceed to Book →
+            <span>Proceed to Reserve</span>
+            <ArrowRight size={16} />
           </button>
         )}
       </div>
-
-      {/* Host Agreement Modal */}
-      {showAgreementModal && (
-        <div className="zoom-modal-overlay" onClick={() => setShowAgreementModal(false)}>
-          <div className="zoom-modal-box" onClick={(e) => e.stopPropagation()}>
-            <div className="zoom-modal-header">
-              <h3>Vehicle Host &amp; Renter Agreement</h3>
-              <button type="button" onClick={() => setShowAgreementModal(false)} className="zoom-modal-close">
-                <X size={18} />
-              </button>
-            </div>
-            <div className="zoom-modal-body">
-              <p><strong>1. Authorized Driver:</strong> Only the verified customer with verified Driving License details recorded in CountryDrive is authorized to operate this vehicle.</p>
-              <p><strong>2. Fuel Policy:</strong> The vehicle will be provided with adequate fuel. Renter must return the vehicle at the exact same fuel level as dispatched.</p>
-              <p><strong>3. Speed Limit &amp; Safety:</strong> In compliance with Indian Motor Vehicle rules, vehicles are governed by state speed regulations (typically 80-100 km/h). Severe overspeeding may incur fines.</p>
-              <p><strong>4. Security Deposit:</strong> The ₹{quote.securityDeposit} security deposit is held securely and refunded directly to your payment source within 2-3 business days following trip completion and toll reconciliation.</p>
-              <p><strong>5. Cleanliness:</strong> Vehicles are handed over thoroughly sanitized and vacuumed. Renters are requested to maintain reasonable interior cleanliness.</p>
-            </div>
-            <div className="zoom-modal-footer">
-              <button
-                type="button"
-                onClick={() => setShowAgreementModal(false)}
-                className="zoom-btn-primary"
-                style={{ width: '100%' }}
-              >
-                I Understand &amp; Agree
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
