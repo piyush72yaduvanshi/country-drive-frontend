@@ -37,7 +37,8 @@ import {
   Heart,
   Share2,
   Shield,
-  Calendar
+  Calendar,
+  Award
 } from 'lucide-react';
 
 function haversineKm(lat1, lon1, lat2, lon2) {
