@@ -36,7 +36,6 @@ import {
   CheckCircle2,
   Heart,
   Share2,
-  Shield,
   Calendar,
   Award
 } from 'lucide-react';
@@ -77,10 +76,6 @@ export default function VehicleDetailPage() {
   const [showPriceBreakdown, setShowPriceBreakdown] = useState(true);
 
   // KM Package selection ('limited' | 'unlimited')
-  const [kmPackage, setKmPackage] = useState('unlimited');
-  // Travel with confidence / accidental damage protection
-  const [travelProtection, setTravelProtection] = useState(true);
-
   // Hub & City configuration
   const [city, setCity] = useState('');
   const [pickupOption, setPickupOption] = useState('');
@@ -351,14 +346,8 @@ export default function VehicleDetailPage() {
   // Authoritative server-matched pricing calculation
   const hourlyRate = Number(vehicle.price) || 99;
   const baseRentalAmount = Math.round(rentalHours * hourlyRate);
-
-  // Unlimited package premium
-  const unlimitedKmPremium = Math.round(baseRentalAmount * 0.15 + (rentalHours >= 24 ? 400 : 200));
-  const kmPackagePrice = kmPackage === 'unlimited' ? baseRentalAmount + unlimitedKmPremium : baseRentalAmount;
-  const protectionFee = travelProtection ? (vehicle.type === 'Scooter' || vehicle.type === 'Bike' ? 149 : 299) : 0;
   const platformFee = 99;
-
-  const subtotalBeforeTax = kmPackagePrice + protectionFee + platformFee;
+  const subtotalBeforeTax = baseRentalAmount + platformFee;
   const taxAmount = Math.round(subtotalBeforeTax * 0.18);
   const securityDeposit = Math.round(Number(vehicle.securityDeposit) || 3000);
   const grandTotal = Math.round(subtotalBeforeTax + taxAmount + securityDeposit);
@@ -371,7 +360,7 @@ export default function VehicleDetailPage() {
       openAuthModal();
       return;
     }
-    navigate(`/booking/${vehicle.id}?hours=${rentalHours}&city=${encodeURIComponent(vehicle.city || city)}&hub=${encodeURIComponent(pickupOption)}&start=${encodeURIComponent(startDateTime)}&end=${encodeURIComponent(endDateTime)}&pkg=${kmPackage}&protection=${travelProtection}`);
+    navigate(`/booking/${vehicle.id}?hours=${rentalHours}&city=${encodeURIComponent(vehicle.city || city)}&hub=${encodeURIComponent(pickupOption)}&start=${encodeURIComponent(startDateTime)}&end=${encodeURIComponent(endDateTime)}`);
   };
 
   const startDateObj = new Date(startDateTime);
@@ -1074,98 +1063,6 @@ export default function VehicleDetailPage() {
                 </div>
               )}
 
-              {/* ======================================================
-                  ZOOMCAR FEATURE 1: "Choose your Km Package"
-                  ====================================================== */}
-              <div className="cd-km-package-section">
-                <div className="cd-km-package-head">
-                  <div className="cd-km-title-row">
-                    <span className="cd-km-title">Choose your Km Package</span>
-                  </div>
-                  <span className="cd-km-selected-rate">₹{kmPackagePrice.toLocaleString('en-IN')}</span>
-                </div>
-
-                <div className="cd-km-options-group">
-                  {/* Option 1: Limited KM */}
-                  <label
-                    className={`cd-km-card ${kmPackage === 'limited' ? 'is-selected' : ''}`}
-                    onClick={() => setKmPackage('limited')}
-                  >
-                    <div className="cd-km-card-left">
-                      <input
-                        type="radio"
-                        name="kmPackageRadio"
-                        checked={kmPackage === 'limited'}
-                        onChange={() => setKmPackage('limited')}
-                        className="cd-custom-radio"
-                      />
-                      <div className="cd-km-desc">
-                        <strong className="cd-km-name">
-                          {vehicle.includedKm ? `${vehicle.includedKm * Math.max(1, Math.ceil(rentalHours / 24))} Kms Included` : '300 Kms Included'}
-                        </strong>
-                        <span className="cd-km-sub">
-                          ₹{vehicle.extraKmRate || 10}/km charged in case of excess km
-                        </span>
-                      </div>
-                    </div>
-                    <div className="cd-km-card-price">
-                      ₹{baseRentalAmount.toLocaleString('en-IN')}
-                    </div>
-                  </label>
-
-                  {/* Option 2: Unlimited KM */}
-                  <label
-                    className={`cd-km-card ${kmPackage === 'unlimited' ? 'is-selected' : ''}`}
-                    onClick={() => setKmPackage('unlimited')}
-                  >
-                    <div className="cd-km-card-left">
-                      <input
-                        type="radio"
-                        name="kmPackageRadio"
-                        checked={kmPackage === 'unlimited'}
-                        onChange={() => setKmPackage('unlimited')}
-                        className="cd-custom-radio"
-                      />
-                      <div className="cd-km-desc">
-                        <strong className="cd-km-name">Unlimited Kms Included</strong>
-                        <span className="cd-km-sub">
-                          Drive as much as you want with zero extra km charges
-                        </span>
-                      </div>
-                    </div>
-                    <div className="cd-km-card-price">
-                      ₹{(baseRentalAmount + unlimitedKmPremium).toLocaleString('en-IN')}
-                    </div>
-                  </label>
-                </div>
-              </div>
-
-              {/* ======================================================
-                  ZOOMCAR FEATURE 2: "Travel with confidence"
-                  ====================================================== */}
-              <div
-                className={`cd-protection-card ${travelProtection ? 'is-active' : ''}`}
-                onClick={() => setTravelProtection(!travelProtection)}
-              >
-                <div className="cd-protection-left">
-                  <div className="cd-protection-icon">
-                    <Shield size={18} color="#FF7A00" />
-                  </div>
-                  <div className="cd-protection-text">
-                    <strong className="cd-protection-title">Travel with confidence</strong>
-                    <span className="cd-protection-sub">
-                      Your trip is secured against accidental damage with zero customer liability
-                    </span>
-                  </div>
-                </div>
-                <div className="cd-protection-right">
-                  <span className={`cd-protection-pill ${travelProtection ? 'added' : ''}`}>
-                    {travelProtection ? 'Added ✓' : 'Add'}
-                  </span>
-                  <span className="cd-protection-amount">₹{protectionFee}</span>
-                </div>
-              </div>
-
               {/* Refundable Deposit Notice */}
               <div className="cd-refund-notice-pill">
                 <Info size={14} color="#1E40AF" />
@@ -1180,20 +1077,6 @@ export default function VehicleDetailPage() {
                   <span>Base Fare ({rentalHours} hrs × ₹{hourlyRate})</span>
                   <span>₹{baseRentalAmount.toLocaleString('en-IN')}</span>
                 </div>
-
-                {kmPackage === 'unlimited' && (
-                  <div className="cd-price-row">
-                    <span>Unlimited Km Package Add-on</span>
-                    <span>₹{unlimitedKmPremium.toLocaleString('en-IN')}</span>
-                  </div>
-                )}
-
-                {travelProtection && (
-                  <div className="cd-price-row">
-                    <span>Accidental Damage Protection</span>
-                    <span>₹{protectionFee.toLocaleString('en-IN')}</span>
-                  </div>
-                )}
 
                 <div className="cd-price-row">
                   <span>Platform &amp; Convenience Fee</span>
