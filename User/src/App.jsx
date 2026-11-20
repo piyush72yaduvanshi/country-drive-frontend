@@ -7,7 +7,7 @@ import PageLoader from './components/common/PageLoader';
 
 // Common Layout
 import Navbar from './components/common/Navbar';
-import { Home, Map, Car, Heart, User } from 'lucide-react';
+import { Home, Map, Car, Heart, User, Compass } from 'lucide-react';
 import { useWishlist } from './context/WishlistContext';
 import Footer from './components/Footer';
 import ProtectedRoute from './components/common/ProtectedRoute';
@@ -113,17 +113,34 @@ function MainLayout() {
 
       {showMobileBottomNav && <nav className="mobile-bottom-nav" aria-label="Quick navigation">
         {[
-          { label: 'Home', path: '/', icon: Home },
-          { label: 'Explore', path: '/vehicles', icon: Map },
-          { label: 'Bookings', path: '/my-bookings', icon: Car },
-          { label: 'Saved', path: '/wishlist', icon: Heart },
-          { label: 'Profile', path: '/profile', icon: User },
-        ].map(({ label, path, icon: Icon }) => (
-          <Link key={label} to={path} className={`mobile-bottom-nav-item ${isTabActive(path) ? 'active' : ''}`} aria-current={isTabActive(path) ? 'page' : undefined}>
-            <Icon size={19} fill={label === 'Saved' && wishlistCount > 0 ? 'currentColor' : 'none'} />
-            <span>{label}</span>
-          </Link>
-        ))}
+          { id: 'home', label: 'Home', path: '/', icon: Home },
+          { id: 'explore', label: 'Explore', path: '/vehicles', icon: Compass },
+          { id: 'bookings', label: 'Bookings', path: '/my-bookings', icon: Car },
+          { id: 'saved', label: 'Saved', path: '/wishlist', icon: Heart },
+          { id: 'profile', label: 'Profile', path: '/profile', icon: User },
+        ].map(({ id, label, path, icon: Icon }) => {
+          const active = isTabActive(path);
+          return (
+            <Link
+              key={label}
+              to={path}
+              className={`mobile-bottom-nav-item ${active ? 'active' : ''}`}
+              aria-current={active ? 'page' : undefined}
+            >
+              <div className={`mobile-bottom-nav-icon-wrap wrap-${id} ${active ? 'active' : ''}`}>
+                <Icon
+                  size={19}
+                  strokeWidth={active ? 2.4 : 1.9}
+                  fill={label === 'Saved' && (active || wishlistCount > 0) ? 'currentColor' : 'none'}
+                />
+                {label === 'Saved' && wishlistCount > 0 && (
+                  <span className="mobile-bottom-nav-badge">{wishlistCount}</span>
+                )}
+              </div>
+              <span className="mobile-bottom-nav-label">{label}</span>
+            </Link>
+          );
+        })}
       </nav>}
 
       {/* Global Footer */}
