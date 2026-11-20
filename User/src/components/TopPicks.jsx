@@ -69,7 +69,7 @@ export default function TopPicks({ vehicles = [], onBookVehicle, onViewAll }) {
               className="top-picks-link btn-view-all-custom"
               onClick={onViewAll}
             >
-              View All Vehicles <span aria-hidden="true">→</span>
+              View All <span aria-hidden="true">→</span>
             </button>
             <div className="top-picks-nav" aria-label="Vehicle navigation">
               <button

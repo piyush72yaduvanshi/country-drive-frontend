@@ -46,7 +46,7 @@ export default function VehicleCategories({ onSelectCategory, onViewAll }) {
                 className="explore-view-all btn-view-all-custom"
                 onClick={onViewAll}
               >
-                <span>View All Vehicles</span>
+                <span>View All</span>
                 <ArrowRight size={16} />
               </button>
               <div className="explore-nav-buttons" aria-label="Category navigation">
