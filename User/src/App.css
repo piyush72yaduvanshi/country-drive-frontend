@@ -2418,7 +2418,8 @@
   display: grid;
   grid-template-columns: 1fr 400px;
   gap: 32px;
-  align-items: start;
+  align-items: stretch;
+  position: relative;
 }
 
 @media (max-width: 992px) {
@@ -2847,16 +2848,23 @@
    ======================================================== */
 .cd-detail-right-col {
   position: relative;
+  height: 100%;
 }
 
 .cd-sticky-booking-widget {
+  position: -webkit-sticky;
   position: sticky;
-  top: 96px;
+  top: 86px;
   background: #FFFFFF;
   border: 1px solid #E2E8F0;
   border-radius: 20px;
   padding: 22px;
   box-shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
+  z-index: 30;
+  max-height: calc(100vh - 100px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #E2E8F0 transparent;
 }
 
 .cd-widget-top-info {
