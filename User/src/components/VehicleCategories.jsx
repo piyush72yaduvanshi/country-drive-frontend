@@ -22,7 +22,7 @@ export default function VehicleCategories({ onSelectCategory, onViewAll }) {
           <div className="explore-header-left">
             <span className="explore-eyebrow">Explore by Category</span>
             <h2 className="explore-title">
-              Find the <span className="explore-title-accent">Perfect Vehicle<br />For Every Journey</span>
+              Find the <span className="explore-title-accent">Perfect Vehicle <br />For Every Journey</span>
               <svg className="explore-swoosh" viewBox="0 0 220 18" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                 <path
                   d="M3 11.5 C 40 3.5, 80 3, 110 6 C 145 9.5, 180 10, 215 4"
