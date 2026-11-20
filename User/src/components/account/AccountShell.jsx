@@ -26,15 +26,15 @@ import {
 import { walletService } from '../../services/walletService';
 
 export const ACCOUNT_NAV_ITEMS = [
-  { id: 'personal', label: 'Personal Details', icon: User, path: '/profile?tab=personal', subtitle: 'Name, email & personal info' },
-  { id: 'wallet', label: 'My Wallet & Credits', icon: Wallet, path: '/profile?tab=wallet', subtitle: 'Balance, top-up & instant refunds' },
-  { id: 'subscription', label: 'My Subscription', icon: Sparkles, path: '/profile?tab=subscription', subtitle: 'Active plan, benefits & usage' },
-  { id: 'bookings', label: 'My Bookings', icon: Car, path: '/my-bookings', altPath: '/profile?tab=bookings', subtitle: 'Active, upcoming & past trips' },
-  { id: 'saved', label: 'Saved Vehicles', icon: Heart, path: '/profile?tab=saved', subtitle: 'Wishlist & shortlisted cars' },
-  { id: 'kyc', label: 'Driving License & KYC', icon: ShieldCheck, path: '/profile?tab=kyc', subtitle: 'DL number & vehicle permits' },
-  { id: 'emergency', label: 'Emergency Contacts', icon: Phone, path: '/profile?tab=emergency', subtitle: 'Next of kin & contact person' },
-  { id: 'security', label: 'Account Security', icon: Lock, path: '/profile?tab=security', subtitle: 'Password & phone verification' },
-  { id: 'preferences', label: 'Preferences & Alerts', icon: Bell, path: '/profile?tab=preferences', subtitle: 'Languages & trip notifications' },
+  { id: 'personal', label: 'Personal Details', icon: User, path: '/profile?tab=personal', subtitle: 'Name, phone & email' },
+  { id: 'wallet', label: 'My Wallet & Credits', icon: Wallet, path: '/profile?tab=wallet', subtitle: 'Credits & refunds' },
+  { id: 'subscription', label: 'My Subscription', icon: Sparkles, path: '/profile?tab=subscription', subtitle: 'Plan & benefits' },
+  { id: 'bookings', label: 'My Bookings', icon: Car, path: '/my-bookings', altPath: '/profile?tab=bookings', subtitle: 'Trips & rentals' },
+  { id: 'saved', label: 'Saved Vehicles', icon: Heart, path: '/profile?tab=saved', subtitle: 'Wishlisted rides' },
+  { id: 'kyc', label: 'Driving License & KYC', icon: ShieldCheck, path: '/profile?tab=kyc', subtitle: 'Identity & DL status' },
+  { id: 'emergency', label: 'Emergency Contacts', icon: Phone, path: '/profile?tab=emergency', subtitle: 'Next of kin contacts' },
+  { id: 'security', label: 'Account Security', icon: Lock, path: '/profile?tab=security', subtitle: 'Password & security' },
+  { id: 'preferences', label: 'Preferences & Alerts', icon: Bell, path: '/profile?tab=preferences', subtitle: 'Notifications & trip alerts' },
 ];
 
 export default function AccountShell({ activeTab, onSelectTab, children }) {
@@ -363,8 +363,8 @@ export default function AccountShell({ activeTab, onSelectTab, children }) {
                     onClick={() => handleNavClick(item)}
                     className={`account-nav-btn ${isCur ? 'active' : ''}`}
                   >
-                    <div className="account-nav-icon-wrap">
-                      <Icon size={18} />
+                    <div className={`account-nav-icon-wrap wrap-${item.id}`}>
+                      <Icon size={17} />
                     </div>
 
                     <div className="account-nav-text-wrap">
@@ -386,7 +386,6 @@ export default function AccountShell({ activeTab, onSelectTab, children }) {
                           </span>
                         )}
                       </div>
-                      <span className="account-nav-subtitle">{item.subtitle}</span>
                     </div>
 
                     <ChevronRight size={14} className="account-nav-arrow" />

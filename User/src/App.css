@@ -6425,16 +6425,16 @@ img, svg, video, canvas, audio, iframe, embed, object {
 /* 2. Account Header Card */
 .account-header-card {
   background: #FFFFFF;
-  border: 1px solid #E2E8F0;
-  border-radius: 16px;
-  padding: 24px 28px;
-  margin-bottom: 24px;
+  border: 1px solid #E6EDF5;
+  border-radius: 20px;
+  padding: 20px 24px;
+  margin-bottom: 28px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 16px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+  box-shadow: 0 4px 20px -4px rgba(15, 23, 42, 0.04);
 }
 
 .account-user-meta {
@@ -6445,10 +6445,10 @@ img, svg, video, canvas, audio, iframe, embed, object {
 }
 
 .account-user-avatar {
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  background: #FFF7ED;
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #FFF7ED 0%, #FFEDD5 100%);
   border: 1.5px solid #FED7AA;
   color: var(--orange-primary);
   display: flex;
@@ -6458,6 +6458,7 @@ img, svg, video, canvas, audio, iframe, embed, object {
   font-weight: 800;
   flex-shrink: 0;
   overflow: hidden;
+  box-shadow: 0 4px 12px rgba(255, 122, 0, 0.12);
 }
 
 .account-user-avatar img {
@@ -6486,14 +6487,15 @@ img, svg, video, canvas, audio, iframe, embed, object {
 }
 
 .account-role-pill {
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 10.5px;
+  font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   background: #F1F5F9;
   color: #475569;
-  padding: 2px 8px;
-  border-radius: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid #E2E8F0;
 }
 
 .account-contact-row {
@@ -6522,16 +6524,17 @@ img, svg, video, canvas, audio, iframe, embed, object {
 .account-badge-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: 8px;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 999px;
   font-size: 12.5px;
-  font-weight: 600;
-  background: #F8FAFC;
+  font-weight: 700;
+  background: #FFFFFF;
   border: 1px solid #E2E8F0;
   color: #334155;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
 }
 
 .account-badge-pill:hover,
@@ -6539,6 +6542,8 @@ img, svg, video, canvas, audio, iframe, embed, object {
   background: #FFF7ED;
   border-color: #FED7AA;
   color: var(--orange-primary);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(255, 122, 0, 0.1);
 }
 
 .account-badge-pill.account-kyc-pill.verified {
@@ -6556,21 +6561,22 @@ img, svg, video, canvas, audio, iframe, embed, object {
 .account-signout-btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 6px 12px;
-  border-radius: 8px;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 700;
   background: #FEF2F2;
   border: 1px solid #FEE2E2;
   color: #DC2626;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.2s ease;
 }
 
 .account-signout-btn:hover {
   background: #FEE2E2;
   border-color: #FCA5A5;
+  transform: translateY(-1px);
 }
 
 /* 3. Compact Horizontal Navigation (<1024px) */
@@ -6642,35 +6648,47 @@ img, svg, video, canvas, audio, iframe, embed, object {
 /* 4. Account Layout Grid */
 .account-grid {
   display: grid;
-  grid-template-columns: 300px 1fr;
-  gap: 40px;
+  grid-template-columns: 290px 1fr;
+  gap: 32px;
   align-items: flex-start;
 }
 
 /* 5. Desktop Sidebar */
 .account-sidebar {
   background: #FFFFFF;
-  border: 1px solid #E2E8F0;
-  border-radius: 16px;
-  padding: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+  border: 1px solid #E6EDF5;
+  border-radius: 20px;
+  padding: 14px 12px;
+  box-shadow: 0 8px 30px -4px rgba(15, 23, 42, 0.04), 0 2px 6px rgba(15, 23, 42, 0.02);
   position: sticky;
   top: 96px;
 }
 
 .account-sidebar-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: #94A3B8;
-  padding: 8px 12px 6px;
-  display: block;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #64748B;
+  padding: 8px 12px 10px;
+}
+
+.account-sidebar-heading::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--orange-primary, #FF7A00);
+  box-shadow: 0 0 8px rgba(255, 122, 0, 0.6);
 }
 
 .account-sidebar-nav {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
 }
 
 .account-nav-btn {
@@ -6678,59 +6696,124 @@ img, svg, video, canvas, audio, iframe, embed, object {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 9px 12px;
-  border-radius: 10px;
-  border: none;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid transparent;
   background: transparent;
   color: #334155;
   cursor: pointer;
   text-align: left;
-  transition: all 0.15s ease;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   position: relative;
 }
 
 .account-nav-btn:hover {
   background: #F8FAFC;
+  border-color: #E2E8F0;
   color: #0F172A;
+  transform: translateX(2px);
 }
 
 .account-nav-btn.active {
-  background: #FFF7ED;
+  background: linear-gradient(90deg, rgba(255, 122, 0, 0.09) 0%, rgba(255, 122, 0, 0.02) 100%);
+  border: 1px solid rgba(255, 122, 0, 0.32);
   color: #0F172A;
+  box-shadow: 0 2px 10px rgba(255, 122, 0, 0.06);
 }
 
-.account-nav-btn.active::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 8px;
-  bottom: 8px;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: var(--orange-primary);
-}
-
-.account-nav-icon-wrap {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  background: #F1F5F9;
-  color: #64748B;
+/* Glossy Enhanced 3D Icon Container */
+.account-nav-icon-wrap,
+.account-mobile-item-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  transition: all 0.15s ease;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.9), inset 0 -1px 2px rgba(0, 0, 0, 0.04), 0 2px 4px rgba(15, 23, 42, 0.04);
 }
 
-.account-nav-btn:hover .account-nav-icon-wrap {
-  background: #E2E8F0;
-  color: #0F172A;
+/* Glossy Reflection Highlight */
+.account-nav-icon-wrap::after,
+.account-mobile-item-icon::after {
+  content: '';
+  position: absolute;
+  top: 1px;
+  left: 2px;
+  right: 2px;
+  height: 42%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.7) 0%, rgba(255, 255, 255, 0) 100%);
+  border-radius: 8px 8px 10px 10px;
+  pointer-events: none;
 }
 
+/* Theme-Matched Jewel Accents */
+.account-nav-icon-wrap.wrap-personal,
+.account-mobile-item-icon.wrap-personal {
+  background: linear-gradient(145deg, #FFF7ED 0%, #FFEDD5 100%);
+  border: 1px solid #FED7AA;
+  color: #EA580C;
+}
+.account-nav-icon-wrap.wrap-wallet,
+.account-mobile-item-icon.wrap-wallet {
+  background: linear-gradient(145deg, #ECFDF5 0%, #D1FAE5 100%);
+  border: 1px solid #A7F3D0;
+  color: #059669;
+}
+.account-nav-icon-wrap.wrap-subscription,
+.account-mobile-item-icon.wrap-subscription {
+  background: linear-gradient(145deg, #FAF5FF 0%, #EDE9FE 100%);
+  border: 1px solid #DDD6FE;
+  color: #7C3AED;
+}
+.account-nav-icon-wrap.wrap-bookings,
+.account-mobile-item-icon.wrap-bookings {
+  background: linear-gradient(145deg, #FFF7ED 0%, #FFEDD5 100%);
+  border: 1px solid #FED7AA;
+  color: #EA580C;
+}
+.account-nav-icon-wrap.wrap-saved,
+.account-mobile-item-icon.wrap-saved {
+  background: linear-gradient(145deg, #FFF1F2 0%, #FFE4E6 100%);
+  border: 1px solid #FECDD3;
+  color: #E11D48;
+}
+.account-nav-icon-wrap.wrap-kyc,
+.account-mobile-item-icon.wrap-kyc {
+  background: linear-gradient(145deg, #F0F9FF 0%, #E0F2FE 100%);
+  border: 1px solid #BAE6FD;
+  color: #0284C7;
+}
+.account-nav-icon-wrap.wrap-emergency,
+.account-mobile-item-icon.wrap-emergency {
+  background: linear-gradient(145deg, #FEF3C7 0%, #FDE68A 100%);
+  border: 1px solid #FCD34D;
+  color: #D97706;
+}
+.account-nav-icon-wrap.wrap-security,
+.account-mobile-item-icon.wrap-security {
+  background: linear-gradient(145deg, #EEF2FF 0%, #E0E7FF 100%);
+  border: 1px solid #C7D2FE;
+  color: #4F46E5;
+}
+.account-nav-icon-wrap.wrap-preferences,
+.account-mobile-item-icon.wrap-preferences {
+  background: linear-gradient(145deg, #F8FAFC 0%, #F1F5F9 100%);
+  border: 1px solid #E2E8F0;
+  color: #475569;
+}
+
+/* Active Glowing State for Nav Icon */
 .account-nav-btn.active .account-nav-icon-wrap {
-  background: rgba(255, 122, 0, 0.12);
-  color: var(--orange-primary);
+  background: linear-gradient(135deg, #FF9500 0%, #FF6A00 50%, #EA580C 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.45) !important;
+  color: #FFFFFF !important;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.7), 0 4px 14px rgba(255, 106, 0, 0.38) !important;
+  transform: scale(1.04);
 }
 
 .account-nav-text-wrap {
@@ -6742,71 +6825,70 @@ img, svg, video, canvas, audio, iframe, embed, object {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
 }
 
 .account-nav-title {
   font-size: 13.5px;
   font-weight: 600;
-  color: inherit;
+  color: #1E293B;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  letter-spacing: -0.01em;
 }
 
 .account-nav-btn.active .account-nav-title {
   font-weight: 700;
-}
-
-.account-nav-subtitle {
-  font-size: 11px;
-  color: #94A3B8;
-  display: block;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  margin-top: 1px;
+  color: #0F172A;
 }
 
 .account-nav-count {
-  font-size: 10.5px;
-  font-weight: 700;
-  padding: 1px 6px;
-  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
   background: #F1F5F9;
   color: #475569;
+  border: 1px solid #E2E8F0;
   flex-shrink: 0;
+  line-height: 1;
 }
 
 .account-nav-count.active {
   background: var(--orange-primary);
+  border-color: var(--orange-primary);
   color: #FFFFFF;
 }
 
 .account-nav-count.wishlist {
-  background: #FEE2E2;
-  color: #DC2626;
+  background: #FFF1F2;
+  border-color: #FECDD3;
+  color: #E11D48;
 }
 
 .account-nav-count.wishlist.active {
-  background: #DC2626;
+  background: #E11D48;
+  border-color: #E11D48;
   color: #FFFFFF;
 }
 
 .account-nav-count.kyc.verified {
   background: #ECFDF5;
+  border-color: #A7F3D0;
   color: #059669;
 }
 
 .account-nav-count.kyc.pending {
   background: #FFFBEB;
+  border-color: #FDE68A;
   color: #D97706;
 }
 
 .account-nav-arrow {
   color: #94A3B8;
-  opacity: 0.4;
-  transition: transform 0.15s ease, opacity 0.15s ease;
+  opacity: 0.3;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease, color 0.2s ease;
   flex-shrink: 0;
 }
 
@@ -6820,7 +6902,7 @@ img, svg, video, canvas, audio, iframe, embed, object {
 .account-sidebar-footer {
   margin-top: 14px;
   padding-top: 12px;
-  border-top: 1px solid #F1F5F9;
+  border-top: 1px solid #EDF2F7;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -6830,21 +6912,23 @@ img, svg, video, canvas, audio, iframe, embed, object {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 9px 12px;
-  border-radius: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
   background: #F8FAFC;
   border: 1px solid #E2E8F0;
   color: #334155;
   text-decoration: none;
   font-size: 12.5px;
-  font-weight: 600;
-  transition: all 0.15s ease;
+  font-weight: 700;
+  transition: all 0.2s ease;
 }
 
 .account-portal-link:hover {
   border-color: #FED7AA;
   background: #FFF7ED;
   color: var(--orange-primary);
+  transform: translateY(-1px);
+  box-shadow: 0 3px 10px rgba(255, 122, 0, 0.08);
 }
 
 .account-sidebar-logout-btn {
@@ -6853,20 +6937,21 @@ img, svg, video, canvas, audio, iframe, embed, object {
   justify-content: center;
   gap: 7px;
   width: 100%;
-  padding: 9px 12px;
-  border-radius: 8px;
-  background: transparent;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #FFF;
   border: 1px solid #FEE2E2;
   color: #DC2626;
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.2s ease;
 }
 
 .account-sidebar-logout-btn:hover {
   background: #FEF2F2;
   border-color: #FCA5A5;
+  transform: translateY(-1px);
 }
 
 /* 6. Main Content Area & Cards */
@@ -6877,10 +6962,10 @@ img, svg, video, canvas, audio, iframe, embed, object {
 
 .account-content-card {
   background: #FFFFFF;
-  border: 1px solid #E2E8F0;
-  border-radius: 16px;
-  padding: 28px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+  border: 1px solid #E6EDF5;
+  border-radius: 20px;
+  padding: 32px 36px;
+  box-shadow: 0 4px 24px -4px rgba(15, 23, 42, 0.04);
 }
 
 .account-section-header {
@@ -6889,17 +6974,17 @@ img, svg, video, canvas, audio, iframe, embed, object {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 14px;
-  margin-bottom: 22px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid #F1F5F9;
+  margin-bottom: 26px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #EDF2F7;
 }
 
 .account-section-title {
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 800;
   color: #0F172A;
   margin: 0;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
 .account-section-subtitle {
@@ -6920,8 +7005,8 @@ img, svg, video, canvas, audio, iframe, embed, object {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 14px;
-  border-radius: 8px;
+  padding: 9px 16px;
+  border-radius: 10px;
   background: #FFFFFF;
   border: 1px solid #E2E8F0;
   color: #475569;
@@ -6940,36 +7025,36 @@ img, svg, video, canvas, audio, iframe, embed, object {
 .account-primary-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 16px;
-  border-radius: 8px;
-  background: var(--orange-primary);
-  border: 1px solid transparent;
+  gap: 7px;
+  padding: 11px 22px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #FF8A00 0%, #FF6000 60%, #EA580C 100%);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   color: #FFFFFF;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 700;
   cursor: pointer;
   text-decoration: none;
-  transition: all 0.15s ease;
-  box-shadow: 0 1px 2px rgba(255, 122, 0, 0.2);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 4px 14px rgba(255, 106, 0, 0.32);
 }
 
 .account-primary-btn:hover:not(:disabled) {
-  background: #EA580C;
   transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(255, 106, 0, 0.42);
 }
 
 .account-btn-secondary {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 14px;
-  border-radius: 8px;
+  padding: 10px 18px;
+  border-radius: 11px;
   background: #FFFFFF;
-  border: 1px solid #CBD5E1;
+  border: 1.5px solid #E2E8F0;
   color: #0F172A;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -6978,6 +7063,7 @@ img, svg, video, canvas, audio, iframe, embed, object {
 .account-btn-secondary:hover {
   border-color: var(--orange-primary);
   color: var(--orange-primary);
+  background: #FFF7ED;
 }
 
 .account-btn-primary-small {
@@ -7291,26 +7377,29 @@ img, svg, video, canvas, audio, iframe, embed, object {
 
 .account-field-label {
   font-size: 13px;
-  font-weight: 600;
-  color: #334155;
+  font-weight: 700;
+  color: #1E293B;
+  letter-spacing: -0.01em;
 }
 
 .account-input {
   width: 100%;
-  padding: 10px 14px;
-  border-radius: 9px;
-  border: 1px solid #CBD5E1;
+  padding: 11px 15px;
+  border-radius: 12px;
+  border: 1.5px solid #E2E8F0;
   font-size: 14px;
+  font-weight: 500;
   color: #0F172A;
   background: #FFFFFF;
   box-sizing: border-box;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .account-input:focus {
   outline: none;
   border-color: var(--orange-primary);
   box-shadow: 0 0 0 3px rgba(255, 122, 0, 0.12);
+  background: #FFFFFF;
 }
 
 .account-input.disabled {
@@ -8183,16 +8272,20 @@ img, svg, video, canvas, audio, iframe, embed, object {
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    position: relative;
+    overflow: hidden;
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.9), inset 0 -1px 2px rgba(0, 0, 0, 0.04), 0 2px 5px rgba(15, 23, 42, 0.05);
   }
 
-  .account-mobile-item-icon.wrap-personal { background: #EFF6FF; color: #2563EB; }
-  .account-mobile-item-icon.wrap-subscription { background: #FEF3C7; color: #D97706; }
-  .account-mobile-item-icon.wrap-bookings { background: #ECFDF5; color: #059669; }
-  .account-mobile-item-icon.wrap-saved { background: #FEE2E2; color: #DC2626; }
-  .account-mobile-item-icon.wrap-kyc { background: #F0FDF4; color: #16A34A; }
-  .account-mobile-item-icon.wrap-emergency { background: #F5F3FF; color: #7C3AED; }
-  .account-mobile-item-icon.wrap-security { background: #F8FAFC; color: #475569; }
-  .account-mobile-item-icon.wrap-preferences { background: #FFFBEB; color: #B45309; }
+  .account-mobile-item-icon.wrap-personal { background: linear-gradient(145deg, #FFF7ED 0%, #FFEDD5 100%); border: 1px solid #FED7AA; color: #EA580C; }
+  .account-mobile-item-icon.wrap-wallet { background: linear-gradient(145deg, #ECFDF5 0%, #D1FAE5 100%); border: 1px solid #A7F3D0; color: #059669; }
+  .account-mobile-item-icon.wrap-subscription { background: linear-gradient(145deg, #FAF5FF 0%, #EDE9FE 100%); border: 1px solid #DDD6FE; color: #7C3AED; }
+  .account-mobile-item-icon.wrap-bookings { background: linear-gradient(145deg, #FFF7ED 0%, #FFEDD5 100%); border: 1px solid #FED7AA; color: #EA580C; }
+  .account-mobile-item-icon.wrap-saved { background: linear-gradient(145deg, #FFF1F2 0%, #FFE4E6 100%); border: 1px solid #FECDD3; color: #E11D48; }
+  .account-mobile-item-icon.wrap-kyc { background: linear-gradient(145deg, #F0F9FF 0%, #E0F2FE 100%); border: 1px solid #BAE6FD; color: #0284C7; }
+  .account-mobile-item-icon.wrap-emergency { background: linear-gradient(145deg, #FEF3C7 0%, #FDE68A 100%); border: 1px solid #FCD34D; color: #D97706; }
+  .account-mobile-item-icon.wrap-security { background: linear-gradient(145deg, #EEF2FF 0%, #E0E7FF 100%); border: 1px solid #C7D2FE; color: #4F46E5; }
+  .account-mobile-item-icon.wrap-preferences { background: linear-gradient(145deg, #F8FAFC 0%, #F1F5F9 100%); border: 1px solid #E2E8F0; color: #475569; }
 
   .account-mobile-item-info {
     flex: 1;
