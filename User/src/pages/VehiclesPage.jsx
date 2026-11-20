@@ -383,42 +383,32 @@ export default function VehiclesPage() {
 
       {/* Main Filter & Catalog Section */}
       <div className="section-inner vehicles-layout-grid">
-        {/* Mobile Filter & Sort Toolbar */}
-        <div className="mobile-catalog-toolbar">
+        {/* Mobile Filter Toggle Button Bar */}
+        <div className="mobile-filter-bar">
           <button
             type="button"
-            className={`mobile-filter-btn ${activeFilterCount > 0 ? 'has-active' : ''}`}
+            className={`mobile-filter-toggle-btn ${activeFilterCount > 0 ? 'has-active' : ''}`}
             onClick={() => setMobileFiltersOpen(true)}
-            aria-expanded={mobileFiltersOpen}
+            aria-label="Open filter options"
           >
-            <SlidersHorizontal size={15} />
+            <SlidersHorizontal size={16} />
             <span>Filters</span>
             {activeFilterCount > 0 && (
               <span className="mobile-filter-badge">{activeFilterCount}</span>
             )}
           </button>
 
-          <div className="mobile-toolbar-count">
-            <span><strong>{filteredVehicles.length}</strong> {filteredVehicles.length === 1 ? 'ride' : 'rides'}</span>
-          </div>
-
-          <div className="mobile-toolbar-sort">
-            <ArrowUpDown size={13} className="sort-icon" />
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              aria-label="Sort vehicles by"
+          {activeFilterCount > 0 && (
+            <button
+              type="button"
+              className="mobile-filter-reset-chip"
+              onClick={handleResetFilters}
+              aria-label="Reset all filters"
             >
-              <option value="popular">Recommended</option>
-              {(userCoords || isNearbyActive) && (
-                <option value="distance">Nearest (GPS)</option>
-              )}
-              <option value="price_asc">Price: Low to High</option>
-              <option value="price_desc">Price: High to Low</option>
-              <option value="rating">Highest Rated</option>
-            </select>
-            <ChevronDown size={13} className="sort-chevron" />
-          </div>
+              <RotateCcw size={12} />
+              <span>Reset</span>
+            </button>
+          )}
         </div>
 
         {/* Active Filter Removable Pills Strip */}
@@ -607,7 +597,7 @@ export default function VehiclesPage() {
 
         {/* Results Area */}
         <main className="vehicles-results-area">
-          <div className="results-top-bar desktop-only">
+          <div className="results-top-bar">
             <div className="results-count-text">
               Showing <strong>{filteredVehicles.length}</strong> available {filteredVehicles.length === 1 ? 'vehicle' : 'vehicles'}
               {city !== 'all' && <span> in <strong>{city}</strong></span>}

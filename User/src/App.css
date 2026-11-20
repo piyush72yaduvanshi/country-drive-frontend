@@ -1624,7 +1624,7 @@
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  padding: 125px 0 55px;
+  padding: 100px 0 35px;
   color: #FFFFFF;
   text-align: center;
   overflow: hidden;
@@ -1820,11 +1820,10 @@
 .quick-categories-bar {
   background: #FFFFFF;
   border-bottom: 1px solid #E2E8F0;
-  padding: 10px 0;
-  position: sticky;
-  top: 60px;
-  z-index: 20;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  padding: 12px 0;
+  position: relative;
+  z-index: 5;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
 }
 
 .quick-categories-scroll {
@@ -1870,9 +1869,73 @@
   box-shadow: 0 4px 12px rgba(255, 122, 0, 0.28);
 }
 
-/* Mobile Toolbar & Active Pills */
-.mobile-catalog-toolbar {
+/* Mobile Filter Bar & Filter Button */
+.mobile-filter-bar {
   display: none;
+}
+
+@media (max-width: 900px) {
+  .mobile-filter-bar {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    margin-bottom: 4px;
+    grid-column: 1 / -1;
+  }
+
+  .mobile-filter-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border-radius: 999px;
+    background: #FFFFFF;
+    border: 1.5px solid #CBD5E1;
+    color: #0F172A;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
+    transition: all 0.2s ease;
+  }
+
+  .mobile-filter-toggle-btn:hover,
+  .mobile-filter-toggle-btn:active {
+    border-color: #FF7A00;
+    background: #FFF9F5;
+  }
+
+  .mobile-filter-toggle-btn.has-active {
+    border-color: #FF7A00;
+    background: #FFF4EB;
+    color: #FF7A00;
+  }
+
+  .mobile-filter-badge {
+    background: #FF7A00;
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+    line-height: 1.2;
+  }
+
+  .mobile-filter-reset-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: #FFF4EB;
+    border: 1px solid rgba(255, 122, 0, 0.3);
+    color: #FF7A00;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
 }
 
 .active-filters-strip {
@@ -2244,7 +2307,7 @@
   display: grid;
   grid-template-columns: 280px 1fr;
   gap: 36px;
-  margin-top: 40px;
+  margin-top: 24px;
 }
 
 @media (max-width: 900px) {
@@ -7573,8 +7636,20 @@ img, svg, video, canvas, audio, iframe, embed, object {
   .vehicles-layout-grid {
     display: flex !important;
     flex-direction: column !important;
-    gap: 14px !important;
-    margin-top: 16px !important;
+    gap: 12px !important;
+    margin-top: 14px !important;
+  }
+
+  .results-top-bar {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px !important;
+    padding: 12px 16px !important;
+    border-radius: 14px !important;
+    background: #FFFFFF !important;
+    border: 1px solid #E2E8F0 !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
   }
 
   /* Desktop sidebar hidden on mobile */
