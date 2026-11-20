@@ -546,7 +546,7 @@ export default function VehicleDetailPage() {
     <div className="cd-vehicle-detail-root">
       {/* Top Breadcrumb Header */}
       <div className="cd-breadcrumb-strip">
-        <div className="section-inner cd-breadcrumb-inner">
+        <div className="cd-breadcrumb-inner">
           <div className="cd-breadcrumb-links">
             <Link to="/vehicles" className="cd-breadcrumb-home">
               <ChevronLeft size={16} /> Back to Vehicles
@@ -566,7 +566,7 @@ export default function VehicleDetailPage() {
         </div>
       </div>
 
-      <div className="section-inner cd-detail-container">
+      <div className="cd-detail-container">
         {/* ========================================================
             TOP PROFESSIONAL HOST BANNER (Zoomcar Style)
             ======================================================== */}
