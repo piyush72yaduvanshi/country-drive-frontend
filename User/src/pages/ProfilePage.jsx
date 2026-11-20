@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -30,10 +30,17 @@ import {
   Smartphone,
   Trash2,
   LifeBuoy,
-  Car
+  Car,
+  Wallet,
+  PlusCircle,
+  ArrowDownLeft,
+  ArrowUpRight,
+  RefreshCw,
+  X
 } from 'lucide-react';
+import { walletService } from '../services/walletService';
 
-const VALID_TABS = ['personal', 'subscription', 'bookings', 'saved', 'kyc', 'emergency', 'security', 'preferences', 'activity'];
+const VALID_TABS = ['personal', 'wallet', 'subscription', 'bookings', 'saved', 'kyc', 'emergency', 'security', 'preferences', 'activity'];
 
 export default function ProfilePage() {
   const { user, updateProfile, refreshUser, isAuthenticated, openAuthModal } = useAuth();
@@ -125,6 +132,115 @@ export default function ProfilePage() {
   const [notifySms, setNotifySms] = useState(true);
   const [notifyEmail, setNotifyEmail] = useState(true);
   const [savingPrefs, setSavingPrefs] = useState(false);
+
+  // 6. Wallet State & Handlers
+  const [wallet, setWallet] = useState(null);
+  const [walletLoading, setWalletLoading] = useState(false);
+  const [transactions, setTransactions] = useState([]);
+  const [transactionsLoading, setTransactionsLoading] = useState(false);
+  const [transactionFilter, setTransactionFilter] = useState('ALL');
+  const [addMoneyModal, setAddMoneyModal] = useState(false);
+  const [addAmount, setAddAmount] = useState('1000');
+  const [addingMoney, setAddingMoney] = useState(false);
+  const [withdrawModal, setWithdrawModal] = useState(false);
+  const [withdrawAmount, setWithdrawAmount] = useState('');
+  const [withdrawing, setWithdrawing] = useState(false);
+
+  const loadWalletData = useCallback(async () => {
+    try {
+      setWalletLoading(true);
+      setTransactionsLoading(true);
+      const [wData, tData] = await Promise.allSettled([
+        walletService.getWallet(),
+        walletService.getTransactions({ limit: 50 }),
+      ]);
+      if (wData.status === 'fulfilled') setWallet(wData.value);
+      if (tData.status === 'fulfilled') {
+        const list = Array.isArray(tData.value) ? tData.value : (tData.value?.transactions || []);
+        setTransactions(list);
+      }
+    } catch (err) {
+      console.warn('Failed to load wallet data:', err);
+    } finally {
+      setWalletLoading(false);
+      setTransactionsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeTab === 'wallet' && isAuthenticated) {
+      loadWalletData();
+    }
+  }, [activeTab, isAuthenticated, loadWalletData]);
+
+  const handleAddMoney = async (e) => {
+    e.preventDefault();
+    const amt = Number(addAmount);
+    if (!amt || amt < 100 || amt > 50000) {
+      showToast('Please enter an amount between ₹100 and ₹50,000', 'error');
+      return;
+    }
+    try {
+      setAddingMoney(true);
+      const order = await walletService.addMoney(amt);
+      if (!window.Razorpay) {
+        throw new Error('Payment gateway could not be loaded. Please refresh the page and try again.');
+      }
+      const rzp = new window.Razorpay({
+        key: order.razorpayKeyId,
+        amount: order.amount,
+        currency: 'INR',
+        name: 'CountryDrive Wallet',
+        description: 'Add money to CountryDrive wallet',
+        order_id: order.orderId,
+        handler: async (response) => {
+          try {
+            await walletService.verifyPayment({
+              razorpayOrderId: response.razorpay_order_id,
+              razorpayPaymentId: response.razorpay_payment_id,
+              razorpaySignature: response.razorpay_signature,
+            });
+            showToast(`₹${amt.toLocaleString('en-IN')} added to your wallet!`, 'success');
+            setAddMoneyModal(false);
+            loadWalletData();
+          } catch (vErr) {
+            showToast(vErr.message || 'Payment verification failed', 'error');
+          }
+        },
+        theme: { color: '#FF7A00' },
+      });
+      rzp.open();
+    } catch (err) {
+      showToast(err.message || 'Failed to initiate payment', 'error');
+    } finally {
+      setAddingMoney(false);
+    }
+  };
+
+  const handleWithdraw = async (e) => {
+    e.preventDefault();
+    const amt = Number(withdrawAmount);
+    if (!amt || amt < 100) {
+      showToast('Minimum withdrawal amount is ₹100', 'error');
+      return;
+    }
+    if (amt > Number(wallet?.balance || 0)) {
+      showToast('Withdrawal amount cannot exceed available balance', 'error');
+      return;
+    }
+    try {
+      setWithdrawing(true);
+      await walletService.requestWithdrawal({ amount: amt });
+      showToast('Withdrawal request submitted! Processing time: 2-3 business days.', 'success');
+      setWithdrawModal(false);
+      setWithdrawAmount('');
+      loadWalletData();
+    } catch (err) {
+      showToast(err.message || 'Withdrawal request failed', 'error');
+    } finally {
+      setWithdrawing(false);
+    }
+  };
 
   // Synchronize state with current user data
   useEffect(() => {
@@ -445,6 +561,504 @@ export default function ProfilePage() {
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* TAB: MY WALLET & CREDITS */}
+      {activeTab === 'wallet' && (
+        <div className="account-content-card">
+          <div className="account-section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px' }}>
+            <div>
+              <h2 className="account-section-title">My Wallet &amp; Credits</h2>
+              <p className="account-section-subtitle">
+                Manage your prepaid rental credits, automated deposit refunds, and cash withdrawals.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={loadWalletData}
+              disabled={walletLoading}
+              className="account-outline-btn"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', padding: '6px 14px' }}
+            >
+              <RefreshCw size={13} className={walletLoading ? 'animate-spin' : ''} />
+              <span>Refresh</span>
+            </button>
+          </div>
+
+          {/* Balance Hero Card */}
+          <div style={{
+            background: 'linear-gradient(135deg, #0F172A 0%, #1E293B 100%)',
+            borderRadius: '16px',
+            padding: '24px 28px',
+            color: '#FFFFFF',
+            marginBottom: '28px',
+            boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.25)',
+            border: '1px solid rgba(255, 255, 255, 0.1)',
+            position: 'relative',
+            overflow: 'hidden',
+          }}>
+            <div style={{ position: 'relative', zIndex: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '20px' }}>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+                  <span style={{ fontSize: '12px', fontWeight: '700', letterSpacing: '0.05em', color: '#94A3B8', textTransform: 'uppercase' }}>
+                    Available Wallet Balance
+                  </span>
+                  <span style={{
+                    fontSize: '11px',
+                    fontWeight: '700',
+                    padding: '2px 8px',
+                    borderRadius: '12px',
+                    background: 'rgba(16, 185, 129, 0.15)',
+                    color: '#34D399',
+                    border: '1px solid rgba(16, 185, 129, 0.3)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                  }}>
+                    <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#10B981' }}></span>
+                    Active Wallet
+                  </span>
+                </div>
+                <div style={{ fontSize: '36px', fontWeight: '900', color: '#FFFFFF', letterSpacing: '-0.02em', lineHeight: '1.2' }}>
+                  ₹{wallet?.balance != null ? Number(wallet.balance).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '0.00'}
+                </div>
+                <div style={{ fontSize: '13px', color: '#CBD5E1', marginTop: '6px' }}>
+                  Use balance to pay for rentals, hourly extensions, or deposit settlements instantly.
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={() => setAddMoneyModal(true)}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    background: 'var(--orange-primary)',
+                    color: '#FFFFFF',
+                    border: 'none',
+                    padding: '12px 22px',
+                    borderRadius: '10px',
+                    fontWeight: '700',
+                    fontSize: '14px',
+                    cursor: 'pointer',
+                    boxShadow: '0 4px 12px rgba(255, 122, 0, 0.35)',
+                    transition: 'all 0.2s',
+                  }}
+                >
+                  <PlusCircle size={16} />
+                  <span>+ Add Money</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setWithdrawModal(true)}
+                  disabled={!wallet?.balance || Number(wallet.balance) < 100}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    background: 'rgba(255, 255, 255, 0.1)',
+                    color: '#FFFFFF',
+                    border: '1px solid rgba(255, 255, 255, 0.2)',
+                    padding: '12px 20px',
+                    borderRadius: '10px',
+                    fontWeight: '700',
+                    fontSize: '14px',
+                    cursor: (!wallet?.balance || Number(wallet.balance) < 100) ? 'not-allowed' : 'pointer',
+                    opacity: (!wallet?.balance || Number(wallet.balance) < 100) ? 0.6 : 1,
+                  }}
+                  title={(!wallet?.balance || Number(wallet.balance) < 100) ? 'Minimum ₹100 required to withdraw' : 'Withdraw funds to bank'}
+                >
+                  <ArrowUpRight size={16} />
+                  <span>Withdraw Funds</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Quick Stats Grid */}
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+              gap: '16px',
+              borderTop: '1px solid rgba(255, 255, 255, 0.1)',
+              marginTop: '20px',
+              paddingTop: '18px',
+            }}>
+              <div>
+                <span style={{ fontSize: '11px', color: '#94A3B8', fontWeight: '600', textTransform: 'uppercase' }}>Total Earned / Credited</span>
+                <div style={{ fontSize: '18px', fontWeight: '800', color: '#34D399', marginTop: '2px' }}>
+                  ₹{Number(wallet?.totalEarned ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                </div>
+              </div>
+              <div>
+                <span style={{ fontSize: '11px', color: '#94A3B8', fontWeight: '600', textTransform: 'uppercase' }}>Total Spent on Trips</span>
+                <div style={{ fontSize: '18px', fontWeight: '800', color: '#F1F5F9', marginTop: '2px' }}>
+                  ₹{Number(wallet?.totalSpent ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                </div>
+              </div>
+              <div>
+                <span style={{ fontSize: '11px', color: '#94A3B8', fontWeight: '600', textTransform: 'uppercase' }}>Deposit Releases</span>
+                <div style={{ fontSize: '18px', fontWeight: '800', color: '#38BDF8', marginTop: '2px' }}>
+                  Instant Automated
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Add Money Modal */}
+          {addMoneyModal && (
+            <div style={{
+              position: 'fixed',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              background: 'rgba(0, 0, 0, 0.6)',
+              backdropFilter: 'blur(4px)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              zIndex: 9999,
+              padding: '16px',
+            }}>
+              <div style={{
+                background: '#FFFFFF',
+                borderRadius: '20px',
+                width: '100%',
+                maxWidth: '460px',
+                padding: '28px',
+                boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+              }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: 'rgba(255, 122, 0, 0.1)', color: 'var(--orange-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <Wallet size={20} />
+                    </div>
+                    <div>
+                      <h3 style={{ fontSize: '18px', fontWeight: '800', margin: 0, color: '#0F172A' }}>Top Up Wallet</h3>
+                      <span style={{ fontSize: '12px', color: '#64748B' }}>Instant Razorpay UPI, Cards &amp; NetBanking</span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setAddMoneyModal(false)}
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94A3B8' }}
+                  >
+                    <X size={20} />
+                  </button>
+                </div>
+
+                <form onSubmit={handleAddMoney}>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', color: '#334155', marginBottom: '8px' }}>
+                    Select or Enter Amount (₹)
+                  </label>
+                  <div style={{ position: 'relative', marginBottom: '16px' }}>
+                    <span style={{ position: 'absolute', left: '16px', top: '12px', fontSize: '18px', fontWeight: '800', color: '#64748B' }}>₹</span>
+                    <input
+                      type="number"
+                      min="100"
+                      max="50000"
+                      value={addAmount}
+                      onChange={(e) => setAddAmount(e.target.value)}
+                      placeholder="Enter amount"
+                      required
+                      style={{
+                        width: '100%',
+                        padding: '12px 16px 12px 34px',
+                        fontSize: '18px',
+                        fontWeight: '800',
+                        borderRadius: '10px',
+                        border: '1.5px solid #CBD5E1',
+                        color: '#0F172A',
+                        boxSizing: 'border-box',
+                      }}
+                    />
+                  </div>
+
+                  {/* Preset Amount Chips */}
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px', marginBottom: '24px' }}>
+                    {['500', '1000', '2000', '5000'].map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setAddAmount(preset)}
+                        style={{
+                          padding: '8px 0',
+                          borderRadius: '8px',
+                          border: addAmount === preset ? '2px solid var(--orange-primary)' : '1px solid #E2E8F0',
+                          background: addAmount === preset ? '#FFF7ED' : '#F8FAFC',
+                          color: addAmount === preset ? 'var(--orange-primary)' : '#475569',
+                          fontWeight: '700',
+                          fontSize: '13px',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        +₹{Number(preset).toLocaleString('en-IN')}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '12px' }}>
+                    <button
+                      type="button"
+                      onClick={() => setAddMoneyModal(false)}
+                      style={{ flex: 1, padding: '12px', borderRadius: '10px', border: '1px solid #CBD5E1', background: '#F8FAFC', fontWeight: '700', cursor: 'pointer' }}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={addingMoney}
+                      className="btn-app"
+                      style={{ flex: 2, padding: '12px', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+                    >
+                      <span>{addingMoney ? 'Connecting Gateway...' : `Proceed to Pay ₹${Number(addAmount || 0).toLocaleString('en-IN')}`}</span>
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+
+          {/* Withdraw Modal */}
+          {withdrawModal && (
+            <div style={{
+              position: 'fixed',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              background: 'rgba(0, 0, 0, 0.6)',
+              backdropFilter: 'blur(4px)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              zIndex: 9999,
+              padding: '16px',
+            }}>
+              <div style={{
+                background: '#FFFFFF',
+                borderRadius: '20px',
+                width: '100%',
+                maxWidth: '460px',
+                padding: '28px',
+                boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+              }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: 'rgba(16, 185, 129, 0.1)', color: '#10B981', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <ArrowUpRight size={20} />
+                    </div>
+                    <div>
+                      <h3 style={{ fontSize: '18px', fontWeight: '800', margin: 0, color: '#0F172A' }}>Withdraw Funds</h3>
+                      <span style={{ fontSize: '12px', color: '#64748B' }}>Direct transfer to your linked bank account</span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setWithdrawModal(false)}
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94A3B8' }}
+                  >
+                    <X size={20} />
+                  </button>
+                </div>
+
+                <form onSubmit={handleWithdraw}>
+                  <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '10px', padding: '12px 16px', marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ fontSize: '13px', color: '#64748B' }}>Max Withdrawable Balance:</span>
+                    <strong style={{ fontSize: '15px', color: '#0F172A' }}>₹{Number(wallet?.balance || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong>
+                  </div>
+
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', color: '#334155', marginBottom: '8px' }}>
+                    Withdrawal Amount (₹)
+                  </label>
+                  <div style={{ position: 'relative', marginBottom: '16px' }}>
+                    <span style={{ position: 'absolute', left: '16px', top: '12px', fontSize: '18px', fontWeight: '800', color: '#64748B' }}>₹</span>
+                    <input
+                      type="number"
+                      min="100"
+                      max={Number(wallet?.balance || 0)}
+                      value={withdrawAmount}
+                      onChange={(e) => setWithdrawAmount(e.target.value)}
+                      placeholder="e.g. 1500"
+                      required
+                      style={{
+                        width: '100%',
+                        padding: '12px 16px 12px 34px',
+                        fontSize: '18px',
+                        fontWeight: '800',
+                        borderRadius: '10px',
+                        border: '1.5px solid #CBD5E1',
+                        color: '#0F172A',
+                        boxSizing: 'border-box',
+                      }}
+                    />
+                  </div>
+
+                  <p style={{ fontSize: '12px', color: '#64748B', lineHeight: '1.5', marginBottom: '24px' }}>
+                    ℹ️ Payout requests are processed within 2-3 business days into your verified banking account. 0% processing fee.
+                  </p>
+
+                  <div style={{ display: 'flex', gap: '12px' }}>
+                    <button
+                      type="button"
+                      onClick={() => setWithdrawModal(false)}
+                      style={{ flex: 1, padding: '12px', borderRadius: '10px', border: '1px solid #CBD5E1', background: '#F8FAFC', fontWeight: '700', cursor: 'pointer' }}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={withdrawing || !withdrawAmount}
+                      className="btn-app"
+                      style={{ flex: 2, padding: '12px', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                    >
+                      <span>{withdrawing ? 'Submitting...' : 'Request Payout'}</span>
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+
+          {/* Transactions History Header & Filters */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
+            <h3 style={{ fontSize: '16px', fontWeight: '800', margin: 0, color: '#0F172A' }}>
+              Transaction History
+            </h3>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              {['ALL', 'CREDITS', 'DEBITS'].map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setTransactionFilter(tab)}
+                  style={{
+                    padding: '6px 14px',
+                    borderRadius: '8px',
+                    border: 'none',
+                    fontSize: '12px',
+                    fontWeight: '700',
+                    cursor: 'pointer',
+                    background: transactionFilter === tab ? '#0F172A' : '#F1F5F9',
+                    color: transactionFilter === tab ? '#FFFFFF' : '#475569',
+                  }}
+                >
+                  {tab === 'ALL' ? 'All Activity' : tab === 'CREDITS' ? 'Money In (+)' : 'Money Out (-)'}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Transaction List */}
+          {transactionsLoading ? (
+            <div style={{ padding: '40px', textAlign: 'center', color: '#64748B' }}>
+              <RefreshCw size={24} className="animate-spin" style={{ margin: '0 auto 12px' }} />
+              <p style={{ margin: 0, fontSize: '14px' }}>Loading transactions...</p>
+            </div>
+          ) : transactions.length === 0 ? (
+            <div style={{
+              padding: '48px 24px',
+              textAlign: 'center',
+              background: '#F8FAFC',
+              borderRadius: '12px',
+              border: '1px dashed #CBD5E1',
+            }}>
+              <Wallet size={36} color="#94A3B8" style={{ margin: '0 auto 12px' }} />
+              <h4 style={{ fontSize: '15px', fontWeight: '700', color: '#334155', margin: '0 0 6px 0' }}>No transactions recorded yet</h4>
+              <p style={{ fontSize: '13px', color: '#64748B', margin: 0 }}>
+                Top up your wallet or book a self-drive rental to see your activity here.
+              </p>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {transactions
+                .filter((tx) => {
+                  const isCredit = ['ADD_MONEY', 'REFUND', 'SECURITY_DEPOSIT_RELEASE'].includes(tx.type) || Number(tx.amount) > 0;
+                  if (transactionFilter === 'CREDITS') return isCredit;
+                  if (transactionFilter === 'DEBITS') return !isCredit;
+                  return true;
+                })
+                .map((tx) => {
+                  const isCredit = ['ADD_MONEY', 'REFUND', 'SECURITY_DEPOSIT_RELEASE'].includes(tx.type) || Number(tx.amount) > 0;
+                  const amtVal = Math.abs(Number(tx.amount));
+                  return (
+                    <div
+                      key={tx.id}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        padding: '14px 18px',
+                        background: '#FFFFFF',
+                        borderRadius: '12px',
+                        border: '1px solid #E2E8F0',
+                        gap: '12px',
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                        <div style={{
+                          width: '40px',
+                          height: '40px',
+                          borderRadius: '10px',
+                          background: isCredit ? '#ECFDF5' : '#FFF1F2',
+                          color: isCredit ? '#059669' : '#E11D48',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
+                        }}>
+                          {isCredit ? <ArrowDownLeft size={18} /> : <ArrowUpRight size={18} />}
+                        </div>
+                        <div>
+                          <strong style={{ fontSize: '14px', color: '#0F172A', display: 'block' }}>
+                            {tx.description || (isCredit ? 'Wallet Top-up' : 'Trip Payment')}
+                          </strong>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '3px' }}>
+                            <span style={{ fontSize: '11px', color: '#64748B' }}>
+                              {new Date(tx.createdAt).toLocaleDateString('en-IN', {
+                                day: 'numeric',
+                                month: 'short',
+                                year: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                            </span>
+                            <span style={{
+                              fontSize: '10px',
+                              fontWeight: '700',
+                              padding: '1px 6px',
+                              borderRadius: '4px',
+                              background: tx.status === 'SUCCESS' ? '#DCFCE7' : tx.status === 'FAILED' ? '#FEE2E2' : '#FEF3C7',
+                              color: tx.status === 'SUCCESS' ? '#166534' : tx.status === 'FAILED' ? '#991B1B' : '#92400E',
+                            }}>
+                              {tx.status || 'SUCCESS'}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div style={{ textAlign: 'right' }}>
+                        <div style={{
+                          fontSize: '15px',
+                          fontWeight: '800',
+                          color: isCredit ? '#059669' : '#0F172A',
+                        }}>
+                          {isCredit ? '+' : '-'}₹{amtVal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                        </div>
+                        {tx.balanceAfter != null && (
+                          <span style={{ fontSize: '11px', color: '#94A3B8' }}>
+                            Bal: ₹{Number(tx.balanceAfter).toLocaleString('en-IN')}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+            </div>
+          )}
         </div>
       )}
 

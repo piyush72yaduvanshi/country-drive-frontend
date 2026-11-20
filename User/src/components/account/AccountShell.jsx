@@ -20,11 +20,14 @@ import {
   ChevronLeft,
   CheckCircle2,
   Mail,
-  ArrowRight
+  ArrowRight,
+  Wallet
 } from 'lucide-react';
+import { walletService } from '../../services/walletService';
 
 export const ACCOUNT_NAV_ITEMS = [
   { id: 'personal', label: 'Personal Details', icon: User, path: '/profile?tab=personal', subtitle: 'Name, email & personal info' },
+  { id: 'wallet', label: 'My Wallet & Credits', icon: Wallet, path: '/profile?tab=wallet', subtitle: 'Balance, top-up & instant refunds' },
   { id: 'subscription', label: 'My Subscription', icon: Sparkles, path: '/profile?tab=subscription', subtitle: 'Active plan, benefits & usage' },
   { id: 'bookings', label: 'My Bookings', icon: Car, path: '/my-bookings', altPath: '/profile?tab=bookings', subtitle: 'Active, upcoming & past trips' },
   { id: 'saved', label: 'Saved Vehicles', icon: Heart, path: '/profile?tab=saved', subtitle: 'Wishlist & shortlisted cars' },
@@ -43,6 +46,7 @@ export default function AccountShell({ activeTab, onSelectTab, children }) {
 
   const [bookingCount, setBookingCount] = useState(0);
   const [kycStatus, setKycStatus] = useState(null);
+  const [walletBalance, setWalletBalance] = useState(null);
 
   const currentNav = ACCOUNT_NAV_ITEMS.find((item) => item.id === activeTab);
   const isMobileMenu = !activeTab;
@@ -61,8 +65,9 @@ export default function AccountShell({ activeTab, onSelectTab, children }) {
     let isMounted = true;
     Promise.allSettled([
       bookingService.getBookings(),
-      kycService.getStatus()
-    ]).then(([bookingsRes, kycRes]) => {
+      kycService.getStatus(),
+      walletService.getWallet()
+    ]).then(([bookingsRes, kycRes, walletRes]) => {
       if (!isMounted) return;
       if (bookingsRes.status === 'fulfilled') {
         const list = Array.isArray(bookingsRes.value) ? bookingsRes.value : (bookingsRes.value?.bookings || []);
@@ -70,6 +75,9 @@ export default function AccountShell({ activeTab, onSelectTab, children }) {
       }
       if (kycRes.status === 'fulfilled') {
         setKycStatus(kycRes.value);
+      }
+      if (walletRes.status === 'fulfilled' && walletRes.value) {
+        setWalletBalance(Number(walletRes.value.balance ?? 0));
       }
     });
 
@@ -197,6 +205,15 @@ export default function AccountShell({ activeTab, onSelectTab, children }) {
           </div>
 
           <div className="account-header-badges">
+            <button
+              type="button"
+              onClick={() => handleNavClick({ id: 'wallet', path: '/profile?tab=wallet' })}
+              className={`account-badge-pill ${activeTab === 'wallet' ? 'active' : ''}`}
+            >
+              <Wallet size={14} color="#10B981" />
+              <span>₹{walletBalance != null ? Number(walletBalance).toLocaleString('en-IN') : '0'} Wallet</span>
+            </button>
+
             <button
               type="button"
               onClick={() => handleNavClick({ id: 'bookings', path: '/my-bookings' })}

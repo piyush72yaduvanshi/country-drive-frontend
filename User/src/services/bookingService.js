@@ -4,7 +4,7 @@ import { adaptBackendVehicle } from './vehicleService';
 export const bookingService = {
   /**
    * POST /api/v1/bookings/quote
-   * Calculate booking pricing, discounts, tax, and deposit on the backend.
+   * Calculate booking pricing, discounts, tax, driver charges, wallet deduction and deposit on the backend.
    */
   async quoteBooking(bookingData) {
     const res = await apiClient.post('/bookings/quote', {
@@ -12,7 +12,9 @@ export const bookingService = {
       startAt: new Date(bookingData.startAt).toISOString(),
       endAt: new Date(bookingData.endAt).toISOString(),
       planType: bookingData.planType || 'PAY_AS_YOU_GO',
+      bookingType: bookingData.bookingType || 'SELF_DRIVE',
       couponCode: bookingData.couponCode || undefined,
+      useWalletBalance: Boolean(bookingData.useWalletBalance),
     });
     return res.data;
   },
@@ -65,7 +67,9 @@ export const bookingService = {
       startAt: new Date(bookingData.startAt).toISOString(),
       endAt: new Date(bookingData.endAt).toISOString(),
       planType: bookingData.planType || 'PAY_AS_YOU_GO',
+      bookingType: bookingData.bookingType || 'SELF_DRIVE',
       couponCode: bookingData.couponCode || undefined,
+      useWalletBalance: Boolean(bookingData.useWalletBalance),
     };
 
     if (isValidUuid(bookingData.pickupLocationId)) {
@@ -247,6 +251,64 @@ export const bookingService = {
    */
   async getExtension(extensionId) {
     const res = await apiClient.get(`/bookings/extensions/${extensionId}`);
+    return res.data;
+  },
+
+  // ==========================================
+  // RECURRING BOOKINGS
+  // ==========================================
+
+  /**
+   * POST /api/v1/recurring-bookings
+   * Create a recurring booking schedule (daily, weekly, weekday, weekend)
+   */
+  async createRecurringBooking(data) {
+    const res = await apiClient.post('/recurring-bookings', data);
+    return res.data;
+  },
+
+  /**
+   * GET /api/v1/recurring-bookings
+   * List customer's recurring booking schedules
+   */
+  async getRecurringBookings(params = {}) {
+    const res = await apiClient.get('/recurring-bookings', params);
+    return res.data || [];
+  },
+
+  /**
+   * GET /api/v1/recurring-bookings/:id
+   * Get recurring booking schedule details with upcoming occurrences
+   */
+  async getRecurringBookingDetails(id) {
+    const res = await apiClient.get(`/recurring-bookings/${id}`);
+    return res.data;
+  },
+
+  /**
+   * POST /api/v1/recurring-bookings/:id/pause
+   * Pause a recurring booking schedule
+   */
+  async pauseRecurringBooking(id) {
+    const res = await apiClient.post(`/recurring-bookings/${id}/pause`, {});
+    return res.data;
+  },
+
+  /**
+   * POST /api/v1/recurring-bookings/:id/resume
+   * Resume an active recurring booking schedule
+   */
+  async resumeRecurringBooking(id) {
+    const res = await apiClient.post(`/recurring-bookings/${id}/resume`, {});
+    return res.data;
+  },
+
+  /**
+   * DELETE /api/v1/recurring-bookings/:id
+   * Cancel recurring booking schedule
+   */
+  async cancelRecurringBooking(id) {
+    const res = await apiClient.delete(`/recurring-bookings/${id}`);
     return res.data;
   },
 };

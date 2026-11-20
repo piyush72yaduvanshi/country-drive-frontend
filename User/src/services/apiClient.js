@@ -6,10 +6,19 @@
 
 const TOKEN_KEY = 'cd_user_token';
 const USER_KEY = 'cd_user_profile';
+const CSRF_KEY = 'cd_user_csrf_token';
 
 export const getStoredToken = () => {
   try {
     return localStorage.getItem(TOKEN_KEY) || null;
+  } catch {
+    return null;
+  }
+};
+
+export const getStoredCsrfToken = () => {
+  try {
+    return localStorage.getItem(CSRF_KEY) || null;
   } catch {
     return null;
   }
@@ -31,9 +40,10 @@ export const normalizeUserData = (rawUser) => {
   };
 };
 
-export const setStoredAuth = (token, user) => {
+export const setStoredAuth = (token, user, csrfToken) => {
   try {
     if (token) localStorage.setItem(TOKEN_KEY, token);
+    if (csrfToken) localStorage.setItem(CSRF_KEY, csrfToken);
     if (user) {
       const normalized = normalizeUserData(user);
       localStorage.setItem(USER_KEY, JSON.stringify(normalized));
@@ -56,6 +66,7 @@ export const clearStoredAuth = () => {
   try {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
+    localStorage.removeItem(CSRF_KEY);
   } catch (err) {
     console.error('Error clearing user auth from localStorage', err);
   }
@@ -103,12 +114,16 @@ export async function apiRequest(endpoint, {
   isFormData = false,
 } = {}) {
   const token = getStoredToken();
+  const csrfToken = getStoredCsrfToken();
   const url = `${BASE_URL}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}${buildQueryString(params)}`;
+
+  const isStateChanging = !['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase());
 
   const requestHeaders = {
     'Accept': 'application/json',
     ...(isFormData ? {} : (body ? { 'Content-Type': 'application/json' } : {})),
     ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+    ...(isStateChanging && csrfToken ? { 'X-CSRF-Token': csrfToken } : {}),
     ...headers,
   };
 
@@ -158,6 +173,12 @@ export async function apiRequest(endpoint, {
       }
 
       throw new ApiError(errorMessage, response.status, errorCode, errorDetails);
+    }
+
+    if (json?.data?.csrfToken) {
+      try { localStorage.setItem(CSRF_KEY, json.data.csrfToken); } catch {}
+    } else if (json?.csrfToken) {
+      try { localStorage.setItem(CSRF_KEY, json.csrfToken); } catch {}
     }
 
     return json;

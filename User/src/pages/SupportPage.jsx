@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { supportService } from '../services/supportService';
-import { LifeBuoy, Plus, MessageSquare, AlertCircle, CheckCircle2, Clock, Send, ShieldAlert } from 'lucide-react';
+import { LifeBuoy, Plus, MessageSquare, AlertCircle, CheckCircle2, Clock, Send, ShieldAlert, Paperclip, FileText, Image as ImageIcon, Upload, ExternalLink, X } from 'lucide-react';
 
 export default function SupportPage() {
   const { isAuthenticated, openAuthModal } = useAuth();
@@ -18,6 +18,15 @@ export default function SupportPage() {
   const [selectedDispute, setSelectedDispute] = useState(null);
   const [replyMessage, setReplyMessage] = useState('');
   const [sendingReply, setSendingReply] = useState(false);
+
+  // Evidence states
+  const [ticketEvidence, setTicketEvidence] = useState([]);
+  const [disputeEvidence, setDisputeEvidence] = useState([]);
+  const [loadingEvidence, setLoadingEvidence] = useState(false);
+  const [uploadingEvidence, setUploadingEvidence] = useState(false);
+  const [evidenceFile, setEvidenceFile] = useState(null);
+  const [evidenceDesc, setEvidenceDesc] = useState('');
+  const [showEvidenceUpload, setShowEvidenceUpload] = useState(false);
 
   // New ticket modal
   const [newTicketModal, setNewTicketModal] = useState(false);
@@ -52,11 +61,43 @@ export default function SupportPage() {
     }
   };
 
+  const loadTicketEvidence = async (ticketId) => {
+    try {
+      setLoadingEvidence(true);
+      const res = await supportService.getTicketEvidence(ticketId);
+      const list = Array.isArray(res) ? res : (res?.data || []);
+      setTicketEvidence(list);
+    } catch (err) {
+      console.warn('Failed to load ticket evidence:', err);
+      setTicketEvidence([]);
+    } finally {
+      setLoadingEvidence(false);
+    }
+  };
+
+  const loadDisputeEvidence = async (disputeId) => {
+    try {
+      setLoadingEvidence(true);
+      const res = await supportService.getDisputeEvidence(disputeId);
+      const list = Array.isArray(res) ? res : (res?.data || []);
+      setDisputeEvidence(list);
+    } catch (err) {
+      console.warn('Failed to load dispute evidence:', err);
+      setDisputeEvidence([]);
+    } finally {
+      setLoadingEvidence(false);
+    }
+  };
+
   const handleSelectTicket = async (ticket) => {
     try {
       setSelectedDispute(null);
+      setEvidenceFile(null);
+      setEvidenceDesc('');
+      setShowEvidenceUpload(false);
       const details = await supportService.getTicketDetails(ticket.id);
       setSelectedTicket(details);
+      loadTicketEvidence(ticket.id);
     } catch (err) {
       showToast(err.message || 'Failed to load ticket details', 'error');
     }
@@ -65,10 +106,66 @@ export default function SupportPage() {
   const handleSelectDispute = async (dispute) => {
     try {
       setSelectedTicket(null);
+      setEvidenceFile(null);
+      setEvidenceDesc('');
+      setShowEvidenceUpload(false);
       const details = await supportService.getDisputeDetails(dispute.id);
       setSelectedDispute(details);
+      loadDisputeEvidence(dispute.id);
     } catch (err) {
       showToast(err.message || 'Failed to load dispute details', 'error');
+    }
+  };
+
+  const handleUploadTicketEvidence = async (e) => {
+    e.preventDefault();
+    if (!evidenceFile || !selectedTicket?.id) {
+      showToast('Please select a file to attach', 'error');
+      return;
+    }
+    try {
+      setUploadingEvidence(true);
+      const formData = new FormData();
+      formData.append('file', evidenceFile);
+      if (evidenceDesc.trim()) {
+        formData.append('description', evidenceDesc.trim());
+      }
+      await supportService.uploadTicketEvidence(selectedTicket.id, formData);
+      showToast('Attachment uploaded successfully', 'success');
+      setEvidenceFile(null);
+      setEvidenceDesc('');
+      setShowEvidenceUpload(false);
+      loadTicketEvidence(selectedTicket.id);
+    } catch (err) {
+      showToast(err.message || 'Failed to upload attachment', 'error');
+    } finally {
+      setUploadingEvidence(false);
+    }
+  };
+
+  const handleUploadDisputeEvidence = async (e) => {
+    e.preventDefault();
+    if (!evidenceFile || !selectedDispute?.id) {
+      showToast('Please select a proof file to attach', 'error');
+      return;
+    }
+    try {
+      setUploadingEvidence(true);
+      const formData = new FormData();
+      formData.append('file', evidenceFile);
+      if (evidenceDesc.trim()) {
+        formData.append('description', evidenceDesc.trim());
+      }
+      await supportService.uploadDisputeEvidence(selectedDispute.id, formData);
+      showToast('Dispute proof uploaded successfully', 'success');
+      setEvidenceFile(null);
+      setEvidenceDesc('');
+      setShowEvidenceUpload(false);
+      loadDisputeEvidence(selectedDispute.id);
+    } catch (err) {
+      showToast(err.message || 'Failed to upload dispute proof', 'error');
+    } finally {
+      setUploadingEvidence(false);
     }
   };
 
@@ -418,6 +515,148 @@ export default function SupportPage() {
                   <Send size={15} />
                 </button>
               </form>
+
+              {/* Evidence & Attachments Section */}
+              <div style={{ marginTop: '24px', paddingTop: '20px', borderTop: '1px solid #F3F4F6' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Paperclip size={16} color="var(--orange-primary)" />
+                    <strong style={{ fontSize: '14px', color: '#111827' }}>
+                      Attachments &amp; Evidence ({ticketEvidence.length})
+                    </strong>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowEvidenceUpload(!showEvidenceUpload)}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      background: showEvidenceUpload ? '#F3F4F6' : 'rgba(255, 122, 0, 0.1)',
+                      color: showEvidenceUpload ? '#4B5563' : 'var(--orange-primary)',
+                      border: 'none',
+                      borderRadius: '8px',
+                      padding: '6px 12px',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {showEvidenceUpload ? <X size={13} /> : <Plus size={13} />}
+                    {showEvidenceUpload ? 'Cancel' : 'Attach File'}
+                  </button>
+                </div>
+
+                {/* Upload Form */}
+                {showEvidenceUpload && (
+                  <form
+                    onSubmit={handleUploadTicketEvidence}
+                    style={{
+                      background: '#F9FAFB',
+                      border: '1px dashed #CBD5E1',
+                      borderRadius: '12px',
+                      padding: '16px',
+                      marginBottom: '16px',
+                    }}
+                  >
+                    <div style={{ marginBottom: '12px' }}>
+                      <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#374151', marginBottom: '6px' }}>
+                        Select Document or Photo (Max 10MB)
+                      </label>
+                      <input
+                        type="file"
+                        accept="image/*,application/pdf"
+                        onChange={(e) => setEvidenceFile(e.target.files[0] || null)}
+                        style={{ fontSize: '13px' }}
+                      />
+                    </div>
+                    <div style={{ marginBottom: '12px' }}>
+                      <input
+                        type="text"
+                        placeholder="Description (e.g. Fuel receipt, odometer reading, damage photo)..."
+                        value={evidenceDesc}
+                        onChange={(e) => setEvidenceDesc(e.target.value)}
+                        style={{
+                          width: '100%',
+                          padding: '10px 14px',
+                          borderRadius: '8px',
+                          border: '1px solid #D1D5DB',
+                          fontSize: '13px',
+                          boxSizing: 'border-box',
+                        }}
+                      />
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+                      <button
+                        type="submit"
+                        disabled={uploadingEvidence || !evidenceFile}
+                        className="btn-app"
+                        style={{ padding: '8px 18px', fontSize: '13px', borderRadius: '8px' }}
+                      >
+                        <Upload size={14} style={{ marginRight: '6px', verticalAlign: 'middle' }} />
+                        {uploadingEvidence ? 'Uploading...' : 'Upload Attachment'}
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                {/* Evidence List */}
+                {loadingEvidence ? (
+                  <p style={{ fontSize: '12px', color: '#9CA3AF', margin: '8px 0' }}>Loading attachments...</p>
+                ) : ticketEvidence.length === 0 ? (
+                  <p style={{ fontSize: '12px', color: '#9CA3AF', margin: '8px 0' }}>No files or photos attached to this ticket yet.</p>
+                ) : (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '10px' }}>
+                    {ticketEvidence.map((item) => (
+                      <div
+                        key={item.id}
+                        style={{
+                          background: '#F8FAFC',
+                          border: '1px solid #E2E8F0',
+                          borderRadius: '10px',
+                          padding: '12px',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '6px',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '11px', fontWeight: 700, color: '#475569' }}>
+                            {item.mediaType === 'IMAGE' ? <ImageIcon size={14} color="#059669" /> : <FileText size={14} color="#3B82F6" />}
+                            {item.mediaType || 'DOCUMENT'}
+                          </span>
+                          <span style={{ fontSize: '10px', color: '#94A3B8' }}>
+                            {item.createdAt ? new Date(item.createdAt).toLocaleDateString() : ''}
+                          </span>
+                        </div>
+                        <p style={{ fontSize: '12px', color: '#1E293B', fontWeight: 600, margin: '2px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {item.description || 'Evidence file'}
+                        </p>
+                        {item.fileUrl && (
+                          <a
+                            href={item.fileUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{
+                              fontSize: '11px',
+                              color: 'var(--orange-primary)',
+                              fontWeight: 700,
+                              textDecoration: 'none',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              marginTop: 'auto',
+                            }}
+                          >
+                            <span>View / Download</span>
+                            <ExternalLink size={12} />
+                          </a>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           )}
 
@@ -464,6 +703,148 @@ export default function SupportPage() {
                   <Send size={15} />
                 </button>
               </form>
+
+              {/* Dispute Evidence & Proof Section */}
+              <div style={{ marginTop: '24px', paddingTop: '20px', borderTop: '1px solid #F3F4F6' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <ShieldAlert size={16} color="#DC2626" />
+                    <strong style={{ fontSize: '14px', color: '#111827' }}>
+                      Dispute Proof &amp; Documentation ({disputeEvidence.length})
+                    </strong>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowEvidenceUpload(!showEvidenceUpload)}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      background: showEvidenceUpload ? '#F3F4F6' : '#FEE2E2',
+                      color: showEvidenceUpload ? '#4B5563' : '#DC2626',
+                      border: 'none',
+                      borderRadius: '8px',
+                      padding: '6px 12px',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {showEvidenceUpload ? <X size={13} /> : <Plus size={13} />}
+                    {showEvidenceUpload ? 'Cancel' : 'Upload Proof'}
+                  </button>
+                </div>
+
+                {/* Upload Form */}
+                {showEvidenceUpload && (
+                  <form
+                    onSubmit={handleUploadDisputeEvidence}
+                    style={{
+                      background: '#FFF5F5',
+                      border: '1px dashed #FCA5A5',
+                      borderRadius: '12px',
+                      padding: '16px',
+                      marginBottom: '16px',
+                    }}
+                  >
+                    <div style={{ marginBottom: '12px' }}>
+                      <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#374151', marginBottom: '6px' }}>
+                        Attach Condition Photos or Invoices (Max 10MB)
+                      </label>
+                      <input
+                        type="file"
+                        accept="image/*,application/pdf"
+                        onChange={(e) => setEvidenceFile(e.target.files[0] || null)}
+                        style={{ fontSize: '13px' }}
+                      />
+                    </div>
+                    <div style={{ marginBottom: '12px' }}>
+                      <input
+                        type="text"
+                        placeholder="Description (e.g. Return inspection photo, fuel pump slip)..."
+                        value={evidenceDesc}
+                        onChange={(e) => setEvidenceDesc(e.target.value)}
+                        style={{
+                          width: '100%',
+                          padding: '10px 14px',
+                          borderRadius: '8px',
+                          border: '1px solid #D1D5DB',
+                          fontSize: '13px',
+                          boxSizing: 'border-box',
+                        }}
+                      />
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+                      <button
+                        type="submit"
+                        disabled={uploadingEvidence || !evidenceFile}
+                        className="btn-app"
+                        style={{ background: '#DC2626', padding: '8px 18px', fontSize: '13px', borderRadius: '8px' }}
+                      >
+                        <Upload size={14} style={{ marginRight: '6px', verticalAlign: 'middle' }} />
+                        {uploadingEvidence ? 'Uploading...' : 'Submit Evidence Proof'}
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                {/* Dispute Evidence List */}
+                {loadingEvidence ? (
+                  <p style={{ fontSize: '12px', color: '#9CA3AF', margin: '8px 0' }}>Loading proof records...</p>
+                ) : disputeEvidence.length === 0 ? (
+                  <p style={{ fontSize: '12px', color: '#9CA3AF', margin: '8px 0' }}>No evidence photos or documents submitted yet.</p>
+                ) : (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '10px' }}>
+                    {disputeEvidence.map((item) => (
+                      <div
+                        key={item.id}
+                        style={{
+                          background: '#F8FAFC',
+                          border: '1px solid #E2E8F0',
+                          borderRadius: '10px',
+                          padding: '12px',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '6px',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '11px', fontWeight: 700, color: '#DC2626' }}>
+                            {item.mediaType === 'IMAGE' ? <ImageIcon size={14} color="#DC2626" /> : <FileText size={14} color="#3B82F6" />}
+                            {item.mediaType || 'DOCUMENT'}
+                          </span>
+                          <span style={{ fontSize: '10px', color: '#94A3B8' }}>
+                            {item.createdAt ? new Date(item.createdAt).toLocaleDateString() : ''}
+                          </span>
+                        </div>
+                        <p style={{ fontSize: '12px', color: '#1E293B', fontWeight: 600, margin: '2px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {item.description || 'Dispute proof'}
+                        </p>
+                        {item.fileUrl && (
+                          <a
+                            href={item.fileUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{
+                              fontSize: '11px',
+                              color: 'var(--orange-primary)',
+                              fontWeight: 700,
+                              textDecoration: 'none',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              marginTop: 'auto',
+                            }}
+                          >
+                            <span>View Proof</span>
+                            <ExternalLink size={12} />
+                          </a>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </div>

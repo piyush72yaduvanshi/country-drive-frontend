@@ -16,19 +16,41 @@ export function getStoredToken(): string | null {
   return localStorage.getItem('vendor_token');
 }
 
+const CSRF_KEY = 'vendor_csrf_token';
+
+export function getStoredCsrfToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  return localStorage.getItem(CSRF_KEY);
+}
+
+export function setStoredCsrfToken(csrfToken: string | null): void {
+  if (typeof window !== 'undefined') {
+    if (csrfToken) {
+      localStorage.setItem(CSRF_KEY, csrfToken);
+    } else {
+      localStorage.removeItem(CSRF_KEY);
+    }
+  }
+}
+
 export function setStoredToken(token: string | null): void {
   if (typeof window !== 'undefined') {
     if (token) {
       localStorage.setItem('vendor_token', token);
     } else {
       localStorage.removeItem('vendor_token');
+      localStorage.removeItem(CSRF_KEY);
     }
   }
 }
 
-// Request helper with automatic bearer token attachment & error formatting
+// Request helper with automatic bearer token & CSRF token attachment & error formatting
 async function request(endpoint: string, options: RequestInit = {}): Promise<any> {
   const token = getStoredToken();
+  const csrfToken = getStoredCsrfToken();
+  const method = (options.method || 'GET').toUpperCase();
+  const isStateChanging = !['GET', 'HEAD', 'OPTIONS'].includes(method);
+
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...((options.headers as Record<string, string>) || {}),
@@ -37,6 +59,9 @@ async function request(endpoint: string, options: RequestInit = {}): Promise<any
   if (token) {
     headers['Authorization'] = `Bearer ${token}`;
   }
+  if (isStateChanging && csrfToken) {
+    headers['X-CSRF-Token'] = csrfToken;
+  }
 
   const response = await fetch(`${API_BASE}${endpoint}`, {
     ...options,
@@ -44,6 +69,11 @@ async function request(endpoint: string, options: RequestInit = {}): Promise<any
   });
 
   const data = await response.json().catch(() => null);
+
+  // Automatically capture and store CSRF token if returned by backend
+  if (data?.csrfToken || data?.data?.csrfToken) {
+    setStoredCsrfToken(data?.csrfToken || data?.data?.csrfToken);
+  }
 
   if (!response.ok) {
     const errorMsg = data?.message || `Request to ${endpoint} failed with status ${response.status}`;
@@ -283,10 +313,20 @@ export const vendorApi = {
   },
 
   async updateVehicleStatus(vehicleId: string, status: 'AVAILABLE' | 'MAINTENANCE' | 'INACTIVE') {
-    return request(`/vehicles/${vehicleId}/status`, {
-      method: 'PATCH',
-      body: JSON.stringify({ status }),
-    });
+    try {
+      return await request(`/vehicles/${vehicleId}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status }),
+      });
+    } catch (err: any) {
+      if (err.status === 404 || err.status === 400) {
+        return await request(`/vehicles/${vehicleId}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ status }),
+        });
+      }
+      throw err;
+    }
   },
 
   /** Delete or de-list vehicle when supported by the backend. */

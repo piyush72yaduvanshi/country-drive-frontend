@@ -30,7 +30,7 @@ export const authService = {
       role,
     });
     if (res.data?.token && res.data?.user) {
-      setStoredAuth(res.data.token, res.data.user);
+      setStoredAuth(res.data.token, res.data.user, res.data.csrfToken);
     }
     return res.data;
   },
@@ -58,7 +58,7 @@ export const authService = {
     
     const res = await apiClient.post('/auth/login', { phone: normalizedPhone, password });
     if (res.data?.token && res.data?.user) {
-      setStoredAuth(res.data.token, res.data.user);
+      setStoredAuth(res.data.token, res.data.user, res.data.csrfToken);
     }
     return res.data;
   },
@@ -76,7 +76,7 @@ export const authService = {
       role,
     });
     if (res.data?.token && res.data?.user) {
-      setStoredAuth(res.data.token, res.data.user);
+      setStoredAuth(res.data.token, res.data.user, res.data.csrfToken);
     }
     return res.data;
   },

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { LOGO_PATH, SITE_NAME } from '../../data/mockData';
-import { Search, ArrowRight, Menu, X, User, ShieldCheck, Car, ChevronDown, Bell, Sparkles, LifeBuoy, CheckCheck, Heart, Home, Map } from 'lucide-react';
+import { Search, ArrowRight, Menu, X, User, ShieldCheck, Car, ChevronDown, Bell, Sparkles, LifeBuoy, CheckCheck, Heart, Home, Map, Wallet } from 'lucide-react';
 import { notificationService } from '../../services/notificationService';
 import { useWishlist } from '../../context/WishlistContext';
 
@@ -380,6 +380,10 @@ export default function Navbar({ onOpenSearch }) {
                     <Link to="/my-bookings" className="dropdown-item" onClick={() => setUserDropdownOpen(false)}>
                       <Car size={16} />
                       <span>My Bookings</span>
+                    </Link>
+                    <Link to="/profile?tab=wallet" className="dropdown-item" onClick={() => setUserDropdownOpen(false)}>
+                      <Wallet size={16} color="var(--orange-primary)" />
+                      <span>My Wallet &amp; Credits</span>
                     </Link>
                     <Link to="/wishlist" className="dropdown-item" onClick={() => setUserDropdownOpen(false)}>
                       <Heart size={16} color="#ef4444" fill={wishlistCount > 0 ? '#ef4444' : 'none'} />

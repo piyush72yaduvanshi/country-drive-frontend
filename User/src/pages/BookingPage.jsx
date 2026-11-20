@@ -7,6 +7,7 @@ import { bookingService } from '../services/bookingService';
 import { kycService } from '../services/kycService';
 import { paymentService } from '../services/paymentService';
 import { offerService } from '../services/offerService';
+import { walletService } from '../services/walletService';
 import ModernDateTimePicker from '../components/common/ModernDateTimePicker';
 import VehicleImage from '../components/vehicle/VehicleImage';
 import {
@@ -18,6 +19,7 @@ import {
   User,
   CreditCard,
   CheckCircle2,
+  Check,
   AlertCircle,
   ArrowRight,
   ArrowLeft,
@@ -32,7 +34,9 @@ import {
   Users,
   Navigation,
   FileText,
-  HelpCircle
+  HelpCircle,
+  Wallet,
+  Sparkles
 } from 'lucide-react';
 
 const STEPS = [
@@ -107,6 +111,30 @@ export default function BookingPage() {
   // Availability state
   const [availabilityChecking, setAvailabilityChecking] = useState(false);
   const [availabilityResult, setAvailabilityResult] = useState(null);
+
+  // Step 2: Ride Preference (Self Drive vs Chauffeur / With Driver)
+  const [bookingType, setBookingType] = useState('SELF_DRIVE'); // 'SELF_DRIVE' | 'WITH_DRIVER'
+
+  // Step 4: Wallet credits state
+  const [useWalletBalance, setUseWalletBalance] = useState(false);
+  const [walletBalance, setWalletBalance] = useState(0);
+  const [loadingWallet, setLoadingWallet] = useState(false);
+
+  // Load wallet balance
+  useEffect(() => {
+    if (isAuthenticated) {
+      setLoadingWallet(true);
+      walletService.getWallet()
+        .then((w) => {
+          const bal = Number(w?.balance ?? 0);
+          setWalletBalance(isNaN(bal) ? 0 : bal);
+        })
+        .catch(() => setWalletBalance(0))
+        .finally(() => setLoadingWallet(false));
+    } else {
+      setWalletBalance(0);
+    }
+  }, [isAuthenticated]);
 
   // Step 3: Customer KYC state
   const [licenseNumber, setLicenseNumber] = useState('');
@@ -337,15 +365,34 @@ export default function BookingPage() {
 
     const discountAmount = Number(appliedCoupon?.discountAmount ?? appliedCoupon?.coupon?.discountValue ?? 0);
     const discountedSubtotal = Math.max(0, rawQuote.baseRentalAmount - discountAmount);
+
+    // Chauffeur / Driver Calculation
+    let driverCharges = 0;
+    let chargeableDriverHours = 0;
+    if (bookingType === 'WITH_DRIVER') {
+      const minHours = vehicle.driverMinimumHours || 8;
+      chargeableDriverHours = Math.max(rentalHours, minHours);
+      driverCharges = Math.round(chargeableDriverHours * Number(vehicle.driverHourlyRate || 100) * 100) / 100;
+    }
+
     const platformFee = rawQuote.platformFee || 99;
-    const taxAmount = Math.round((discountedSubtotal + platformFee) * 0.18 * 100) / 100;
-    const finalTotalAmount = Math.round((discountedSubtotal + platformFee + taxAmount) * 100) / 100;
-    const deposit = Number(rawQuote.securityDeposit) || 0;
+    const subtotalWithDriver = Math.round((discountedSubtotal + driverCharges) * 100) / 100;
+    const taxAmount = Math.round((subtotalWithDriver + platformFee) * 0.18 * 100) / 100;
+    const finalTotalAmount = Math.round((subtotalWithDriver + platformFee + taxAmount) * 100) / 100;
+
+    const deposit = bookingType === 'WITH_DRIVER'
+      ? (Number(vehicle.securityDepositWithDriver) || 2000)
+      : (Number(rawQuote.securityDeposit) || 3000);
+
     const finalGrandTotal = Math.round((finalTotalAmount + deposit) * 100) / 100;
+    const walletDeduction = useWalletBalance ? Math.min(walletBalance, finalGrandTotal) : 0;
+    const razorpayAmount = Math.max(0, Math.round((finalGrandTotal - walletDeduction) * 100) / 100);
 
     return {
       ...rawQuote,
       baseRentalAmount: rawQuote.baseRentalAmount,
+      driverCharges: bookingType === 'WITH_DRIVER' ? driverCharges : undefined,
+      driverHours: bookingType === 'WITH_DRIVER' ? chargeableDriverHours : undefined,
       platformFee,
       discountAmount,
       couponDiscount: discountAmount,
@@ -355,8 +402,11 @@ export default function BookingPage() {
       securityDeposit: deposit,
       securityDepositAmount: deposit,
       grandTotal: finalGrandTotal,
+      walletDeduction,
+      razorpayAmount,
+      availableWalletBalance: walletBalance,
     };
-  }, [vehicle, startDateTime, endDateTime, appliedCoupon]);
+  }, [vehicle, startDateTime, endDateTime, appliedCoupon, bookingType, useWalletBalance, walletBalance, rentalHours]);
 
   const effectiveCouponCode = appliedCoupon?.code || appliedCoupon?.coupon?.code;
 
@@ -372,6 +422,8 @@ export default function BookingPage() {
       endAt: endDateTime,
       planType: 'PAY_AS_YOU_GO',
       couponCode: effectiveCouponCode || undefined,
+      bookingType,
+      useWalletBalance,
     }).then((response) => {
       const q = response?.data || response;
       if (active && q) {
@@ -382,7 +434,7 @@ export default function BookingPage() {
     });
 
     return () => { active = false; };
-  }, [vehicle?.id, startDateTime, endDateTime, effectiveCouponCode, appliedCoupon?.discountAmount, isAuthenticated]);
+  }, [vehicle?.id, startDateTime, endDateTime, effectiveCouponCode, appliedCoupon?.discountAmount, isAuthenticated, bookingType, useWalletBalance]);
 
   const quote = authoritativeQuote || localQuote;
 
@@ -551,6 +603,8 @@ export default function BookingPage() {
         planType: 'PAY_AS_YOU_GO',
         couponCode: codeToSend || undefined,
         pickupLocationId: undefined, // pickup location is vehicle's registered city
+        bookingType,
+        useWalletBalance,
       };
 
       const res = await bookingService.createBooking(payload);
@@ -582,20 +636,28 @@ export default function BookingPage() {
       setPaymentError(null);
 
       const orderRes = await paymentService.createOrder(createdBooking.id);
-      // Backend returns { orderId, keyId, amount, amountInPaise, currency, ... }
-      // wrapped in successResponse so actual data may be nested under .data
+      // Backend returns { orderId, keyId, amount, amountInPaise, currency, wallet, ... }
       const order = orderRes.data || orderRes;
       const razorpayOrderId = order.orderId || order.razorpayOrderId;
-      const amountInPaise = Number(order.amountInPaise ?? Math.round(Number(order.amount) * 100));
-      const expectedPayableInPaise = Math.round(
-        (Number(createdBooking.totalAmount) + Number(createdBooking.securityDepositAmount)) * 100
-      );
+      const totalAmountPaise = Number(order.amountInPaise ?? Math.round(Number(order.amount) * 100));
 
-      if (!razorpayOrderId || !Number.isFinite(amountInPaise) || amountInPaise <= 0 ||
-          amountInPaise !== expectedPayableInPaise) {
+      const razorpayPayable = order.wallet && order.wallet.razorpayAmount !== undefined
+        ? Number(order.wallet.razorpayAmount)
+        : Number(order.amount);
+      const razorpayPayablePaise = Math.round(razorpayPayable * 100);
+
+      // If 100% of the booking was covered by wallet balance
+      if (order.wallet && razorpayPayablePaise === 0) {
+        setPaymentStatus('SUCCESS');
+        showToast('Booking paid in full using CountryDrive Wallet! Ride confirmed.', 'success');
+        setCurrentStep(7);
+        return;
+      }
+
+      if (!razorpayOrderId || !Number.isFinite(razorpayPayablePaise) || razorpayPayablePaise <= 0) {
         throw new Error('The payment order response is incomplete. Please try again.');
       }
-      setPaymentOrderAmount(amountInPaise / 100);
+      setPaymentOrderAmount(razorpayPayable);
 
       if (!window.Razorpay) {
         throw new Error('Razorpay SDK not loaded. Please refresh the page and try again.');
@@ -604,10 +666,12 @@ export default function BookingPage() {
       if (razorpayOrderId) {
         const options = {
           key: order.keyId,
-          amount: amountInPaise,
+          amount: razorpayPayablePaise,
           currency: order.currency || 'INR',
           name: 'CountryDrive Rental',
-          description: `Booking #${createdBooking.bookingNumber || createdBooking.id}`,
+          description: order.wallet?.deduction
+            ? `Booking #${createdBooking.bookingNumber || createdBooking.id} (₹${order.wallet.deduction} Wallet Used)`
+            : `Booking #${createdBooking.bookingNumber || createdBooking.id}`,
           order_id: razorpayOrderId,
           prefill: {
             name: user?.name || '',
@@ -712,11 +776,21 @@ export default function BookingPage() {
     if (currentStep === 6 && createdBooking) {
       const rentalFees = Number(createdBooking.totalAmount ?? 0);
       const deposit = Number(createdBooking.securityDepositAmount ?? 0);
-      return Math.round((rentalFees + deposit) * 100) / 100;
+      const total = Math.round((rentalFees + deposit) * 100) / 100;
+      if (useWalletBalance) {
+        return Math.max(0, Math.round((total - Math.min(walletBalance, total)) * 100) / 100);
+      }
+      return total;
     }
-    // For steps 1 to 5, the total payable is ALWAYS the live quote grandTotal
+    // For steps 1 to 5, reflect wallet deduction if enabled
+    if (useWalletBalance && quote.razorpayAmount !== undefined) {
+      return quote.razorpayAmount;
+    }
+    if (useWalletBalance) {
+      return Math.max(0, Math.round((quote.grandTotal - Math.min(walletBalance, quote.grandTotal)) * 100) / 100);
+    }
     return quote.grandTotal;
-  }, [currentStep, paymentOrderAmount, createdBooking, quote.grandTotal]);
+  }, [currentStep, paymentOrderAmount, createdBooking, quote.grandTotal, quote.razorpayAmount, useWalletBalance, walletBalance]);
 
   if (loading) {
     return (
@@ -1228,6 +1302,95 @@ export default function BookingPage() {
                   </div>
                 )}
 
+                {/* Ride Preference: Self Drive vs Chauffeur */}
+                <div style={{ marginBottom: '24px' }}>
+                  <label style={{ display: 'block', fontSize: '14px', fontWeight: 700, color: '#0F172A', marginBottom: '10px' }}>
+                    Choose Ride Preference
+                  </label>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '14px' }}>
+                    {/* Self Drive Option */}
+                    <div
+                      onClick={() => setBookingType('SELF_DRIVE')}
+                      style={{
+                        padding: '16px 18px',
+                        borderRadius: '14px',
+                        border: bookingType === 'SELF_DRIVE' ? '2px solid var(--orange-primary)' : '1px solid #E2E8F0',
+                        background: bookingType === 'SELF_DRIVE' ? '#FFF8F0' : '#FFFFFF',
+                        cursor: 'pointer',
+                        transition: 'all 0.2s ease',
+                        boxShadow: bookingType === 'SELF_DRIVE' ? '0 4px 12px rgba(255, 122, 0, 0.1)' : 'none',
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
+                        <span style={{ fontSize: '15px', fontWeight: 800, color: '#0F172A', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          🚗 Self-Drive
+                        </span>
+                        <span style={{
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          padding: '2px 8px',
+                          borderRadius: '6px',
+                          background: bookingType === 'SELF_DRIVE' ? 'var(--orange-primary)' : '#F1F5F9',
+                          color: bookingType === 'SELF_DRIVE' ? '#FFFFFF' : '#64748B',
+                        }}>
+                          {bookingType === 'SELF_DRIVE' ? 'SELECTED' : 'SELECT'}
+                        </span>
+                      </div>
+                      <p style={{ margin: '0 0 8px 0', fontSize: '12px', color: '#64748B', lineHeight: '1.4' }}>
+                        Drive yourself with complete freedom and privacy throughout your trip.
+                      </p>
+                      <span style={{ fontSize: '11px', color: '#475569', fontWeight: 600 }}>
+                        Security Deposit: ₹{vehicle?.securityDeposit || 3000} (100% Refundable)
+                      </span>
+                    </div>
+
+                    {/* Chauffeur Option */}
+                    <div
+                      onClick={() => {
+                        const isCar = ['car', 'suv', 'sedan', 'luxury'].includes(vehicle?.type?.toLowerCase()) || Boolean(vehicle?.driverHourlyRate);
+                        if (isCar && vehicle?.availabilityType !== 'SELF_DRIVE_ONLY') {
+                          setBookingType('WITH_DRIVER');
+                        } else {
+                          showToast('Professional driver is available on cars and commercial four-wheelers.', 'info');
+                        }
+                      }}
+                      style={{
+                        padding: '16px 18px',
+                        borderRadius: '14px',
+                        border: bookingType === 'WITH_DRIVER' ? '2px solid var(--orange-primary)' : '1px solid #E2E8F0',
+                        background: bookingType === 'WITH_DRIVER' ? '#FFF8F0' : '#FFFFFF',
+                        cursor: vehicle?.availabilityType === 'SELF_DRIVE_ONLY' ? 'not-allowed' : 'pointer',
+                        opacity: vehicle?.availabilityType === 'SELF_DRIVE_ONLY' ? 0.6 : 1,
+                        transition: 'all 0.2s ease',
+                        boxShadow: bookingType === 'WITH_DRIVER' ? '0 4px 12px rgba(255, 122, 0, 0.1)' : 'none',
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
+                        <span style={{ fontSize: '15px', fontWeight: 800, color: '#0F172A', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          👨‍✈️ With Professional Driver
+                        </span>
+                        <span style={{
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          padding: '2px 8px',
+                          borderRadius: '6px',
+                          background: bookingType === 'WITH_DRIVER' ? 'var(--orange-primary)' : '#ECFDF5',
+                          color: bookingType === 'WITH_DRIVER' ? '#FFFFFF' : '#059669',
+                        }}>
+                          {bookingType === 'WITH_DRIVER' ? 'SELECTED' : 'LOW DEPOSIT'}
+                        </span>
+                      </div>
+                      <p style={{ margin: '0 0 8px 0', fontSize: '12px', color: '#64748B', lineHeight: '1.4' }}>
+                        Verified chauffeur assigned. Sit back and enjoy the ride without driving fatigue.
+                      </p>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: '#059669', fontWeight: 700 }}>
+                        <span>Driver: ₹{vehicle?.driverHourlyRate || 100}/hr (Min {vehicle?.driverMinimumHours || 8}h)</span>
+                        <span>Deposit: ₹{vehicle?.securityDepositWithDriver || 2000}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <button
                     type="button"
@@ -1450,6 +1613,65 @@ export default function BookingPage() {
                   </div>
                 )}
 
+                {/* CountryDrive Wallet Credits Box */}
+                <div style={{
+                  background: useWalletBalance ? '#FFF8F0' : '#F8FAFC',
+                  border: useWalletBalance ? '2px solid var(--orange-primary)' : '1px solid #E2E8F0',
+                  borderRadius: '12px',
+                  padding: '16px 18px',
+                  marginBottom: '20px',
+                  transition: 'all 0.2s ease',
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <div style={{
+                        width: '36px',
+                        height: '36px',
+                        borderRadius: '10px',
+                        background: 'rgba(255, 122, 0, 0.12)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}>
+                        <Wallet size={18} color="var(--orange-primary)" />
+                      </div>
+                      <div>
+                        <strong style={{ fontSize: '14px', color: '#0F172A', display: 'block' }}>
+                          CountryDrive Wallet Credits
+                        </strong>
+                        <span style={{ fontSize: '12px', color: '#64748B' }}>
+                          Available Balance: <strong style={{ color: '#059669' }}>₹{walletBalance.toFixed(2)}</strong>
+                        </span>
+                      </div>
+                    </div>
+
+                    {walletBalance > 0 ? (
+                      <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '13px', fontWeight: 700, color: 'var(--orange-primary)' }}>
+                        <input
+                          type="checkbox"
+                          checked={useWalletBalance}
+                          onChange={(e) => {
+                            setUseWalletBalance(e.target.checked);
+                            setCreatedBooking(null);
+                            setPaymentOrderAmount(null);
+                          }}
+                          style={{ width: '18px', height: '18px', accentColor: 'var(--orange-primary)', cursor: 'pointer' }}
+                        />
+                        <span>Apply Wallet Balance</span>
+                      </label>
+                    ) : (
+                      <span style={{ fontSize: '12px', color: '#94A3B8' }}>
+                        No balance available
+                      </span>
+                    )}
+                  </div>
+                  {useWalletBalance && walletBalance > 0 && (
+                    <div style={{ marginTop: '10px', paddingTop: '10px', borderTop: '1px dashed #FDBA74', fontSize: '12px', color: '#C2410C' }}>
+                      ✓ ₹{Math.min(walletBalance, quote.grandTotal || quote.totalPayable).toFixed(2)} will be credited towards this booking, reducing your final checkout payment.
+                    </div>
+                  )}
+                </div>
+
                 {/* Itemized Table */}
                 <div className="booking-pricing-table" style={{ border: '1px solid #E2E8F0', borderRadius: '12px', overflow: 'hidden', marginBottom: '24px' }}>
                   <div className="booking-pricing-row booking-pricing-heading" style={{ display: 'flex', justifyContent: 'space-between', padding: '14px 18px', borderBottom: '1px solid #F1F5F9', background: '#F8FAFC', fontSize: '13px', fontWeight: 700, color: '#475569' }}>
@@ -1460,6 +1682,16 @@ export default function BookingPage() {
                     <span>Base Rental ({rentalHours} Hours × ₹{quote.hourlyRate}/hr)</span>
                     <strong>₹{quote.baseRentalAmount}</strong>
                   </div>
+
+                  {quote.driverCharges > 0 && (
+                    <div className="booking-pricing-row" style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 18px', borderBottom: '1px solid #F1F5F9', fontSize: '14px', color: '#334155' }}>
+                      <span>
+                        Chauffeur / Driver Charges ({quote.driverHours || rentalHours}h @ ₹{vehicle?.driverHourlyRate || 100}/hr)
+                      </span>
+                      <strong>₹{quote.driverCharges}</strong>
+                    </div>
+                  )}
+
                   <div className="booking-pricing-row" style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 18px', borderBottom: '1px solid #F1F5F9', fontSize: '14px', color: '#334155' }}>
                     <span>Platform Facilitation &amp; Telematics Fee</span>
                     <strong>₹{quote.platformFee}</strong>
@@ -1485,7 +1717,7 @@ export default function BookingPage() {
 
                   <div className="booking-pricing-row booking-pricing-deposit" style={{ display: 'flex', justifyContent: 'space-between', padding: '14px 18px', borderBottom: '1px solid #F1F5F9', background: '#FEF3C7', fontSize: '14px', color: '#92400E' }}>
                     <span>
-                      Refundable Security Deposit
+                      Refundable Security Deposit {bookingType === 'WITH_DRIVER' ? '(Reduced with Chauffeur)' : ''}
                       <small style={{ display: 'block', fontSize: '11px', color: '#B45309' }}>
                         100% refunded to your source account within 24 hours of vehicle return
                       </small>
@@ -1493,9 +1725,27 @@ export default function BookingPage() {
                     <strong>₹{quote.securityDeposit}</strong>
                   </div>
 
+                  {useWalletBalance && (
+                    <div className="booking-pricing-row" style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 18px', borderBottom: '1px solid #F1F5F9', fontSize: '14px', color: '#059669', background: '#F0FDF4' }}>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <Wallet size={14} /> CountryDrive Wallet Balance Applied
+                      </span>
+                      <strong>- ₹{quote.walletDeduction ?? Math.min(walletBalance, quote.grandTotal)}</strong>
+                    </div>
+                  )}
+
                   <div className="booking-pricing-row booking-pricing-total" style={{ display: 'flex', justifyContent: 'space-between', padding: '16px 18px', background: '#F8FAFC', fontSize: '16px', color: '#0F172A' }}>
-                    <strong>Total Amount Payable at Checkout</strong>
-                    <strong style={{ fontSize: '20px', color: 'var(--orange-primary)' }}>₹{quote.grandTotal}</strong>
+                    <div>
+                      <strong>Total Amount Payable at Checkout</strong>
+                      {useWalletBalance && quote.walletDeduction > 0 && (
+                        <small style={{ display: 'block', fontSize: '11px', color: '#059669', fontWeight: 600 }}>
+                          Remaining after ₹{quote.walletDeduction} wallet deduction
+                        </small>
+                      )}
+                    </div>
+                    <strong style={{ fontSize: '20px', color: 'var(--orange-primary)' }}>
+                      ₹{payableTotal}
+                    </strong>
                   </div>
                 </div>
 
@@ -1794,6 +2044,12 @@ export default function BookingPage() {
                   <span>Base Rental</span>
                   <span style={{ color: '#0F172A', fontWeight: 600 }}>₹{quote.baseRentalAmount}</span>
                 </div>
+                {quote.driverCharges > 0 && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', color: '#64748B' }}>
+                    <span>Chauffeur Fee</span>
+                    <span style={{ color: '#0F172A', fontWeight: 600 }}>₹{quote.driverCharges}</span>
+                  </div>
+                )}
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', color: '#64748B' }}>
                   <span>Platform Fee</span>
                   <span style={{ color: '#0F172A', fontWeight: 600 }}>₹{quote.platformFee}</span>
@@ -1818,6 +2074,12 @@ export default function BookingPage() {
                   <span>Refundable Deposit</span>
                   <span style={{ color: '#0F172A', fontWeight: 600 }}>₹{quote.securityDeposit}</span>
                 </div>
+                {useWalletBalance && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', color: '#059669', fontWeight: 600 }}>
+                    <span>Wallet Applied</span>
+                    <span>- ₹{quote.walletDeduction ?? Math.min(walletBalance, quote.grandTotal)}</span>
+                  </div>
+                )}
                 <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '10px', borderTop: '1px dashed #E2E8F0', fontSize: '15px', fontWeight: 800, color: '#0F172A' }}>
                   <span>Payable Total</span>
                   <span style={{ color: 'var(--orange-primary)', fontSize: '18px' }}>₹{payableTotal}</span>

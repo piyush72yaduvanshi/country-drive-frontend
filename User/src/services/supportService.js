@@ -83,4 +83,40 @@ export const supportService = {
     const res = await apiClient.post(`/disputes/${id}/messages`, { message });
     return res.data;
   },
+
+  /**
+   * POST /api/v1/support/tickets/:id/evidence
+   * Upload evidence files (photos, documents, receipts) for a support ticket
+   */
+  async uploadTicketEvidence(ticketId, formData) {
+    const res = await apiClient.upload(`/support/tickets/${ticketId}/evidence`, formData);
+    return res.data;
+  },
+
+  /**
+   * GET /api/v1/support/tickets/:id/evidence
+   * List all evidence files attached to a ticket
+   */
+  async getTicketEvidence(ticketId) {
+    const res = await apiClient.get(`/support/tickets/${ticketId}/evidence`);
+    return res.data || [];
+  },
+
+  /**
+   * POST /api/v1/disputes/:id/evidence
+   * Upload supporting evidence for a dispute
+   */
+  async uploadDisputeEvidence(disputeId, formData) {
+    const res = await apiClient.upload(`/disputes/${disputeId}/evidence`, formData);
+    return res.data;
+  },
+
+  /**
+   * GET /api/v1/disputes/:id/evidence
+   * List all evidence files attached to a dispute
+   */
+  async getDisputeEvidence(disputeId) {
+    const res = await apiClient.get(`/disputes/${disputeId}/evidence`);
+    return res.data || [];
+  },
 };
