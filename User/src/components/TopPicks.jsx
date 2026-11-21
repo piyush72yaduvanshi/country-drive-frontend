@@ -2,6 +2,7 @@ import React, { useRef } from 'react';
 import { topPicks } from '../data/mockData';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import VehicleImage from './vehicle/VehicleImage';
+import { useAutoCarousel } from '../hooks/useAutoCarousel';
 
 // Helper to filter out dummy/test vehicles from appearing on client-facing Top Picks
 function isCleanVehicle(v) {
@@ -29,6 +30,7 @@ function cleanBadge(badge) {
 
 export default function TopPicks({ vehicles = [], onBookVehicle, onViewAll }) {
   const carouselRef = useRef(null);
+  const autoCarouselHandlers = useAutoCarousel(carouselRef, { speed: 0.42 });
 
   const scroll = (direction) => {
     if (carouselRef.current) {
@@ -96,6 +98,7 @@ export default function TopPicks({ vehicles = [], onBookVehicle, onViewAll }) {
           className="top-picks-carousel"
           ref={carouselRef}
           aria-label="Top picks vehicle carousel"
+          {...autoCarouselHandlers}
         >
           <div className="top-picks-track">
             {displayList.map((vehicle) => {

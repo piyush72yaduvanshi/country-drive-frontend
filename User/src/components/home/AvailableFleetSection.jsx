@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { ArrowLeft, ArrowRight, Sparkles } from 'lucide-react';
 import VehicleCard from '../vehicle/VehicleCard';
+import { useAutoCarousel } from '../../hooks/useAutoCarousel';
 
 const CAROUSEL_SCROLL_DISTANCE = 320;
 
@@ -13,6 +14,7 @@ export default function AvailableFleetSection({
   onViewAll,
 }) {
   const carouselRef = useRef(null);
+  const autoCarouselHandlers = useAutoCarousel(carouselRef, { speed: 0.38 });
 
   const scrollFleet = (direction) => {
     carouselRef.current?.scrollBy({
@@ -62,7 +64,7 @@ export default function AvailableFleetSection({
             <p>Loading available fleet...</p>
           </div>
         ) : (
-          <div className="vehicles-grid" ref={carouselRef}>
+          <div className="vehicles-grid" ref={carouselRef} {...autoCarouselHandlers}>
             {featuredVehicles.map((vehicle) => (
               <VehicleCard key={vehicle.id} vehicle={vehicle} onBookNow={onBookVehicle} />
             ))}

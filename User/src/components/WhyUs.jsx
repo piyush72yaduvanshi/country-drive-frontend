@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { whyFeatures } from '../data/mockData';
 import { Car, ShieldCheck, IndianRupee, CalendarCheck2, Headphones } from 'lucide-react';
+import { useAutoCarousel } from '../hooks/useAutoCarousel';
 
 const FEATURE_META = [
   { icon: Car, colorClass: 'wc-icon-car' },
@@ -11,19 +12,18 @@ const FEATURE_META = [
 ];
 
 export default function WhyUs() {
+  const featuresRef = useRef(null);
+  const autoCarouselHandlers = useAutoCarousel(featuresRef, { speed: 0.24 });
+
   return (
     <section className="wc-section" id="why-us">
       <div className="wc-inner">
         <div className="wc-left">
-          <h2 className="wc-title">Why Choose <br />Country Drive?</h2>
+          <h2 className="wc-title">Why Choose<br />Country Drive?</h2>
           <span className="wc-underline" aria-hidden="true"></span>
-          <p className="wc-desc">
-            A smarter, simpler and more affordable<br />
-            way to rent vehicles.
-          </p>
         </div>
         <div className="wc-right">
-          <div className="wc-features">
+          <div className="wc-features" ref={featuresRef} {...autoCarouselHandlers}>
             {whyFeatures.map((f, index) => {
               const meta = FEATURE_META[index] || {};
               const IconComponent = meta.icon;
@@ -31,7 +31,7 @@ export default function WhyUs() {
                 <div className="wc-feature" key={index}>
                   <div className={`wc-feature-icon-wrap ${meta.colorClass || ''}`}>
                     {IconComponent ? (
-                      <IconComponent size={26} strokeWidth={2.2} className="wc-feature-svg" />
+                      <IconComponent size={24} strokeWidth={1.8} className="wc-feature-svg" />
                     ) : (
                       <img
                         src={f.icon}
@@ -45,9 +45,6 @@ export default function WhyUs() {
                     )}
                   </div>
                   <h3 className="wc-feature-title">{f.title}</h3>
-                  <p className="wc-feature-desc" style={{ whiteSpace: 'pre-line' }}>
-                    {f.desc}
-                  </p>
                 </div>
               );
             })}
