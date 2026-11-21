@@ -6844,6 +6844,209 @@ img, svg, video, canvas, audio, iframe, embed, object {
   }
 }
 
+/* 5. Category Explore Section (Desktop Base) */
+.explore-cards-grid {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 16px;
+  padding: 8px 4px 18px 4px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  scroll-behavior: smooth;
+}
+
+.explore-cards-grid::-webkit-scrollbar {
+  display: none;
+}
+
+.explore-card {
+  flex: 0 0 178px;
+  min-width: 178px;
+  max-width: 190px;
+  background: #FFFFFF;
+  border: 1.5px solid #F1F5F9;
+  border-radius: 18px;
+  padding: 12px 12px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  position: relative;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  transition: all 0.25s ease;
+  cursor: pointer;
+}
+
+.explore-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(255, 122, 0, 0.4);
+  box-shadow: 0 10px 24px rgba(255, 122, 0, 0.12), 0 2px 6px rgba(15, 23, 42, 0.05);
+}
+
+.explore-card-top-tag {
+  align-self: flex-start;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  color: #EA580C;
+  background: #FFF7ED;
+  border: 1px solid rgba(234, 88, 12, 0.2);
+  padding: 2.5px 8px;
+  border-radius: 999px;
+  margin-bottom: 6px;
+  white-space: nowrap;
+}
+
+.explore-card-img-wrap {
+  height: 85px;
+  width: 100%;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 8px;
+  background: radial-gradient(ellipse at 50% 90%, rgba(255, 122, 0, 0.08) 0%, rgba(241, 245, 249, 0.5) 60%, transparent 80%);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.card-road-track {
+  position: absolute;
+  bottom: 8px;
+  left: 0;
+  right: 0;
+  height: 6px;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+}
+
+.card-road-line {
+  position: absolute;
+  bottom: 1px;
+  left: 0;
+  right: 0;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent 0%, rgba(203, 213, 225, 0.5) 15%, rgba(203, 213, 225, 0.8) 50%, rgba(203, 213, 225, 0.5) 85%, transparent 100%);
+}
+
+.road-dash-stream {
+  position: absolute;
+  bottom: 1px;
+  left: 0;
+  width: 200%;
+  height: 2px;
+  background: repeating-linear-gradient(
+    90deg,
+    #94A3B8 0px,
+    #94A3B8 8px,
+    transparent 8px,
+    transparent 16px
+  );
+  animation: cdRoadStream 1.2s linear infinite;
+}
+
+.card-speed-dust {
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  pointer-events: none;
+}
+
+.card-speed-dust .speed-line {
+  display: block;
+  height: 1.5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 122, 0, 0.45) 80%, transparent 100%);
+  animation: cdSpeedBreeze 1.3s ease-out infinite;
+}
+
+.card-speed-dust .line-1 {
+  width: 14px;
+  animation-delay: 0.1s;
+}
+
+.card-speed-dust .line-2 {
+  width: 9px;
+  animation-delay: 0.6s;
+}
+
+.explore-card-img.vehicle-motion-active {
+  max-height: 70px;
+  max-width: 90%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  animation: cdVehicleDriveMotion 3.2s ease-in-out infinite;
+  transform-origin: center bottom;
+  will-change: transform;
+}
+
+.explore-card:nth-child(2n) .vehicle-motion-active {
+  animation-delay: 0.5s;
+  animation-duration: 3.4s;
+}
+.explore-card:nth-child(3n) .vehicle-motion-active {
+  animation-delay: 1s;
+  animation-duration: 3s;
+}
+.explore-card:nth-child(4n) .vehicle-motion-active {
+  animation-delay: 1.5s;
+  animation-duration: 3.6s;
+}
+.explore-card:nth-child(5n) .vehicle-motion-active {
+  animation-delay: 2s;
+  animation-duration: 3.2s;
+}
+
+.explore-card:hover .vehicle-motion-active {
+  transform: translateX(10px) translateY(-2px) scale(1.05) !important;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.explore-card-body {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.explore-card-name {
+  font-size: 15px;
+  font-weight: 800;
+  color: #0F172A;
+  margin: 0;
+  letter-spacing: -0.2px;
+}
+
+.explore-card-price {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #EA580C;
+  background: #FFF7ED;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 122, 0, 0.22);
+  margin-top: 2px;
+}
+
+.explore-card-arrow {
+  color: #FF7A00;
+  transition: transform 0.2s ease;
+}
+
+.explore-card:hover .explore-card-arrow {
+  transform: translateX(3px);
+}
+
 /* 5. Category Explore Section */
 @media (max-width: 900px) {
   .explore-section {
@@ -6941,12 +7144,11 @@ img, svg, video, canvas, audio, iframe, embed, object {
     display: flex !important;
     flex-wrap: nowrap !important;
     overflow-x: auto !important;
-    scroll-snap-type: x mandatory !important;
     -webkit-overflow-scrolling: touch !important;
     gap: 12px !important;
-    padding: 6px 4px 14px 4px !important;
-    margin: 0 !important;
-    scroll-padding-left: 4px !important;
+    padding: 6px 16px 16px 16px !important;
+    margin: 0 -16px !important;
+    scroll-padding-left: 16px !important;
     scrollbar-width: none !important;
     -ms-overflow-style: none !important;
   }
@@ -6955,73 +7157,232 @@ img, svg, video, canvas, audio, iframe, embed, object {
     display: none !important;
   }
 
-  /* Compact app-style squircle category cards */
+  /* Upgraded app-style squircle category cards with road & motion */
   .explore-card {
-    flex: 0 0 clamp(100px, 28vw, 114px) !important;
-    width: clamp(100px, 28vw, 114px) !important;
-    min-width: clamp(100px, 28vw, 114px) !important;
-    max-width: 114px !important;
+    flex: 0 0 124px !important;
+    width: 124px !important;
+    min-width: 124px !important;
+    max-width: 128px !important;
     scroll-snap-align: start !important;
-    padding: 10px 8px 10px !important;
-    border-radius: 14px !important;
+    padding: 9px 8px 11px !important;
+    border-radius: 16px !important;
     background: #FFFFFF !important;
-    border: 1px solid #E2E8F0 !important;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04) !important;
+    border: 1.5px solid #F1F5F9 !important;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.05) !important;
     text-align: center !important;
     display: flex !important;
     flex-direction: column !important;
-    align-items: center !important;
+    align-items: stretch !important;
+    position: relative !important;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease !important;
+  }
+
+  .explore-card:hover,
+  .explore-card:active {
+    border-color: rgba(255, 122, 0, 0.35) !important;
+    box-shadow: 0 6px 16px rgba(255, 122, 0, 0.12) !important;
+    transform: translateY(-2px) !important;
+  }
+
+  .explore-card-top-tag {
+    align-self: flex-start;
+    font-size: 9px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.2px !important;
+    color: #EA580C !important;
+    background: #FFF7ED !important;
+    border: 1px solid rgba(234, 88, 12, 0.18) !important;
+    padding: 2px 6px !important;
+    border-radius: 999px !important;
+    margin-bottom: 4px !important;
+    white-space: nowrap !important;
+    line-height: 1.2 !important;
   }
 
   .explore-card-img-wrap {
-    height: 60px !important;
+    height: 64px !important;
     width: 100% !important;
+    position: relative !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
-    margin-bottom: 4px !important;
+    margin-bottom: 5px !important;
+    background: radial-gradient(ellipse at 50% 90%, rgba(255, 122, 0, 0.08) 0%, rgba(241, 245, 249, 0.5) 60%, transparent 80%) !important;
+    border-radius: 12px !important;
+    overflow: hidden !important;
   }
 
-  .explore-card-img {
+  /* Asphalt Road Track with live dashed line stream */
+  .card-road-track {
+    position: absolute;
+    bottom: 6px;
+    left: 0;
+    right: 0;
+    height: 5px;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+  }
+
+  .card-road-line {
+    position: absolute;
+    bottom: 1px;
+    left: 0;
+    right: 0;
+    height: 1.5px;
+    background: linear-gradient(90deg, transparent 0%, rgba(203, 213, 225, 0.5) 15%, rgba(203, 213, 225, 0.8) 50%, rgba(203, 213, 225, 0.5) 85%, transparent 100%);
+  }
+
+  .road-dash-stream {
+    position: absolute;
+    bottom: 1px;
+    left: 0;
+    width: 200%;
+    height: 2px;
+    background: repeating-linear-gradient(
+      90deg,
+      #94A3B8 0px,
+      #94A3B8 6px,
+      transparent 6px,
+      transparent 14px
+    );
+    animation: cdRoadStream 1.1s linear infinite;
+  }
+
+  @keyframes cdRoadStream {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+
+  /* Speed breeze dust trailing behind vehicle (left side) */
+  .card-speed-dust {
+    position: absolute;
+    left: 5px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    pointer-events: none;
+  }
+
+  .card-speed-dust .speed-line {
+    display: block;
+    height: 1.5px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, transparent 0%, rgba(255, 122, 0, 0.45) 80%, transparent 100%);
+    animation: cdSpeedBreeze 1.3s ease-out infinite;
+  }
+
+  .card-speed-dust .line-1 {
+    width: 12px;
+    animation-delay: 0.1s;
+  }
+
+  .card-speed-dust .line-2 {
+    width: 8px;
+    animation-delay: 0.6s;
+  }
+
+  @keyframes cdSpeedBreeze {
+    0% { opacity: 0; transform: translateX(4px); }
+    50% { opacity: 0.8; transform: translateX(-3px); }
+    100% { opacity: 0; transform: translateX(-9px); }
+  }
+
+  /* Active live vehicle driving motion (glides forward left to right) */
+  .explore-card-img.vehicle-motion-active {
     max-height: 52px !important;
+    max-width: 90% !important;
     width: auto !important;
     object-fit: contain !important;
+    animation: cdVehicleDriveMotion 3s ease-in-out infinite !important;
+    transform-origin: center bottom;
+    will-change: transform;
+  }
+
+  /* Stagger vehicle animations for realistic organic traffic */
+  .explore-card:nth-child(2n) .vehicle-motion-active {
+    animation-delay: 0.45s !important;
+    animation-duration: 3.2s !important;
+  }
+  .explore-card:nth-child(3n) .vehicle-motion-active {
+    animation-delay: 0.9s !important;
+    animation-duration: 2.8s !important;
+  }
+  .explore-card:nth-child(4n) .vehicle-motion-active {
+    animation-delay: 1.35s !important;
+    animation-duration: 3.4s !important;
+  }
+  .explore-card:nth-child(5n) .vehicle-motion-active {
+    animation-delay: 1.8s !important;
+    animation-duration: 3.1s !important;
+  }
+
+  @keyframes cdVehicleDriveMotion {
+    0% {
+      transform: translateX(-5px) translateY(0);
+    }
+    28% {
+      transform: translateX(1px) translateY(-1.5px);
+    }
+    50% {
+      transform: translateX(6px) translateY(0.5px);
+    }
+    76% {
+      transform: translateX(2px) translateY(-1px);
+    }
+    100% {
+      transform: translateX(-5px) translateY(0);
+    }
+  }
+
+  .explore-card:hover .vehicle-motion-active,
+  .explore-card:active .vehicle-motion-active {
+    transform: translateX(8px) translateY(-1px) scale(1.04) !important;
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   .explore-card-body {
     padding: 0 !important;
     width: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 3px !important;
   }
 
   .explore-card-name {
-    font-size: 12.5px !important;
-    font-weight: 700 !important;
-    color: #1E293B !important;
-    margin: 0 0 2px 0 !important;
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    color: #0F172A !important;
+    margin: 0 !important;
+    letter-spacing: -0.2px !important;
+    text-align: center !important;
   }
 
   .explore-card-price {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 3px !important;
     font-size: 10.5px !important;
-    font-weight: 600 !important;
-    color: var(--orange-primary, #FF7A00) !important;
-    display: block !important;
-  }
-}
-
-@media (max-width: 480px) {
-  .explore-card {
-    flex: 0 0 106px !important;
-    width: 106px !important;
-    min-width: 106px !important;
-    padding: 8px 6px 9px !important;
+    font-weight: 700 !important;
+    color: #EA580C !important;
+    background: #FFF7ED !important;
+    padding: 3px 7px !important;
+    border-radius: 999px !important;
+    border: 1px solid rgba(255, 122, 0, 0.22) !important;
+    margin-top: 1px !important;
   }
 
-  .explore-card-img-wrap {
-    height: 56px !important;
+  .explore-card-arrow {
+    color: #FF7A00 !important;
+    transition: transform 0.18s ease !important;
   }
 
-  .explore-card-img {
-    max-height: 48px !important;
+  .explore-card:hover .explore-card-arrow,
+  .explore-card:active .explore-card-arrow {
+    transform: translateX(2.5px) !important;
   }
 }
 

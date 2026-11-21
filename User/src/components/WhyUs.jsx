@@ -15,7 +15,7 @@ export default function WhyUs() {
     <section className="wc-section" id="why-us">
       <div className="wc-inner">
         <div className="wc-left">
-          <h2 className="wc-title">Why Choose<br />Country Drive?</h2>
+          <h2 className="wc-title">Why Choose <br />Country Drive?</h2>
           <span className="wc-underline" aria-hidden="true"></span>
           <p className="wc-desc">
             A smarter, simpler and more affordable<br />
