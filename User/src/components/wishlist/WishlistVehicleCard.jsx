@@ -24,10 +24,13 @@ export default function WishlistVehicleCard({ vehicle, onRemove }) {
           </div>
         </div>
         <VehicleFacts vehicle={vehicle} />
-        <div style={{ marginTop: 'auto', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-          <Link to={`/vehicles/${vehicle.id}`} style={{ textAlign: 'center', background: '#f1f5f9', color: '#0f172a', padding: '10px 0', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 600, textDecoration: 'none' }}>Details</Link>
-          <Link to={`/booking/${vehicle.id}`} style={{ background: '#FF7A00', color: '#ffffff', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 700, textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px', padding: '8px 14px' }}>
-            <span>Book Now</span><ArrowRight size={14} />
+        <div className="vehicle-card-actions-row" style={{ marginTop: 'auto', display: 'flex', gap: '8px' }}>
+          <Link to={`/vehicles/${vehicle.id}`} className="vehicle-view-details-btn" style={{ padding: '8px 12px' }}>
+            View Details
+          </Link>
+          <Link to={`/booking/${vehicle.id}`} className="vehicle-book-btn" style={{ padding: '8px 14px' }}>
+            <span>Book Now</span>
+            <ArrowRight size={14} />
           </Link>
         </div>
       </div>

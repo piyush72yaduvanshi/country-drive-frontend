@@ -5,8 +5,8 @@
 }
 
 :root {
-    --orange-primary: #FF7A00;
-    --orange-dark: #E56A00;
+    --orange-primary: #D95F00;
+    --orange-dark: #B94F00;
     --teal: #0D9488;
     --text-dark: #1F2937;
     --text-muted: #6B7280;
@@ -139,14 +139,33 @@ img {
 
 .nav-link:hover {
     color: var(--orange-primary) !important;
-    background: rgba(255, 122, 0, 0.08);
+    background: rgba(217, 95, 0, 0.08);
 }
 
 .nav-link.active {
     color: #FFFFFF !important;
-    background: var(--orange-primary) !important;
+    background: linear-gradient(180deg, #FFA534 0%, #FF8C1A 50%, #FF7300 100%) !important;
     font-weight: 700;
-    box-shadow: 0 2px 8px rgba(255, 122, 0, 0.3);
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 140, 26, 0.45);
+    border-top: 1px solid rgba(255, 255, 255, 0.55);
+    box-shadow: 
+        inset 0 1px 1px 0 rgba(255, 255, 255, 0.65),
+        inset 0 -1px 0 0 rgba(0, 0, 0, 0.08),
+        0 4px 14px rgba(255, 115, 0, 0.28) !important;
+    text-shadow: 0 1px 2px rgba(180, 60, 0, 0.25);
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nav-link.active:hover {
+    background: linear-gradient(180deg, #FF6D00 0%, #F55B00 48%, #E65100 100%) !important;
+    border-color: rgba(230, 81, 0, 0.55);
+    border-top-color: rgba(255, 255, 255, 0.75);
+    box-shadow: 
+        inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.8),
+        0 6px 20px rgba(230, 81, 0, 0.4) !important;
+    transform: translateY(-1px);
 }
 
 .nav-link.active::after {
@@ -214,8 +233,8 @@ img {
     position: relative;
     padding: 6px 14px;
     border-radius: 999px;
-    border: 1px solid rgba(255, 122, 0, 0.3) !important;
-    background: linear-gradient(180deg, #FF9838 0%, #FF7A00 100%) !important;
+    border: 1px solid rgba(217, 95, 0, 0.3) !important;
+    background: linear-gradient(180deg, #FF9838 0%, #D95F00 100%) !important;
     color: #FFFFFF !important;
     font-size: 12px;
     font-weight: 700;
@@ -224,15 +243,15 @@ img {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 2px 6px rgba(255, 122, 0, 0.22);
+    box-shadow: 0 2px 6px rgba(217, 95, 0, 0.22);
     transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     white-space: nowrap;
 }
 
 .btn-signup:hover {
-    background: linear-gradient(180deg, #FFA742 0%, #E65C00 100%) !important;
+    background: linear-gradient(180deg, #D95F00 0%, #D95F00 100%) !important;
     transform: translateY(-1px);
-    box-shadow: 0 3px 10px rgba(255, 122, 0, 0.3);
+    box-shadow: 0 3px 10px rgba(217, 95, 0, 0.3);
 }
 
 .btn-signup:active {
@@ -272,7 +291,7 @@ img {
     padding: 6px 14px;
     border-radius: 999px;
     border: 1px solid rgba(255, 255, 255, 0.45);
-    background: linear-gradient(180deg, #FFA742 0%, #FF7A00 52%, #E65C00 100%);
+    background: linear-gradient(180deg, #D95F00 0%, #D95F00 52%, #D95F00 100%);
     color: #FFFFFF;
     font-size: 12px;
     font-weight: 700;
@@ -285,7 +304,7 @@ img {
     box-shadow: 
         inset 0 1px 1px 0 rgba(255, 255, 255, 0.75),
         inset 0 -2px 0 0 rgba(0, 0, 0, 0.2),
-        0 3px 12px rgba(255, 122, 0, 0.35),
+        0 3px 12px rgba(217, 95, 0, 0.35),
         0 1px 2px rgba(0, 0, 0, 0.08);
     transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     overflow: hidden;
@@ -312,7 +331,7 @@ img {
     transform: translateY(-1px);
     box-shadow: 
         inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.9),
-        0 6px 20px rgba(255, 122, 0, 0.45);
+        0 6px 20px rgba(217, 95, 0, 0.45);
     border-color: rgba(255, 255, 255, 0.75);
 }
 
@@ -320,7 +339,7 @@ img {
     transform: translateY(1px);
     box-shadow: 
         inset 0 2px 4px rgba(0, 0, 0, 0.3),
-        0 2px 8px rgba(255, 122, 0, 0.3);
+        0 2px 8px rgba(217, 95, 0, 0.3);
 }
 
 .btn-app svg {
@@ -439,7 +458,7 @@ img {
         inset 0 2px 3px rgba(255, 255, 255, 0.65),
         inset 0 -2px 4px rgba(0, 0, 0, 0.25),
         0 10px 24px -4px rgba(0, 0, 0, 0.35),
-        0 0 20px rgba(255, 122, 0, 0.15);
+        0 0 20px rgba(217, 95, 0, 0.15);
     transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
     overflow: hidden;
 }
@@ -459,12 +478,12 @@ img {
 
 .benefit-item:hover .benefit-icon-wrap {
     transform: translateY(-4px) scale(1.06);
-    border-color: rgba(255, 122, 0, 0.7);
+    border-color: rgba(217, 95, 0, 0.7);
     box-shadow: 
         inset 0 2px 4px rgba(255, 255, 255, 0.9),
-        0 14px 30px rgba(255, 122, 0, 0.4),
-        0 0 24px rgba(255, 122, 0, 0.3);
-    background: radial-gradient(circle at 30% 25%, rgba(255, 122, 0, 0.35) 0%, rgba(255, 255, 255, 0.15) 60%, rgba(255, 255, 255, 0.05) 100%);
+        0 14px 30px rgba(217, 95, 0, 0.4),
+        0 0 24px rgba(217, 95, 0, 0.3);
+    background: radial-gradient(circle at 30% 25%, rgba(217, 95, 0, 0.35) 0%, rgba(255, 255, 255, 0.15) 60%, rgba(255, 255, 255, 0.05) 100%);
 }
 
 .benefit-icon {
@@ -574,10 +593,10 @@ img {
 
 .category-btn:hover {
     background: #FFF8F2;
-    border-color: rgba(255, 122, 0, 0.4);
+    border-color: rgba(217, 95, 0, 0.4);
     color: var(--orange-primary);
     transform: translateY(-1.5px);
-    box-shadow: 0 4px 12px rgba(255, 122, 0, 0.15);
+    box-shadow: 0 4px 12px rgba(217, 95, 0, 0.15);
 }
 
 .category-btn.active {
@@ -585,7 +604,7 @@ img {
     border: 1.5px solid var(--orange-primary);
     box-shadow: 
         inset 0 1px 1px #FFFFFF,
-        0 6px 18px rgba(255, 122, 0, 0.25);
+        0 6px 18px rgba(217, 95, 0, 0.25);
     color: var(--orange-primary);
     font-weight: 700;
 }
@@ -607,7 +626,7 @@ img {
 .category-btn:hover .category-icon,
 .category-btn.active .category-icon {
     transform: scale(1.15);
-    filter: drop-shadow(0 3px 6px rgba(255, 122, 0, 0.3));
+    filter: drop-shadow(0 3px 6px rgba(217, 95, 0, 0.3));
 }
 
 .category-label {
@@ -652,9 +671,9 @@ img {
     height: 36px;
     padding: 6px;
     border-radius: 12px;
-    background: linear-gradient(135deg, rgba(255, 122, 0, 0.16) 0%, rgba(255, 122, 0, 0.04) 100%);
-    border: 1px solid rgba(255, 122, 0, 0.25);
-    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.8), 0 2px 6px rgba(255, 122, 0, 0.12);
+    background: linear-gradient(135deg, rgba(217, 95, 0, 0.16) 0%, rgba(217, 95, 0, 0.04) 100%);
+    border: 1px solid rgba(217, 95, 0, 0.25);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.8), 0 2px 6px rgba(217, 95, 0, 0.12);
     object-fit: contain;
     flex-shrink: 0;
     transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
@@ -663,7 +682,7 @@ img {
 .booking-field:hover .booking-icon {
     transform: scale(1.08);
     border-color: var(--orange-primary);
-    box-shadow: 0 4px 12px rgba(255, 122, 0, 0.25);
+    box-shadow: 0 4px 12px rgba(217, 95, 0, 0.25);
 }
 
 .booking-input-wrap {
@@ -715,7 +734,7 @@ select.booking-value::-ms-expand {
     align-self: stretch;
     padding: 18px 36px;
     border: 1px solid rgba(255, 255, 255, 0.45);
-    background: linear-gradient(180deg, #FFA947 0%, #FF7A00 50%, #E65A00 100%);
+    background: linear-gradient(180deg, #FFA947 0%, #D95F00 50%, #E65A00 100%);
     color: #FFFFFF;
     border-radius: 14px;
     font-size: 17px;
@@ -732,7 +751,7 @@ select.booking-value::-ms-expand {
     box-shadow: 
         inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.75),
         inset 0 -2px 0 0 rgba(0, 0, 0, 0.22),
-        0 8px 24px rgba(255, 122, 0, 0.45);
+        0 8px 24px rgba(217, 95, 0, 0.45);
     transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
     white-space: nowrap;
 }
@@ -756,15 +775,15 @@ select.booking-value::-ms-expand {
     border-color: rgba(255, 255, 255, 0.75);
     box-shadow: 
         inset 0 2px 1px 0 rgba(255, 255, 255, 0.9),
-        0 12px 32px rgba(255, 122, 0, 0.55),
-        0 4px 12px rgba(255, 122, 0, 0.35);
+        0 12px 32px rgba(217, 95, 0, 0.55),
+        0 4px 12px rgba(217, 95, 0, 0.35);
 }
 
 .btn-find:active {
     transform: translateY(1px);
     box-shadow: 
         inset 0 2px 4px rgba(0, 0, 0, 0.3),
-        0 3px 10px rgba(255, 122, 0, 0.3);
+        0 3px 10px rgba(217, 95, 0, 0.3);
 }
 
 .btn-find svg {
@@ -1252,8 +1271,8 @@ select.booking-value::-ms-expand {
 
 .vehicle-card:hover {
     transform: translateY(-6px);
-    box-shadow: 0 20px 40px rgba(255, 122, 0, 0.15);
-    border-color: rgba(255, 122, 0, 0.2);
+    box-shadow: 0 20px 40px rgba(217, 95, 0, 0.15);
+    border-color: rgba(217, 95, 0, 0.2);
 }
 
 .vehicle-image-wrap {
@@ -1273,7 +1292,7 @@ select.booking-value::-ms-expand {
     top: 16px;
     left: 16px;
     padding: 6px 14px;
-    background: rgba(255, 122, 0, 0.1);
+    background: rgba(217, 95, 0, 0.1);
     color: var(--orange-primary);
     border-radius: 999px;
     font-size: 12px;
@@ -1411,13 +1430,13 @@ select.booking-value::-ms-expand {
     gap: 8px;
     transition: all 0.2s;
     white-space: nowrap;
-    box-shadow: 0 4px 12px rgba(255, 122, 0, 0.3);
+    box-shadow: 0 4px 12px rgba(217, 95, 0, 0.3);
 }
 
 .vehicle-book-btn:hover {
     background: var(--orange-dark);
     transform: translateY(-1px);
-    box-shadow: 0 6px 18px rgba(255, 122, 0, 0.4);
+    box-shadow: 0 6px 18px rgba(217, 95, 0, 0.4);
 }
 
 .vehicle-book-btn svg {
@@ -1442,7 +1461,7 @@ select.booking-value::-ms-expand {
     position: absolute;
     inset: 0;
     background-image:
-        radial-gradient(circle at 20% 30%, rgba(255, 122, 0, 0.15) 0%, transparent 50%),
+        radial-gradient(circle at 20% 30%, rgba(217, 95, 0, 0.15) 0%, transparent 50%),
         radial-gradient(circle at 80% 70%, rgba(13, 148, 136, 0.12) 0%, transparent 50%);
 }
 
@@ -1468,7 +1487,7 @@ select.booking-value::-ms-expand {
 
 .why-card:hover {
     background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(255, 122, 0, 0.4);
+    border-color: rgba(217, 95, 0, 0.4);
     transform: translateY(-4px);
 }
 
@@ -1482,11 +1501,11 @@ select.booking-value::-ms-expand {
     align-items: center;
     justify-content: center;
     margin-bottom: 20px;
-    border: 1.5px solid rgba(255, 122, 0, 0.4);
+    border: 1.5px solid rgba(217, 95, 0, 0.4);
     box-shadow: 
         inset 0 2px 4px #FFFFFF,
-        inset 0 -2px 5px rgba(255, 122, 0, 0.2),
-        0 10px 24px -4px rgba(255, 122, 0, 0.22);
+        inset 0 -2px 5px rgba(217, 95, 0, 0.2),
+        0 10px 24px -4px rgba(217, 95, 0, 0.22);
     transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
     overflow: hidden;
 }
@@ -1509,14 +1528,14 @@ select.booking-value::-ms-expand {
     border-color: var(--orange-primary);
     box-shadow: 
         inset 0 2px 4px #FFFFFF,
-        0 16px 32px rgba(255, 122, 0, 0.35);
+        0 16px 32px rgba(217, 95, 0, 0.35);
 }
 
 .why-icon {
     width: 38px;
     height: 38px;
     object-fit: contain;
-    filter: drop-shadow(0 3px 8px rgba(255, 122, 0, 0.25));
+    filter: drop-shadow(0 3px 8px rgba(217, 95, 0, 0.25));
     transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -1557,7 +1576,7 @@ select.booking-value::-ms-expand {
 .testimonial-eyebrow {
     display: block;
     margin-bottom: 8px;
-    color: #FF7A00;
+    color: #D95F00;
     font-size: 11px;
     line-height: 1;
     font-weight: 800;
@@ -1625,11 +1644,11 @@ select.booking-value::-ms-expand {
 }
 
 .testimonial-nav:hover {
-    background: #FF7A00;
-    border-color: #FF7A00;
+    background: #D95F00;
+    border-color: #D95F00;
     color: #FFFFFF;
     transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(255, 122, 0, 0.35);
+    box-shadow: 0 4px 12px rgba(217, 95, 0, 0.35);
 }
 
 .testimonial-track {
@@ -1668,7 +1687,7 @@ select.booking-value::-ms-expand {
 
 .testimonial-card:hover {
     transform: translateY(-3px);
-    border-color: rgba(255, 122, 0, 0.45);
+    border-color: rgba(217, 95, 0, 0.45);
     box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
 }
 
@@ -1681,7 +1700,7 @@ select.booking-value::-ms-expand {
 .testimonial-avatar {
     width: 46px;
     height: 46px;
-    border: 2px solid rgba(255, 122, 0, 0.45);
+    border: 2px solid rgba(217, 95, 0, 0.45);
     border-radius: 50%;
     object-fit: cover;
     flex-shrink: 0;
@@ -2019,9 +2038,9 @@ select.booking-value::-ms-expand {
 }
 
 .footer-social-link:hover {
-    background: rgba(255, 122, 0, 0.12);
-    border-color: #FF7A00;
-    color: #FF7A00;
+    background: rgba(217, 95, 0, 0.12);
+    border-color: #D95F00;
+    color: #D95F00;
 }
 
 .footer-social-link svg {
@@ -2064,7 +2083,7 @@ select.booking-value::-ms-expand {
 }
 
 .footer-links a:hover {
-    color: #FF7A00;
+    color: #D95F00;
 }
 
 .footer-newsletter-form {
@@ -2091,8 +2110,8 @@ select.booking-value::-ms-expand {
 }
 
 .footer-newsletter-form input:focus-visible {
-    border-color: #FF7A00;
-    box-shadow: 0 0 0 2px rgba(255, 122, 0, 0.22);
+    border-color: #D95F00;
+    box-shadow: 0 0 0 2px rgba(217, 95, 0, 0.22);
 }
 
 .footer-newsletter-form button {
@@ -2107,7 +2126,7 @@ select.booking-value::-ms-expand {
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background: #FF7A00;
+    background: #D95F00;
     color: #FFFFFF;
     font-size: 15px;
     cursor: pointer;
@@ -2115,7 +2134,7 @@ select.booking-value::-ms-expand {
 }
 
 .footer-newsletter-form button:hover {
-    background: #E56A00;
+    background: #B94F00;
     transform: translateX(1px);
 }
 
@@ -2363,7 +2382,7 @@ select.booking-value::-ms-expand {
     font-weight: 700;
     letter-spacing: 2.5px;
     text-transform: uppercase;
-    color: #FF7A00;
+    color: #D95F00;
     margin-bottom: 16px;
 }
 
@@ -2422,7 +2441,7 @@ select.booking-value::-ms-expand {
 }
 
 .explore-view-all svg {
-    color: #FF7A00;
+    color: #D95F00;
 }
 
 .explore-desc {
@@ -2453,7 +2472,7 @@ select.booking-value::-ms-expand {
 .explore-card:hover {
     transform: translateY(-3px);
     box-shadow: 0 8px 20px rgba(18, 100, 216, 0.09), 0 2px 6px rgba(15, 23, 42, 0.05);
-    border-color: rgba(255, 122, 0, 0.25);
+    border-color: rgba(217, 95, 0, 0.25);
 }
 
 .explore-card-img-wrap {
@@ -2494,7 +2513,7 @@ select.booking-value::-ms-expand {
 }
 
 .explore-card-arrow {
-    color: #FF7A00;
+    color: #D95F00;
     transition: transform 0.2s;
 }
 
@@ -2534,7 +2553,7 @@ select.booking-value::-ms-expand {
     display: block;
     width: 42px;
     height: 4px;
-    background: #FF7A00;
+    background: #D95F00;
     border-radius: 999px;
     margin: 14px 0 16px;
 }
@@ -2577,7 +2596,7 @@ select.booking-value::-ms-expand {
     align-items: center;
     justify-content: center;
     border-radius: 16px;
-    color: #F97316;
+    color: #D95F00;
     background: #FFF7ED;
     border: 1px solid #FED7AA;
     box-shadow: none;
@@ -2594,7 +2613,7 @@ select.booking-value::-ms-expand {
 .wc-feature-icon-wrap.wc-icon-price,
 .wc-feature-icon-wrap.wc-icon-calendar,
 .wc-feature-icon-wrap.wc-icon-support {
-    color: #F97316;
+    color: #D95F00;
     background: #FFF7ED;
     border-color: #FED7AA;
     box-shadow: none;
@@ -2602,7 +2621,7 @@ select.booking-value::-ms-expand {
 
 .wc-feature:hover .wc-feature-icon-wrap {
     transform: translateY(-2px);
-    color: #EA580C;
+    color: #D95F00;
     background: #FFEDD5;
     border-color: #FDBA74;
 }
@@ -2622,7 +2641,7 @@ select.booking-value::-ms-expand {
     height: 48px;
     object-fit: contain;
     display: block;
-    filter: drop-shadow(0 4px 10px rgba(255, 122, 0, 0.28));
+    filter: drop-shadow(0 4px 10px rgba(217, 95, 0, 0.28));
     transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -2962,10 +2981,10 @@ select.booking-value::-ms-expand {
 
 .top-picks-btn:hover {
     transform: translateY(-1px);
-    background: #FF7A00;
+    background: #D95F00;
     color: #FFFFFF;
-    border-color: #FF7A00;
-    box-shadow: 0 4px 12px rgba(255, 122, 0, 0.3);
+    border-color: #D95F00;
+    box-shadow: 0 4px 12px rgba(217, 95, 0, 0.3);
 }
 
 .top-picks-btn.top-picks-next {
@@ -2975,9 +2994,9 @@ select.booking-value::-ms-expand {
 }
 
 .top-picks-btn.top-picks-next:hover {
-    background: #FF7A00;
+    background: #D95F00;
     color: #FFFFFF;
-    border-color: #FF7A00;
+    border-color: #D95F00;
 }
 
 .top-picks-carousel {
@@ -3024,7 +3043,7 @@ select.booking-value::-ms-expand {
 
 .top-picks-card:hover {
     transform: translateY(-5px);
-    box-shadow: 0 20px 38px rgba(2, 15, 28, 0.14), 0 0 0 1px rgba(255, 122, 0, 0.2);
+    box-shadow: 0 20px 38px rgba(2, 15, 28, 0.14), 0 0 0 1px rgba(217, 95, 0, 0.2);
     border-color: #CBD5E1;
 }
 
@@ -3126,9 +3145,10 @@ select.booking-value::-ms-expand {
     width: 100%;
     height: 34px;
     margin-top: auto;
-    border: 1px solid rgba(255, 255, 255, 0.4);
+    border: 1px solid rgba(255, 140, 26, 0.45);
+    border-top: 1px solid rgba(255, 255, 255, 0.55);
     border-radius: 9px;
-    background: linear-gradient(180deg, #FFA742 0%, #FF7A00 52%, #E65C00 100%);
+    background: linear-gradient(180deg, #FFA534 0%, #FF8C1A 50%, #FF7300 100%);
     color: #ffffff;
     font-size: 11px;
     font-weight: 800;
@@ -3141,12 +3161,12 @@ select.booking-value::-ms-expand {
     gap: 6px;
     overflow: hidden;
     isolation: isolate;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+    text-shadow: 0 1px 2px rgba(180, 60, 0, 0.25);
     box-shadow: 
-        inset 0 1px 1px 0 rgba(255, 255, 255, 0.75),
-        inset 0 -1.5px 0 0 rgba(0, 0, 0, 0.2),
-        0 4px 12px rgba(255, 122, 0, 0.35);
-    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        inset 0 1px 1px 0 rgba(255, 255, 255, 0.65),
+        inset 0 -1px 0 0 rgba(0, 0, 0, 0.08),
+        0 4px 12px rgba(255, 115, 0, 0.25);
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .top-picks-book-btn::before {
@@ -3163,17 +3183,18 @@ select.booking-value::-ms-expand {
 }
 
 .top-picks-book-btn:hover {
-    background: linear-gradient(180deg, #FFB259 0%, #FF850A 52%, #F06800 100%);
+    background: linear-gradient(180deg, #FF6D00 0%, #F55B00 48%, #E65100 100%);
     transform: translateY(-1.5px);
     box-shadow: 
-        inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.9),
-        0 8px 20px rgba(255, 122, 0, 0.48);
-    border-color: rgba(255, 255, 255, 0.75);
+        inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.8),
+        0 6px 20px rgba(230, 81, 0, 0.4);
+    border-color: rgba(230, 81, 0, 0.55);
+    border-top-color: rgba(255, 255, 255, 0.75);
 }
 
 .top-picks-book-btn:active {
     transform: translateY(1px);
-    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3);
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.25);
 }
 
 @media (max-width: 1024px) {
