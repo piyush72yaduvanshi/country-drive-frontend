@@ -188,8 +188,10 @@ export default function ProfilePage() {
       }
       const rzp = new window.Razorpay({
         key: order.razorpayKeyId,
-        amount: order.amount,
-        currency: 'INR',
+        // Wallet API returns rupees; Razorpay Checkout expects the smallest
+        // currency unit (paise). The previous value caused an order mismatch.
+        amount: Number(order.amountInPaise) || Math.round(Number(order.amount) * 100),
+        currency: order.currency || 'INR',
         name: 'CountryDrive Wallet',
         description: 'Add money to CountryDrive wallet',
         order_id: order.orderId,
@@ -207,7 +209,10 @@ export default function ProfilePage() {
             showToast(vErr.message || 'Payment verification failed', 'error');
           }
         },
-        theme: { color: '#FF7A00' },
+        theme: { color: '#D95F00' },
+      });
+      rzp.on('payment.failed', (response) => {
+        showToast(response.error?.description || 'Wallet payment failed. Please try again.', 'error');
       });
       rzp.open();
     } catch (err) {
