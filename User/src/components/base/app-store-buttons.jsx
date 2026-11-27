@@ -12,9 +12,9 @@ function GalaxyMark() {
   return <svg className="store-badge-icon galaxy-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2.5 29 10v12L16 29.5 3 22V10z" fill="none" stroke="currentColor" strokeWidth="2.4"/><path d="m11.2 10.5 10.1 5.4-10.1 5.5z" fill="currentColor"/></svg>;
 }
 
-function StoreButton({ label, sublabel, size = 'md', icon: Icon, href }) {
+function StoreButton({ label, sublabel, size = 'md', icon: Icon, href, className = '' }) {
   return (
-    <a className={`store-badge store-badge-${size}`} href={href} target="_blank" rel="noreferrer" aria-label={`${sublabel} ${label}`}>
+    <a className={`store-badge store-badge-${size} ${className}`.trim()} href={href} target="_blank" rel="noreferrer" aria-label={`${sublabel} ${label}`}>
       <Icon className="store-badge-icon" aria-hidden="true" />
       <span className="store-badge-copy">
         <span className="store-badge-sublabel">{sublabel}</span>

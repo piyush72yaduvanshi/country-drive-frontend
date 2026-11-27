@@ -70,11 +70,13 @@ function MainLayout() {
   const [appModalOpen, setAppModalOpen] = useState(false);
   const location = useLocation();
   const { count: wishlistCount } = useWishlist();
-  const isTabActive = (path) => path === '/' ? location.pathname === '/' : location.pathname.startsWith(path);
-  const showMobileBottomNav = location.pathname === '/' || location.pathname === '/vehicles';
+  const currentPath = location.pathname.replace(/\/+$/, '') || '/';
+  const isProfileSection = currentPath === '/profile' && Boolean(new URLSearchParams(location.search).get('tab'));
+  const showMobileBottomNav = !isProfileSection &&
+    ['/', '/vehicles', '/my-bookings', '/wishlist', '/profile'].includes(currentPath);
 
   return (
-    <div className="app-root">
+    <div className={showMobileBottomNav ? 'app-root has-mobile-bottom-nav' : 'app-root'}>
       <ScrollToTop />
       <RouteLoader />
 
@@ -119,7 +121,7 @@ function MainLayout() {
           { id: 'saved', label: 'Saved', path: '/wishlist', icon: Heart },
           { id: 'profile', label: 'Profile', path: '/profile', icon: User },
         ].map(({ id, label, path, icon: Icon }) => {
-          const active = isTabActive(path);
+          const active = currentPath === path;
           return (
             <Link
               key={label}

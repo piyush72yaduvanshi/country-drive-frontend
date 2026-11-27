@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Smartphone, ArrowRight, Lock, User, CheckCircle2, RotateCw, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { X, Smartphone, ArrowRight, Lock, User, CheckCircle2, RotateCw, AlertTriangle, ShieldCheck, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { authService } from '../services/authService';
@@ -24,6 +24,12 @@ export default function AuthModal({ onClose }) {
     return '';
   });
   const [password, setPassword] = useState('');
+  const [visiblePasswordMode, setVisiblePasswordMode] = useState(null);
+  const showPassword = visiblePasswordMode === mode;
+
+  useEffect(() => {
+    setVisiblePasswordMode(null);
+  }, [mode]);
   const [name, setName] = useState('');
   const [otp, setOtp] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -381,12 +387,20 @@ export default function AuthModal({ onClose }) {
               </label>
               <div className="phone-input-wrap">
                 <input
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
                 />
+                <button
+                  type="button"
+                  className="auth-password-toggle"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  onClick={() => setVisiblePasswordMode(showPassword ? null : mode)}
+                >
+                  {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+                </button>
               </div>
             </div>
           )}

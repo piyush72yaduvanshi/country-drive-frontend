@@ -728,6 +728,7 @@ select.booking-value::-ms-expand {
     color: var(--text-muted);
     font-size: 14px;
     flex-shrink: 0;
+    pointer-events: none;
 }
 
 .btn-find {
@@ -2872,10 +2873,7 @@ select.booking-value::-ms-expand {
     height: 420px;
     min-height: 420px;
     max-height: 420px;
-    background-image: linear-gradient(90deg, rgba(2, 11, 24, 0.76) 0%, rgba(6, 27, 53, 0.56) 40%, rgba(4, 14, 25, 0.42) 100%), url('/uploads/Banners/bottom-banner1.png');
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
+    background: linear-gradient(135deg, #f1f5fa, #f8fafc 60%, #fff6eb);
     padding: 26px 0 18px;
     overflow: hidden;
     box-sizing: border-box;
@@ -2919,7 +2917,7 @@ select.booking-value::-ms-expand {
 
 .top-picks-title {
     margin: 0;
-    color: #ffffff;
+    color: #102a43;
     font-family: 'Merriweather', 'DM Serif Display', Georgia, serif;
     font-weight: 700;
     letter-spacing: -0.04em;

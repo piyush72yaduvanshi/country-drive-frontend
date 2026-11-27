@@ -254,7 +254,7 @@ export default function SupportPage() {
       <div className="section-inner">
         <div className="info-page-header">
           <span className="hero-eyebrow" style={{ color: 'var(--orange-primary)' }}>24/7 CUSTOMER CARE</span>
-          <h1>Help &amp; Support Center</h1>
+          <h1 className="info-page-display-title">Help &amp; Support Center</h1>
           <p>We are here to assist with bookings, vehicle queries, security deposit settlements, and mediation.</p>
         </div>
 

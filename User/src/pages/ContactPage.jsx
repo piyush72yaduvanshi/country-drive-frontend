@@ -7,7 +7,7 @@ export default function ContactPage() {
       <div className="section-inner contact-container legal-contact-page">
         <div className="info-page-header">
           <span className="hero-eyebrow" style={{ color: 'var(--orange-primary)' }}>CONTACT &amp; PRIVACY REQUESTS</span>
-          <h1>How can we help?</h1>
+          <h1 className="info-page-display-title">How can we help?</h1>
           <p>Use the support options available in your account. Verified public contact details will be added after owner confirmation.</p>
         </div>
         <div className="legal-contact-grid">

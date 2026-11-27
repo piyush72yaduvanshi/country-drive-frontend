@@ -599,13 +599,13 @@ export default function VehiclesPage() {
         <main className="vehicles-results-area">
           <div className="results-top-bar">
             <div className="results-count-text">
-              Showing <strong>{filteredVehicles.length}</strong> available {filteredVehicles.length === 1 ? 'vehicle' : 'vehicles'}
+              <strong>{filteredVehicles.length}</strong> {filteredVehicles.length === 1 ? 'vehicle' : 'vehicles'}
               {city !== 'all' && <span> in <strong>{city}</strong></span>}
             </div>
 
             <div className="sort-dropdown-wrap">
-              <label>Sort By:</label>
-              <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+              <label htmlFor="vehicle-sort">Sort by</label>
+              <select id="vehicle-sort" value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
                 <option value="popular">Recommended</option>
                 {(userCoords || isNearbyActive) && (
                   <option value="distance">Nearest to Me (GPS Distance)</option>

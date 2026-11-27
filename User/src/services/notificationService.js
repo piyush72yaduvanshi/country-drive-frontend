@@ -88,13 +88,15 @@ export const notificationService = {
   /**
    * GET unread count for badge display
    */
-  async getUnreadCount() {
+  async getUnreadCount(includePersonal = true) {
     let userCount = 0;
-    try {
-      const res = await apiClient.get('/notifications/unread-count');
-      userCount = res.data?.unreadCount ?? 0;
-    } catch {
-      userCount = 0;
+    if (includePersonal) {
+      try {
+        const res = await apiClient.get('/notifications/unread-count');
+        userCount = res.data?.unreadCount ?? 0;
+      } catch {
+        userCount = 0;
+      }
     }
 
     const broadcasts = await getActiveBroadcasts();

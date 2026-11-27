@@ -1,8 +1,9 @@
 import React from 'react';
 import { categories, ICONS } from '../data/mockData';
-import { ChevronDown, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import ModernCityPicker from './common/ModernCityPicker';
 import ModernDateTimePicker from './common/ModernDateTimePicker';
+import ModernDurationPicker from './common/ModernDurationPicker';
 
 export default function BookingBar({
   selectedCategory,
@@ -67,22 +68,12 @@ export default function BookingBar({
           <div className="booking-field">
             <img src={ICONS.clockOrange} alt="Duration" className="booking-icon" />
             <div className="booking-input-wrap">
-              <label className="booking-label">Duration</label>
-              <select
-                className="booking-value"
+              <ModernDurationPicker
                 value={duration}
-                onChange={(e) => onSelectDuration(e.target.value)}
-              >
-                <option value="hourly">Hourly (Standard)</option>
-                <option value="1 hour">1 Hour</option>
-                <option value="2 hours">2 Hours</option>
-                <option value="4 hours">4 Hours</option>
-                <option value="8 hours">8 Hours</option>
-                <option value="1 day">1 Day (24h)</option>
-                <option value="weekend">Weekend Trip (3 Days)</option>
-              </select>
+                onChange={onSelectDuration}
+                label="Duration"
+              />
             </div>
-            <ChevronDown className="booking-chevron" size={16} />
           </div>
 
           {/* Find Vehicles Button */}

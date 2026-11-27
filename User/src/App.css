@@ -2,6 +2,89 @@
    Country Drive - React Complementary & Enhancement Styles
    ======================================================== */
 
+/* Desktop category intro: keep the heading, copy and controls visually grouped. */
+@media (min-width: 901px) {
+  .explore-section {
+    padding: 64px 32px 50px;
+  }
+
+  .explore-inner {
+    max-width: 1280px;
+  }
+
+  .explore-header {
+    display: grid;
+    grid-template-columns: minmax(480px, 1.25fr) minmax(330px, 0.8fr) auto;
+    align-items: center;
+    gap: clamp(36px, 4vw, 72px);
+    margin-bottom: 34px;
+  }
+
+  .explore-header-left {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+  }
+
+  .explore-eyebrow {
+    margin: 0 0 12px;
+  }
+
+  .explore-title {
+    margin: 0;
+  }
+
+  .explore-header-right {
+    display: contents;
+  }
+
+  .explore-desc {
+    max-width: 420px;
+  }
+
+  .explore-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .explore-view-all {
+    justify-content: center;
+    min-width: 146px;
+    min-height: 48px;
+    padding: 11px 22px;
+    border: 1px solid #e2e8f0;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.07);
+    color: #d95f00;
+  }
+
+  .explore-nav-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+  }
+}
+
+/* Match the navbar sign-in action with the site's primary orange buttons. */
+.btn-login {
+  border: 1px solid rgba(217, 95, 0, 0.38) !important;
+  background: linear-gradient(180deg, #ff9838 0%, #d95f00 100%) !important;
+  color: #fff !important;
+  font-weight: 700;
+  box-shadow: 0 3px 10px rgba(217, 95, 0, 0.25);
+}
+
+.btn-login:hover {
+  border-color: rgba(230, 81, 0, 0.55) !important;
+  background: linear-gradient(180deg, #ff861f 0%, #c95000 100%) !important;
+  color: #fff !important;
+  box-shadow: 0 5px 14px rgba(217, 95, 0, 0.32);
+}
+
 /* Header Mobile Menu & Scrolled */
 .header-scrolled {
   position: fixed !important;
@@ -231,6 +314,13 @@
   line-height: 1.2;
 }
 
+#fleet-preview .catalog-title {
+  font-family: 'Merriweather', 'DM Serif Display', Georgia, serif;
+  font-weight: 700;
+  color: #062a4a;
+  text-wrap: balance;
+}
+
 .catalog-subtitle {
   font-size: 15px;
   color: #64748B;
@@ -451,7 +541,7 @@
 
 .vehicle-specs-row {
   display: flex;
-  gap: 8px;
+  gap: 6px 14px;
   margin-bottom: 16px;
   flex-wrap: wrap;
 }
@@ -460,10 +550,7 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  background: #F1F5F9;
   color: #475569;
-  padding: 5px 10px;
-  border-radius: 8px;
   font-size: 12px;
   font-weight: 600;
 }
@@ -1123,6 +1210,22 @@
   outline: none;
   font-size: 15px;
   font-family: inherit;
+}
+
+.auth-password-toggle {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  align-self: stretch;
+  border: 0;
+  background: transparent;
+  color: #475569;
+  cursor: pointer;
+}
+
+.auth-password-toggle:focus-visible {
+  outline: 2px solid var(--orange-primary);
+  outline-offset: -3px;
 }
 
 .otp-input {
@@ -6227,11 +6330,20 @@
 .how-hero-copy h1 {
   max-width: 620px;
   margin: 0;
-  color: #17202a;
   font-size: clamp(44px, 5.6vw, 72px);
+}
+
+.how-hero-copy h1,
+.info-page-header h1.info-page-display-title {
+  color: #17202a;
   font-weight: 500;
   letter-spacing: -0.035em;
   line-height: 1.02;
+}
+
+.info-page-header h1.info-page-display-title {
+  font-size: clamp(32px, 5.6vw, 72px);
+  text-wrap: balance;
 }
 
 .how-hero-copy > p {
@@ -6768,7 +6880,7 @@ img, svg, video, canvas, audio, iframe, embed, object {
 .cd-app-banner-tag { color: #f97316 !important; font-size: 10px !important; letter-spacing: 1px !important; font-weight: 800 !important; }
 .cd-app-banner-title { color: #102a43 !important; text-shadow: none !important; font-size: clamp(22px, 2.4vw, 32px) !important; line-height: 1.15 !important; }
 .cd-app-banner-desc { color: #64748b !important; text-shadow: none !important; font-size: 13.5px !important; }
-.cd-app-banner-art { position: absolute; top: 0; right: 0; bottom: 0; width: 47%; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 0 22px 22px 0; background: #fff7ed; }
+.cd-app-banner-art { position: absolute; top: 0; right: 0; bottom: 0; width: 47%; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 0 22px 22px 0; }
 .cd-app-banner-art img { width: 100%; height: 100%; object-fit: contain; object-position: center; }
 .cd-app-banner .btn-app-download { display: inline-flex; width: auto; min-width: 170px; min-height: 46px; align-items: center; justify-content: center; gap: 9px; padding: 11px 18px; border: 0; border-radius: 12px; background: #ff7900; color: #fff; font-size: 14px; font-weight: 750; box-shadow: 0 5px 14px rgba(255,121,0,.2); }
 .app-store-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
@@ -6809,6 +6921,11 @@ img, svg, video, canvas, audio, iframe, embed, object {
   .store-badge-icon { width: 17px; height: 17px; }
   .store-badge-sublabel { font-size: 6px; }
   .store-badge-copy strong { font-size: 9.5px; }
+  .cd-app-banner .cd-app-banner-galaxy { display: none; }
+  .cd-app-banner .app-store-buttons { display: flex; flex-wrap: wrap; gap: 5px; }
+  .cd-app-banner .store-badge { min-height: 32px; gap: 4px; padding: 4px 6px; border-radius: 7px; }
+  .cd-app-banner .store-badge-icon { width: 14px; height: 14px; }
+  .cd-app-banner .store-badge-sublabel { display: none; }
 }
 
 @media (max-width: 380px) {
@@ -6819,8 +6936,8 @@ img, svg, video, canvas, audio, iframe, embed, object {
 
 @media (max-width: 980px) {
   .mobile-drawer-backdrop { z-index: 2000 !important; }
-  .mobile-nav-drawer { z-index: 2001 !important; top: 68px !important; max-height: calc(100dvh - 68px) !important; padding-top: 52px !important; }
-  .mobile-drawer-close { position: absolute !important; top: 10px !important; right: 16px !important; z-index: 2003 !important; }
+  .mobile-nav-drawer { z-index: 2001 !important; top: 0 !important; max-height: 100dvh !important; padding-top: 10px !important; }
+  .mobile-drawer-close { position: static; align-self: flex-end; flex-shrink: 0; }
 }
 
 /* 3. Hero Section Responsive Tuning */
@@ -7343,12 +7460,11 @@ img, svg, video, canvas, audio, iframe, embed, object {
   }
 
   .vehicle-specs-row {
-    gap: 5px !important;
+    gap: 4px 9px !important;
     margin-bottom: 10px !important;
   }
 
   .vehicle-spec-chip {
-    padding: 3px 6px !important;
     font-size: 10px !important;
   }
 
@@ -7512,8 +7628,6 @@ img, svg, video, canvas, audio, iframe, embed, object {
 
   .top-picks-section {
     padding: 26px 0 28px !important;
-    min-height: 390px !important;
-    background-position: center !important;
   }
 
   .top-picks-carousel {
@@ -7541,6 +7655,7 @@ img, svg, video, canvas, audio, iframe, embed, object {
 @media (max-width: 900px) {
   .wc-section {
     padding: 22px 0 24px !important;
+    background: transparent !important;
   }
 
   .wc-inner {
@@ -7570,32 +7685,27 @@ img, svg, video, canvas, audio, iframe, embed, object {
   }
 
   .wc-features {
-    display: flex !important;
-    flex-wrap: nowrap !important;
-    overflow-x: auto !important;
-    scroll-snap-type: x mandatory !important;
-    -webkit-overflow-scrolling: touch !important;
-    gap: 10px !important;
-    padding: 4px 16px 14px !important;
-    margin: 0 -16px !important;
-    scrollbar-width: none !important;
-    -ms-overflow-style: none !important;
-  }
-
-  .wc-features::-webkit-scrollbar {
-    display: none !important;
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    overflow: visible !important;
+    scroll-snap-type: none !important;
+    touch-action: auto !important;
+    cursor: default !important;
+    gap: 12px 4px !important;
+    padding: 12px 8px !important;
+    margin: 0 !important;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    background: #fff;
   }
 
   .wc-feature {
-    flex: 0 0 135px !important;
-    width: 135px !important;
-    min-width: 135px !important;
-    scroll-snap-align: start !important;
-    background: #FFFFFF !important;
-    padding: 12px 10px !important;
-    border-radius: 14px !important;
-    box-shadow: 0 2px 8px rgba(16, 42, 67, 0.05) !important;
-    border: 1px solid rgba(226, 232, 240, 0.8) !important;
+    width: auto !important;
+    min-width: 0 !important;
+    background: transparent !important;
+    padding: 2px !important;
+    box-shadow: none !important;
+    border: 0 !important;
     display: flex !important;
     flex-direction: column !important;
     align-items: center !important;
@@ -7630,6 +7740,26 @@ img, svg, video, canvas, audio, iframe, embed, object {
     font-size: 10.5px !important;
     color: #64748B !important;
     line-height: 1.3 !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .wc-feature-icon-wrap {
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: 9px !important;
+    margin-bottom: 5px !important;
+  }
+
+  .wc-feature-icon-wrap .wc-feature-svg {
+    width: 16px !important;
+    height: 16px !important;
+  }
+
+  .wc-feature-title {
+    font-size: 10px !important;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
   }
 }
 
@@ -7795,10 +7925,45 @@ img, svg, video, canvas, audio, iframe, embed, object {
 }
 
 @media (max-width: 640px) {
+  .top-picks-track {
+    gap: 8px !important;
+  }
+
   .top-picks-card {
-    flex: 0 0 240px !important;
-    width: 240px !important;
-    min-width: 240px !important;
+    flex: 0 0 clamp(125px, 43vw, 176px) !important;
+    width: clamp(125px, 43vw, 176px) !important;
+    min-width: 0 !important;
+    min-height: 0;
+    padding: 8px !important;
+    border-radius: 12px !important;
+  }
+
+  .top-picks-card-media {
+    height: 82px !important;
+  }
+
+  .top-picks-card-name {
+    font-size: 13px !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .top-picks-price {
+    font-size: 12px !important;
+    color: #047857 !important;
+  }
+
+  .top-picks-specs,
+  .top-picks-badge {
+    display: none !important;
+  }
+
+  .top-picks-book-btn {
+    margin-top: 2px;
+    padding: 6px 8px !important;
+    font-size: 11px !important;
+    min-height: 34px !important;
   }
 }
 
@@ -7887,7 +8052,7 @@ img, svg, video, canvas, audio, iframe, embed, object {
   .vehicles-page-title {
     font-size: 26px !important;
     line-height: 1.15 !important;
-    margin-bottom: 6px !important;
+    margin-bottom: 12px !important;
   }
 
   .vehicles-page-desc {
@@ -7909,6 +8074,11 @@ img, svg, video, canvas, audio, iframe, embed, object {
     width: 100% !important;
     padding-bottom: 8px;
     border-bottom: 1px solid #F1F5F9;
+  }
+
+  .search-input-box input,
+  .city-select-box {
+    min-width: 0;
   }
 
   .search-controls-row {
@@ -7948,11 +8118,31 @@ img, svg, video, canvas, audio, iframe, embed, object {
     align-items: center !important;
     justify-content: space-between !important;
     gap: 10px !important;
-    padding: 12px 16px !important;
+    flex-wrap: wrap;
+    padding: 10px 12px !important;
     border-radius: 14px !important;
     background: #FFFFFF !important;
     border: 1px solid #E2E8F0 !important;
     box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+  }
+
+  .results-top-bar .results-count-text {
+    flex: 1 1 auto;
+    font-size: 13px;
+  }
+
+  .results-top-bar .sort-dropdown-wrap {
+    min-width: 0;
+    margin-inline-start: auto;
+  }
+
+  .results-top-bar .sort-dropdown-wrap label {
+    white-space: nowrap;
+  }
+
+  .results-top-bar .sort-dropdown-wrap select {
+    min-width: 0;
+    max-width: 150px;
   }
 
   /* Desktop sidebar hidden on mobile */
@@ -9210,13 +9400,14 @@ img, svg, video, canvas, audio, iframe, embed, object {
   color: #475569;
 }
 
-/* Active Glowing State for Nav Icon */
-.account-nav-btn.active .account-nav-icon-wrap {
-  background: linear-gradient(135deg, #D95F00 0%, #D95F00 50%, #D95F00 100%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.45) !important;
-  color: #FFFFFF !important;
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.7), 0 4px 14px rgba(255, 106, 0, 0.38) !important;
-  transform: scale(1.04);
+.account-sidebar-nav .account-nav-icon-wrap {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.account-sidebar-nav .account-nav-icon-wrap::after {
+  content: none;
 }
 
 .account-nav-text-wrap {
@@ -10649,8 +10840,8 @@ img, svg, video, canvas, audio, iframe, embed, object {
   .account-mobile-menu-item {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 12px;
+    gap: 10px;
+    padding: 9px 10px;
     border-radius: 14px;
     border: 1px solid #F1F5F9;
     background: #FAFAFC;
@@ -10689,6 +10880,16 @@ img, svg, video, canvas, audio, iframe, embed, object {
   .account-mobile-item-icon.wrap-emergency { background: linear-gradient(145deg, #FEF3C7 0%, #FDE68A 100%); border: 1px solid #FCD34D; color: #D97706; }
   .account-mobile-item-icon.wrap-security { background: linear-gradient(145deg, #EEF2FF 0%, #E0E7FF 100%); border: 1px solid #C7D2FE; color: #4F46E5; }
   .account-mobile-item-icon.wrap-preferences { background: linear-gradient(145deg, #F8FAFC 0%, #F1F5F9 100%); border: 1px solid #E2E8F0; color: #475569; }
+
+  .account-mobile-menu-item .account-mobile-item-icon {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .account-mobile-menu-item .account-mobile-item-icon::after {
+    content: none;
+  }
 
   .account-mobile-item-info {
     flex: 1;
@@ -11847,7 +12048,7 @@ img, svg, video, canvas, audio, iframe, embed, object {
 }
 
 @media (max-width: 767px) {
-  body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
+  .has-mobile-bottom-nav { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
   .mobile-bottom-nav {
     position: fixed; z-index: 1001; left: 0; right: 0; bottom: 0;
     display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -11912,7 +12113,7 @@ img, svg, video, canvas, audio, iframe, embed, object {
   #fleet-preview .vehicle-card-content { gap: 4px !important; }
   #fleet-preview .vehicle-card-title { font-size: 14px !important; line-height: 1.25 !important; margin: 4px 0 7px !important; }
   #fleet-preview .vehicle-card-type-row { font-size: 10px !important; }
-  #fleet-preview .vehicle-spec-chip { padding: 3px 6px !important; font-size: 10px !important; }
+  #fleet-preview .vehicle-spec-chip { font-size: 10px !important; }
   #fleet-preview .vehicle-card-badge-row { font-size: 10px !important; }
   #fleet-preview .vehicle-card-actions-row { flex-direction: row !important; }
   #fleet-preview .vehicle-card-actions-row > * { min-width: 0; flex: 1; }
@@ -12536,7 +12737,7 @@ img, svg, video, canvas, audio, iframe, embed, object {
 /* Subscriptions — road-club membership */
 .subscriptions-page {
   --subscription-accent: #D95F00;
-  background: #f5f5f2;
+  background: #f5f7fa;
   color: #17202a;
   min-height: 100vh;
   padding-bottom: 80px;
@@ -12563,7 +12764,8 @@ img, svg, video, canvas, audio, iframe, embed, object {
 .membership-pass li svg { color: var(--subscription-accent); }
 .membership-pass small { position: relative; z-index: 1; display: block; margin-top: 24px; color: #8e99a3; font-size: 11px; }
 
-.subscriptions-content { padding-top: 88px !important; }
+.subscriptions-content { padding-top: 112px !important; }
+.subscriptions-content .info-page-header { margin-bottom: 32px; }
 .subscriptions-section-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 420px); align-items: end; gap: 64px; margin-bottom: 48px; }
 .subscriptions-section-head h2, .subscriptions-note h2 { max-width: 680px; margin: 0; color: #17202a; font-size: clamp(32px, 3.7vw, 48px); font-weight: 500; line-height: 1.1; letter-spacing: -.025em; }
 .subscriptions-section-head > p, .subscriptions-note > p { margin: 0; color: #68717a; font-size: 15px; line-height: 1.65; }
@@ -12624,7 +12826,8 @@ img, svg, video, canvas, audio, iframe, embed, object {
   .subscriptions-hero-copy > p { margin-top: 20px; font-size: 16px; line-height: 1.55; }
   .membership-pass { padding: 22px; border-radius: 14px; }
   .membership-pass-route { padding: 24px 4px 20px; }
-  .subscriptions-content { padding-top: 56px !important; }
+  .subscriptions-content { padding-top: 88px !important; }
+  .subscriptions-content .info-page-header { margin-bottom: 24px; }
   .active-subscription-card { margin-bottom: 56px; padding: 24px 20px; }
   .active-subscription-main { align-items: stretch; flex-direction: column; gap: 24px; }
   .active-subscription-meta { flex-direction: column; gap: 10px; }

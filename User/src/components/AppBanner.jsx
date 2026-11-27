@@ -11,7 +11,7 @@ export default function AppBanner({ onOpenAppModal }) {
         <div className="app-store-buttons">
           <GooglePlayButton size="md" />
           <AppStoreButton size="md" />
-          <GalaxyStoreButton size="md" />
+          <GalaxyStoreButton size="md" className="cd-app-banner-galaxy" />
         </div>
       </div>
       <div className="cd-app-banner-art" aria-hidden="true">

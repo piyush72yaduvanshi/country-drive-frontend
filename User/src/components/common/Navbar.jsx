@@ -28,7 +28,7 @@ export default function Navbar({ onOpenSearch }) {
     let isMounted = true;
     const fetchUnread = async () => {
       try {
-        const count = await notificationService.getUnreadCount();
+        const count = await notificationService.getUnreadCount(isAuthenticated);
         if (isMounted) setUnreadCount(count);
       } catch (err) {
         // Silently handle

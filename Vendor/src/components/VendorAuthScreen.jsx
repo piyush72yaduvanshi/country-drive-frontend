@@ -38,7 +38,7 @@ export default function VendorAuthScreen({ onAuthSuccess, sessionError = '', ini
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
+  const [visiblePasswordField, setVisiblePasswordField] = useState(null);
   const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
   const [countdown, setCountdown] = useState(0);
@@ -67,6 +67,7 @@ export default function VendorAuthScreen({ onAuthSuccess, sessionError = '', ini
   };
 
   const changeMode = (nextMode) => {
+    setVisiblePasswordField(null);
     setMode(nextMode);
     setOtp('');
     setCountdown(0);
@@ -305,7 +306,10 @@ export default function VendorAuthScreen({ onAuthSuccess, sessionError = '', ini
     </div>
   );
 
-  const renderPasswordField = (label, value, setValue, autoComplete = 'new-password') => (
+  const renderPasswordField = (label, value, setValue, autoComplete = 'new-password') => {
+    const fieldKey = `${mode}:${label}`;
+    const showPassword = visiblePasswordField === fieldKey;
+    return (
     <div>
       <label className={labelClass} htmlFor={`vendor-${label.toLowerCase().replace(/\s/g, '-')}`}>{label}</label>
       <div className="relative">
@@ -324,15 +328,16 @@ export default function VendorAuthScreen({ onAuthSuccess, sessionError = '', ini
         />
         <button
           type="button"
-          onClick={() => setShowPassword((value) => !value)}
-          className="absolute right-3 top-2.5 rounded-lg p-1 text-slate-500 hover:text-orange-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500"
-          aria-label={showPassword ? 'Hide password' : 'Show password'}
+          onClick={() => setVisiblePasswordField(showPassword ? null : fieldKey)}
+          className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-lg text-slate-600 hover:text-orange-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500"
+          aria-label={`${showPassword ? 'Hide' : 'Show'} ${label.toLowerCase()}`}
         >
           {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
         </button>
       </div>
     </div>
-  );
+    );
+  };
 
   return (
     <main className="flex min-h-screen w-full items-center justify-center bg-gradient-to-br from-orange-50 via-white to-amber-50 px-4 py-8">
