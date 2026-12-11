@@ -2,6 +2,15 @@
 // Comprehensive Vendor API client connected to real Fastify backend endpoints
 
 const API_BASE = '/api/v1';
+export const VENDOR_SESSION_EXPIRED = 'vendor-session-expired';
+let globalRetryAt = 0;
+
+function rateLimitError(retryAfterMs: number) {
+  return Object.assign(
+    new Error(`Too many requests. Please try again in ${Math.ceil(retryAfterMs / 1000)} seconds.`),
+    { status: 429, retryAfterMs },
+  );
+}
 
 function normalizePhone(phone: string): string {
   const digits = phone.replace(/\D/g, '');
@@ -33,9 +42,10 @@ export function setStoredCsrfToken(csrfToken: string | null): void {
   }
 }
 
-export function setStoredToken(token: string | null): void {
+export function setStoredToken(token: string | null, csrfToken: string | null = null): void {
   if (typeof window !== 'undefined') {
     if (token) {
+      setStoredCsrfToken(csrfToken);
       localStorage.setItem('vendor_token', token);
     } else {
       localStorage.removeItem('vendor_token');
@@ -46,6 +56,7 @@ export function setStoredToken(token: string | null): void {
 
 // Request helper with automatic bearer token & CSRF token attachment & error formatting
 async function request(endpoint: string, options: RequestInit = {}): Promise<any> {
+  if (globalRetryAt > Date.now()) throw rateLimitError(globalRetryAt - Date.now());
   const token = getStoredToken();
   const csrfToken = getStoredCsrfToken();
   const method = (options.method || 'GET').toUpperCase();
@@ -70,16 +81,28 @@ async function request(endpoint: string, options: RequestInit = {}): Promise<any
 
   const data = await response.json().catch(() => null);
 
-  // Automatically capture and store CSRF token if returned by backend
-  if (data?.csrfToken || data?.data?.csrfToken) {
-    setStoredCsrfToken(data?.csrfToken || data?.data?.csrfToken);
-  }
-
   if (!response.ok) {
+    const code = data?.error?.code;
+    const invalidCsrf = ['CSRF_TOKEN_MISSING', 'CSRF_TOKEN_NOT_FOUND', 'CSRF_TOKEN_INVALID'].includes(code);
+    const expiredSession = response.status === 401 &&
+      (endpoint === '/auth/me' || !endpoint.startsWith('/auth/'));
+    if ((expiredSession || invalidCsrf) && token && token === getStoredToken()) {
+      setStoredToken(null);
+      window.dispatchEvent(new Event(VENDOR_SESSION_EXPIRED));
+    }
     const errorMsg = data?.message || `Request to ${endpoint} failed with status ${response.status}`;
     const err: any = new Error(errorMsg);
     err.status = response.status;
     err.data = data;
+    if (response.status === 429) {
+      const retryAfter = Number(response.headers.get('Retry-After'));
+      const retryAfterMs = Number(data?.retryAfter);
+      err.retryAfterMs = retryAfter > 0 ? retryAfter * 1000 : retryAfterMs > 0 ? retryAfterMs : 60_000;
+      if (data?.message === 'Rate limit exceeded. Please try again later.') {
+        globalRetryAt = Date.now() + err.retryAfterMs;
+        throw rateLimitError(err.retryAfterMs);
+      }
+    }
     throw err;
   }
 
@@ -87,6 +110,10 @@ async function request(endpoint: string, options: RequestInit = {}): Promise<any
 }
 
 export const vendorApi = {
+  async getRecurringBookings(page = 1) {
+    return request(`/owner/recurring-bookings?page=${page}`);
+  },
+
   // ==========================================
   // REAL AUTHENTICATION & PROFILE
   // ==========================================
@@ -105,7 +132,7 @@ export const vendorApi = {
     });
 
     if (data?.token) {
-      setStoredToken(data.token);
+      setStoredToken(data.token, data.csrfToken ?? null);
     }
 
     return data;
@@ -137,7 +164,7 @@ export const vendorApi = {
     });
 
     if (regData?.token) {
-      setStoredToken(regData.token);
+      setStoredToken(regData.token, regData.csrfToken ?? null);
 
       // If business / fleet name provided, update host profile
       if (payload.businessName?.trim()) {
@@ -1017,7 +1044,7 @@ export const vendorApi = {
   /**
    * Create a new support ticket: POST /api/v1/support/tickets
    */
-  async createSupportTicket(payload: { subject: string; description: string; category?: string; priority?: string }) {
+  async createSupportTicket(payload: { subject: string; description: string; category?: string; priority?: string; bookingId?: string }) {
     return request('/support/tickets', {
       method: 'POST',
       body: JSON.stringify({
@@ -1025,6 +1052,7 @@ export const vendorApi = {
         description: payload.description,
         category: payload.category || 'GENERAL_INQUIRY',
         priority: payload.priority || 'MEDIUM',
+        bookingId: payload.bookingId,
       }),
     });
   },

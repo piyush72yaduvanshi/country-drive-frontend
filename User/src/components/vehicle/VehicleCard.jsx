@@ -1,15 +1,102 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Star, Users, Fuel, Settings, ArrowRight, Heart, MapPin } from 'lucide-react';
+import { Star, Users, Fuel, Settings, ArrowRight, ChevronLeft, ChevronRight, Heart, MapPin } from 'lucide-react';
 import { useWishlist } from '../../context/WishlistContext';
 import VehicleImage from './VehicleImage';
+import { getVehicleImage, normalizeMediaUrl } from '../../services/vehicleService';
+
+function VehicleCardGallery({ vehicle, hovered }) {
+  const photos = [...new Set([
+    getVehicleImage(vehicle),
+    ...[vehicle.media, vehicle.allMedia, vehicle.images, vehicle.photos]
+      .flatMap((items) => Array.isArray(items) ? items : [])
+      .filter((item) => item && (typeof item === 'string' || (item.mediaType || item.type || 'IMAGE') === 'IMAGE'))
+      .map((item) => typeof item === 'string' ? item : item.fileUrl || item.url || item.thumbnailUrl),
+  ].filter(Boolean).map(normalizeMediaUrl).filter(Boolean))];
+  const [index, setIndex] = useState(0);
+  const touchStart = useRef(null);
+  const swiped = useRef(false);
+  const count = photos.length;
+  const active = index % (count || 1);
+
+  useEffect(() => {
+    if (!hovered || count < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = window.setInterval(() => setIndex((previous) => (previous + 1) % count), 2400);
+    return () => window.clearInterval(timer);
+  }, [hovered, count]);
+
+  return (
+    <div className="vehicle-card-gallery">
+      <Link
+        to={`/vehicles/${vehicle.id}`}
+        className="vehicle-card-image-box"
+        onTouchStart={(event) => {
+          swiped.current = false;
+          const touch = event.touches[0];
+          touchStart.current = { x: touch.clientX, y: touch.clientY };
+        }}
+        onTouchEnd={(event) => {
+          const start = touchStart.current;
+          touchStart.current = null;
+          if (count < 2 || !start) return;
+          const touch = event.changedTouches[0];
+          const distance = touch.clientX - start.x;
+          if (Math.abs(distance) < 30 || Math.abs(distance) <= Math.abs(touch.clientY - start.y)) return;
+          swiped.current = true;
+          setIndex((previous) => (previous + count + (distance < 0 ? 1 : -1)) % count);
+        }}
+        onClick={(event) => {
+          if (swiped.current && event.detail > 0) event.preventDefault();
+          swiped.current = false;
+        }}
+      >
+        <VehicleImage
+          key={photos[active]}
+          vehicle={vehicle}
+          src={photos[active]}
+          alt={vehicle.name}
+          className="vehicle-card-img"
+          loading="lazy"
+        />
+      </Link>
+      {count > 1 && (
+        <>
+          <div className="vehicle-card-photo-arrows">
+            <button type="button" aria-label="Previous photo" onClick={() => setIndex((active + count - 1) % count)}>
+              <ChevronLeft size={18} />
+            </button>
+            <button type="button" aria-label="Next photo" onClick={() => setIndex((active + 1) % count)}>
+              <ChevronRight size={18} />
+            </button>
+          </div>
+        <div className="vehicle-card-photo-dots" role="group" aria-label="Vehicle photos">
+          {photos.map((photo, photoIndex) => (
+            <button
+              key={photo}
+              type="button"
+              aria-label={`Show photo ${photoIndex + 1} of ${count}`}
+              aria-pressed={photoIndex === active}
+              onClick={() => setIndex(photoIndex)}
+            />
+          ))}
+        </div>
+        </>
+      )}
+    </div>
+  );
+}
 
 export default function VehicleCard({ vehicle, onBookNow }) {
   const { isInWishlist, toggleWishlist } = useWishlist();
   const isFavorite = isInWishlist(vehicle.id);
+  const [hovered, setHovered] = useState(false);
 
   return (
-    <article className="vehicle-card-v2">
+    <article
+      className="vehicle-card-v2"
+      onPointerEnter={(event) => setHovered(event.pointerType === 'mouse')}
+      onPointerLeave={() => setHovered(false)}
+    >
       <div className="vehicle-card-badge-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
           <span className="vehicle-fuel-badge">{vehicle.fuel}</span>
@@ -68,14 +155,7 @@ export default function VehicleCard({ vehicle, onBookNow }) {
         </div>
       </div>
 
-      <Link to={`/vehicles/${vehicle.id}`} className="vehicle-card-image-box">
-        <VehicleImage
-          vehicle={vehicle}
-          alt={vehicle.name}
-          className="vehicle-card-img"
-          loading="lazy"
-        />
-      </Link>
+      <VehicleCardGallery key={vehicle.id} vehicle={vehicle} hovered={hovered} />
 
       <div className="vehicle-card-content">
         <div className="vehicle-card-type-row">

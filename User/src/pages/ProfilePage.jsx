@@ -142,6 +142,8 @@ export default function ProfilePage() {
   const [addMoneyModal, setAddMoneyModal] = useState(false);
   const [addAmount, setAddAmount] = useState('1000');
   const [addingMoney, setAddingMoney] = useState(false);
+  const [pendingWalletPayment, setPendingWalletPayment] = useState(null);
+  const [walletVerificationError, setWalletVerificationError] = useState('');
   const [withdrawModal, setWithdrawModal] = useState(false);
   const [withdrawAmount, setWithdrawAmount] = useState('');
   const [withdrawing, setWithdrawing] = useState(false);
@@ -173,41 +175,69 @@ export default function ProfilePage() {
     }
   }, [activeTab, isAuthenticated, loadWalletData]);
 
+  const verifyWalletPayment = async (payment) => {
+    setAddingMoney(true);
+    setWalletVerificationError('');
+    try {
+      const result = await walletService.verifyPayment(payment);
+      if (result?.wallet?.balance != null) {
+        setWallet((previous) => ({ ...previous, ...result.wallet }));
+      }
+      setPendingWalletPayment(null);
+      setAddMoneyModal(false);
+      showToast('Payment verified and wallet updated.', 'success');
+      await loadWalletData();
+    } catch (err) {
+      setWalletVerificationError(err.message || 'The wallet server could not verify this payment.');
+    } finally {
+      setAddingMoney(false);
+    }
+  };
+
   const handleAddMoney = async (e) => {
     e.preventDefault();
     const amt = Number(addAmount);
-    if (!amt || amt < 100 || amt > 50000) {
+    if (addingMoney) return;
+    if (pendingWalletPayment) {
+      await verifyWalletPayment(pendingWalletPayment);
+      return;
+    }
+    if (!Number.isFinite(amt) || amt < 100 || amt > 50000) {
       showToast('Please enter an amount between ₹100 and ₹50,000', 'error');
       return;
     }
+    let checkoutOpened = false;
     try {
       setAddingMoney(true);
       const order = await walletService.addMoney(amt);
+      if (order.isMock || !order.orderId || !order.razorpayKeyId || order.razorpayKeyId.includes('mock')) {
+        throw new Error('Wallet checkout is unavailable. Please try again later.');
+      }
       if (!window.Razorpay) {
         throw new Error('Payment gateway could not be loaded. Please refresh the page and try again.');
+      }
+      const amountInPaise = Number(order.amountInPaise ?? Math.round(Number(order.amount) * 100));
+      if (!Number.isSafeInteger(amountInPaise) || amountInPaise <= 0) {
+        throw new Error('The payment order returned an invalid amount.');
       }
       const rzp = new window.Razorpay({
         key: order.razorpayKeyId,
         // Wallet API returns rupees; Razorpay Checkout expects the smallest
         // currency unit (paise). The previous value caused an order mismatch.
-        amount: Number(order.amountInPaise) || Math.round(Number(order.amount) * 100),
+        amount: amountInPaise,
         currency: order.currency || 'INR',
         name: 'CountryDrive Wallet',
         description: 'Add money to CountryDrive wallet',
         order_id: order.orderId,
+        modal: { ondismiss: () => setAddingMoney(false) },
         handler: async (response) => {
-          try {
-            await walletService.verifyPayment({
-              razorpayOrderId: response.razorpay_order_id,
-              razorpayPaymentId: response.razorpay_payment_id,
-              razorpaySignature: response.razorpay_signature,
-            });
-            showToast(`₹${amt.toLocaleString('en-IN')} added to your wallet!`, 'success');
-            setAddMoneyModal(false);
-            loadWalletData();
-          } catch (vErr) {
-            showToast(vErr.message || 'Payment verification failed', 'error');
-          }
+          const payment = {
+            razorpayOrderId: order.orderId,
+            razorpayPaymentId: response.razorpay_payment_id,
+            razorpaySignature: response.razorpay_signature,
+          };
+          setPendingWalletPayment(payment);
+          await verifyWalletPayment(payment);
         },
         theme: { color: '#D95F00' },
       });
@@ -215,10 +245,11 @@ export default function ProfilePage() {
         showToast(response.error?.description || 'Wallet payment failed. Please try again.', 'error');
       });
       rzp.open();
+      checkoutOpened = true;
     } catch (err) {
-      showToast(err.message || 'Failed to initiate payment', 'error');
+      showToast(`Wallet checkout could not start. ${err.message || 'Please try again.'}`, 'error');
     } finally {
-      setAddingMoney(false);
+      if (!checkoutOpened) setAddingMoney(false);
     }
   };
 
@@ -757,6 +788,12 @@ export default function ProfilePage() {
                 </div>
 
                 <form onSubmit={handleAddMoney}>
+                  {pendingWalletPayment && (
+                    <p role="status" style={{ marginBottom: 12, color: '#92400e', fontSize: 13 }}>
+                      Payment received by checkout. Retry verification to update your wallet without making another payment.
+                      {walletVerificationError && <span role="alert" style={{ display: 'block', marginTop: 4 }}>{walletVerificationError}</span>}
+                    </p>
+                  )}
                   <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', color: '#334155', marginBottom: '8px' }}>
                     Select or Enter Amount (₹)
                   </label>
@@ -820,7 +857,9 @@ export default function ProfilePage() {
                       className="btn-app"
                       style={{ flex: 2, padding: '12px', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
                     >
-                      <span>{addingMoney ? 'Connecting Gateway...' : `Proceed to Pay ₹${Number(addAmount || 0).toLocaleString('en-IN')}`}</span>
+                      <span>{pendingWalletPayment
+                        ? (addingMoney ? 'Verifying…' : 'Retry verification')
+                        : (addingMoney ? 'Connecting Gateway...' : `Proceed to Pay ₹${Number(addAmount || 0).toLocaleString('en-IN')}`)}</span>
                     </button>
                   </div>
                 </form>

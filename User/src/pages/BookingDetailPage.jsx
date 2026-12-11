@@ -650,15 +650,19 @@ export default function BookingDetailPage() {
 
               <div className="invoice-footer-note">
                 <ShieldCheck size={16} color="#10B981" />
-                <span>Security deposit is released automatically within 24 hours of successful vehicle inspection.</span>
+                <span>The 48-hour security deposit hold starts when the return is completed.</span>
               </div>
 
               {/* Need Help Link */}
               <div style={{ marginTop: '20px', paddingTop: '16px', borderTop: '1px solid #F3F4F6', textAlign: 'center' }}>
                 <Link
-                  to="/support"
+                  to={`/support?ticket=new&bookingId=${encodeURIComponent(booking.id)}`}
                   style={{
-                    color: '#6B7280',
+                    color: 'var(--orange-primary)',
+                    fontWeight: 700,
+                    padding: '8px 12px',
+                    borderRadius: '8px',
+                    background: '#fff4e8',
                     fontSize: '13px',
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -667,7 +671,7 @@ export default function BookingDetailPage() {
                   }}
                 >
                   <HelpCircle size={15} color="var(--orange-primary)" />
-                  Have questions about this trip? Contact Support
+                  Raise Ticket
                 </Link>
               </div>
             </div>

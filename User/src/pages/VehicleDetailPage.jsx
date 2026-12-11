@@ -2,9 +2,9 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { vehicleService } from '../services/vehicleService';
 import { bookingService } from '../services/bookingService';
+import RecurringBookingForm from '../components/vehicle/RecurringBookingForm';
 import { reviewService } from '../services/reviewService';
 import { useAuth } from '../context/AuthContext';
-import ModernDateTimePicker from '../components/common/ModernDateTimePicker';
 import { VehicleDetailSkeleton } from '../components/common/SkeletonCard';
 import VehicleImage from '../components/vehicle/VehicleImage';
 import {
@@ -36,8 +36,6 @@ import {
   CheckCircle2,
   Heart,
   Share2,
-  Calendar,
-  Award
 } from 'lucide-react';
 
 function haversineKm(lat1, lon1, lat2, lon2) {
@@ -52,6 +50,10 @@ function haversineKm(lat1, lon1, lat2, lon2) {
       Math.sin(dLon / 2);
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   return R * c;
+}
+
+function formatLocalDateTime(date) {
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }
 
 export default function VehicleDetailPage() {
@@ -72,7 +74,6 @@ export default function VehicleDetailPage() {
 
   // Booking schedule & drawer state
   const [showEditDrawer, setShowEditDrawer] = useState(false);
-  const [activeDrawerTab, setActiveDrawerTab] = useState('pickup'); // 'pickup' | 'dropoff' | 'hub'
   const [showPriceBreakdown, setShowPriceBreakdown] = useState(true);
   const [showMobileBreakdown, setShowMobileBreakdown] = useState(false);
 
@@ -89,7 +90,7 @@ export default function VehicleDetailPage() {
     const d = new Date();
     d.setHours(d.getHours() + 2);
     d.setMinutes(0);
-    return d.toISOString().slice(0, 16);
+    return formatLocalDateTime(d);
   });
 
   const [endDateTime, setEndDateTime] = useState(() => {
@@ -97,7 +98,7 @@ export default function VehicleDetailPage() {
     d.setDate(d.getDate() + 1);
     d.setHours(d.getHours() + 2);
     d.setMinutes(0);
-    return d.toISOString().slice(0, 16);
+    return formatLocalDateTime(d);
   });
 
   // Calculate rental hours dynamically from startDateTime & endDateTime
@@ -278,13 +279,6 @@ export default function VehicleDetailPage() {
     }
   };
 
-  // Quick duration helper
-  const handleSetQuickDuration = (addedHours) => {
-    const start = new Date(startDateTime);
-    const newEnd = new Date(start.getTime() + addedHours * 60 * 60 * 1000);
-    setEndDateTime(newEnd.toISOString().slice(0, 16));
-  };
-
   // Handle Pickup change and ensure Drop-off remains valid
   const handlePickupChange = (newStart) => {
     setStartDateTime(newStart);
@@ -293,7 +287,7 @@ export default function VehicleDetailPage() {
     if (isNaN(endMs) || endMs <= startMs) {
       // Auto-set drop-off to start + 24 hours
       const autoEnd = new Date(startMs + 24 * 60 * 60 * 1000);
-      setEndDateTime(autoEnd.toISOString().slice(0, 16));
+      setEndDateTime(formatLocalDateTime(autoEnd));
     }
   };
 
@@ -378,167 +372,59 @@ export default function VehicleDetailPage() {
 
   const renderScheduleBox = (isMobile = false) => (
     <div className={isMobile ? 'cd-mobile-schedule-wrap' : 'cd-desktop-schedule-wrap'}>
-      {/* 2-CELL PICK-UP & DROP-OFF BOX */}
-      <div className="cd-schedule-box">
-        <div
-          className="cd-schedule-cell"
-          onClick={() => {
-            setActiveDrawerTab('pickup');
-            setShowEditDrawer(true);
-          }}
-        >
-          <div className="cd-cell-top">
-            <span className="cd-cell-tag">PICK-UP</span>
-            <button
-              type="button"
-              className="cd-cell-edit-btn"
-              onClick={(e) => {
-                e.stopPropagation();
-                setActiveDrawerTab('pickup');
-                setShowEditDrawer(true);
-              }}
-            >
-              Edit
-            </button>
-          </div>
-          <div className="cd-cell-date">{formatPickupDate(startDateObj)}</div>
-          <div className="cd-cell-time">{formatPickupTime(startDateObj)} &bull; {vehicle.city || 'Hub'}</div>
+      <div className="cd-simple-schedule">
+        <div className="cd-simple-schedule-header">
+          <strong>Trip schedule</strong>
+          <button type="button" className="cd-cell-edit-btn"
+            aria-expanded={showEditDrawer} onClick={() => setShowEditDrawer(!showEditDrawer)}>
+            {showEditDrawer ? 'Done' : 'Edit'}
+          </button>
         </div>
-
-        <div
-          className="cd-schedule-cell"
-          onClick={() => {
-            setActiveDrawerTab('dropoff');
-            setShowEditDrawer(true);
-          }}
-        >
-          <div className="cd-cell-top">
-            <span className="cd-cell-tag">DROP-OFF</span>
-            <button
-              type="button"
-              className="cd-cell-edit-btn"
-              onClick={(e) => {
-                e.stopPropagation();
-                setActiveDrawerTab('dropoff');
-                setShowEditDrawer(true);
-              }}
-            >
-              Edit
-            </button>
-          </div>
-          <div className="cd-cell-date">{formatPickupDate(endDateObj)}</div>
-          <div className="cd-cell-time">{formatPickupTime(endDateObj)} &bull; {vehicle.city || 'Hub'}</div>
-        </div>
-      </div>
-
-      {/* INTUITIVE SCHEDULE & DURATION EDIT DRAWER */}
-      {showEditDrawer && (
-        <div className="cd-schedule-drawer">
-          <div className="cd-drawer-top">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <Calendar size={16} color="var(--orange-primary)" />
-              <strong>Adjust Schedule &amp; Pickup Hub</strong>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowEditDrawer(false)}
-              className="cd-drawer-close"
-              title="Close drawer"
-            >
-              <X size={16} />
-            </button>
-          </div>
-
-          {/* Tabs for Pick-up vs Drop-off vs Hub */}
-          <div className="cd-drawer-nav-tabs">
-            <button
-              type="button"
-              className={`cd-drawer-tab-btn ${activeDrawerTab === 'pickup' ? 'active' : ''}`}
-              onClick={() => setActiveDrawerTab('pickup')}
-            >
-              1. Pick-up Date &amp; Time
-            </button>
-            <button
-              type="button"
-              className={`cd-drawer-tab-btn ${activeDrawerTab === 'dropoff' ? 'active' : ''}`}
-              onClick={() => setActiveDrawerTab('dropoff')}
-            >
-              2. Drop-off Date &amp; Time
-            </button>
-            <button
-              type="button"
-              className={`cd-drawer-tab-btn ${activeDrawerTab === 'hub' ? 'active' : ''}`}
-              onClick={() => setActiveDrawerTab('hub')}
-            >
-              3. Pickup Hub
-            </button>
-          </div>
-
-          {/* Tab 1: Pick-up */}
-          {activeDrawerTab === 'pickup' && (
-            <div className="cd-drawer-tab-pane">
-              <ModernDateTimePicker
-                value={startDateTime}
-                onChange={handlePickupChange}
-                label="Select Pick-up Date & Time"
-              />
-            </div>
-          )}
-
-          {/* Tab 2: Drop-off */}
-          {activeDrawerTab === 'dropoff' && (
-            <div className="cd-drawer-tab-pane">
-              <ModernDateTimePicker
-                value={endDateTime}
-                onChange={handleDropoffChange}
-                label="Select Drop-off Date & Time"
-              />
-            </div>
-          )}
-
-          {/* Tab 3: Pickup Hub */}
-          {activeDrawerTab === 'hub' && (
-            <div className="cd-drawer-tab-pane">
-              <label className="cd-field-label">Select Pickup Location / Hub</label>
-              <select
-                value={pickupOption}
-                onChange={(e) => setPickupOption(e.target.value)}
-                className="cd-select-input"
-              >
-                {pickupOptions.map((opt) => (
-                  <option key={opt.id} value={opt.value}>
-                    {opt.label}
-                  </option>
+        {showEditDrawer ? (
+          <div className="cd-simple-schedule-grid">
+            {[
+              { label: 'Pick-up', value: startDateTime, onChange: handlePickupChange },
+              { label: 'Drop-off', value: endDateTime, onChange: handleDropoffChange, minDate: startDateTime.slice(0, 10) },
+            ].map(({ label, value, onChange, minDate }) => {
+              const [date, time] = value.split('T');
+              return (
+                <fieldset key={label} className="cd-schedule-date-row">
+                  <legend>{label}</legend>
+                  <input type="date" aria-label={`${label} date`} value={date} min={minDate}
+                    onChange={(event) => event.target.value && onChange(`${event.target.value}T${time}`)} />
+                  <input type="time" aria-label={`${label} time`} value={time}
+                    onChange={(event) => event.target.value && onChange(`${date}T${event.target.value}`)} />
+                </fieldset>
+              );
+            })}
+            <label className="cd-simple-schedule-hub">
+              Pickup hub
+              <select value={pickupOption} onChange={(event) => setPickupOption(event.target.value)}>
+                {pickupOptions.map((option) => (
+                  <option key={option.id} value={option.value}>{option.label}</option>
                 ))}
               </select>
-            </div>
-          )}
-
-          {/* Quick Duration Buttons Bar */}
-          <div className="cd-quick-duration-bar">
-            <span className="cd-quick-lbl">Quick Durations:</span>
-            <div className="cd-quick-btns-row">
-              <button type="button" onClick={() => handleSetQuickDuration(4)}>+4 hrs</button>
-              <button type="button" onClick={() => handleSetQuickDuration(8)}>+8 hrs</button>
-              <button type="button" onClick={() => handleSetQuickDuration(12)}>+12 hrs</button>
-              <button type="button" onClick={() => handleSetQuickDuration(24)}>+1 Day</button>
-              <button type="button" onClick={() => handleSetQuickDuration(48)}>+2 Days</button>
-              <button type="button" onClick={() => handleSetQuickDuration(72)}>+3 Days</button>
-            </div>
+            </label>
           </div>
-
-          <div className="cd-drawer-calculated-row">
-            <span>Total Duration: <strong>{rentalHours} Hours ({Math.floor(rentalHours / 24)}d {rentalHours % 24}h)</strong></span>
-            <button
-              type="button"
-              onClick={() => setShowEditDrawer(false)}
-              className="cd-btn-apply-drawer"
-            >
-              Done Updating
-            </button>
+        ) : (
+          <div className="cd-simple-schedule-grid">
+            {[
+              ['Pick-up', startDateObj],
+              ['Drop-off', endDateObj],
+            ].map(([label, date]) => (
+              <div key={label}>
+                <span>{label}</span>
+                <strong>{formatPickupDate(date)}</strong>
+                <span>{formatPickupTime(date)}</span>
+              </div>
+            ))}
           </div>
+        )}
+        <div className="cd-simple-schedule-footer">
+          <span>{pickupOptions.find((option) => option.value === pickupOption)?.label || vehicle.city || 'Pickup hub'}</span>
+          <span>{rentalHours} hours</span>
         </div>
-      )}
+      </div>
     </div>
   );
 
@@ -567,26 +453,6 @@ export default function VehicleDetailPage() {
       </div>
 
       <div className="cd-detail-container">
-        {/* ========================================================
-            TOP PROFESSIONAL HOST BANNER (Zoomcar Style)
-            ======================================================== */}
-        <div className="cd-pro-host-strip">
-          <div className="cd-pro-host-left">
-            <Award size={18} color="#FF7A00" />
-            <span>
-              <strong>Professional Host:</strong> 99% fulfillment with verified RC and consistent 5-star trip ratings
-            </span>
-          </div>
-          <button
-            type="button"
-            className="cd-pro-host-btn"
-            onClick={() => scrollToSection('location')}
-          >
-            <span>View Host Details</span>
-            <ChevronRight size={14} />
-          </button>
-        </div>
-
         {/* ========================================================
             MAIN TWO-COLUMN GRID:
             Left Column: Gallery + Specs + Tab Sections
@@ -994,7 +860,7 @@ export default function VehicleDetailPage() {
                     <span className="cd-tag cd-tag-navy">Direct Bank / UPI Refund</span>
                   </div>
                   <p className="cd-policy-desc">
-                    The ₹{securityDeposit.toLocaleString('en-IN')} security deposit is released within 24-48 hours after vehicle return
+                    The ₹{securityDeposit.toLocaleString('en-IN')} security deposit is held for 48 hours after the return is completed.
                     and safety handover check directly into your original payment source.
                   </p>
                 </div>
@@ -1077,7 +943,7 @@ export default function VehicleDetailPage() {
               {/* Refundable Deposit Notice */}
               <div className="cd-refund-notice-pill">
                 <Info size={14} color="#1E40AF" />
-                <span>₹{securityDeposit.toLocaleString('en-IN')} security deposit is 100% refunded within 24-48 hours after return.</span>
+                <span>₹{securityDeposit.toLocaleString('en-IN')} security deposit is held for 48 hours after the return is completed.</span>
               </div>
 
               {/* ======================================================
@@ -1157,6 +1023,10 @@ export default function VehicleDetailPage() {
                   <span>Proceed to Reserve</span>
                   <ArrowRight size={18} />
                 </button>
+              )}
+
+              {isAuthenticated && vehicle.availabilityType !== 'WITH_DRIVER_ONLY' && (
+                <RecurringBookingForm key={vehicle.id} vehicleId={vehicle.id} />
               )}
 
               {/* Trust Footer */}

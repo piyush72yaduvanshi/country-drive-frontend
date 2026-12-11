@@ -24,6 +24,8 @@ export default function AuthModal({ onClose }) {
     return '';
   });
   const [password, setPassword] = useState('');
+  const [loginIdentifier, setLoginIdentifier] = useState('');
+  const [email, setEmail] = useState('');
   const [visiblePasswordMode, setVisiblePasswordMode] = useState(null);
   const showPassword = visiblePasswordMode === mode;
 
@@ -55,8 +57,8 @@ export default function AuthModal({ onClose }) {
     return () => clearTimeout(timer);
   }, [resendTimer]);
 
-  const getCleanedPhone = () => {
-    const raw = phone.replace(/\D/g, '');
+  const getCleanedPhone = (value = phone) => {
+    const raw = value.replace(/\D/g, '');
     if (raw.length < 10) return null;
     return raw.startsWith('91') && raw.length > 10
       ? `+${raw}`
@@ -94,9 +96,15 @@ export default function AuthModal({ onClose }) {
     e.preventDefault();
     setErrorMessage('');
 
-    const fullPhone = getCleanedPhone();
-    if (!fullPhone) {
-      setErrorMessage('Please enter a valid 10-digit mobile number');
+    const identifier = loginIdentifier.trim();
+    const emailLogin = mode === 'login' && /[^\d+()\s-]/.test(identifier);
+    if (emailLogin && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)) {
+      setErrorMessage('Please enter a valid email address');
+      return;
+    }
+    const fullPhone = emailLogin ? null : getCleanedPhone(mode === 'login' ? identifier : phone);
+    if (!emailLogin && !fullPhone) {
+      setErrorMessage(mode === 'login' ? 'Enter a valid email address or mobile number' : 'Please enter a valid 10-digit mobile number');
       return;
     }
 
@@ -104,14 +112,20 @@ export default function AuthModal({ onClose }) {
       setSubmitting(true);
 
       if (mode === 'login') {
-        const loginRes = await login({ phone: fullPhone, password });
+        const loginRes = await login(emailLogin ? { email: identifier, password } : { phone: fullPhone, password });
         const loggedInUser = loginRes.user || loginRes;
 
         // Strict verification enforcement: Check if user requires OTP verification
         if (!loggedInUser.isPhoneVerified) {
+          const verificationPhone = loggedInUser.phone || fullPhone;
+          if (!verificationPhone) {
+            setErrorMessage('A mobile number is required to verify this account.');
+            return;
+          }
+          setPhone(verificationPhone.replace(/^\+91/, ''));
           showToast('Account phone number is not yet verified. Please enter the OTP to activate your account.', 'warning');
           setMode('verify-otp');
-          await handleSendOtp(fullPhone);
+          await handleSendOtp(verificationPhone);
           return;
         }
 
@@ -119,7 +133,7 @@ export default function AuthModal({ onClose }) {
         onClose();
       } else if (mode === 'register') {
         // Register customer account in backend
-        await register({ phone: fullPhone, password, name, role: 'CUSTOMER' });
+        await register({ phone: fullPhone, email: email.trim(), password, name, role: 'CUSTOMER' });
         
         // Immediately trigger OTP generation and enforce verification before session activation
         setMode('verify-otp');
@@ -258,7 +272,25 @@ export default function AuthModal({ onClose }) {
             </div>
           )}
 
-          {mode !== 'verify-otp' && (
+          {mode === 'login' && (
+            <div className="auth-input-group">
+              <label htmlFor="auth-login-identifier">Email or mobile number</label>
+              <div className="phone-input-wrap">
+                <input id="auth-login-identifier" autoComplete="username" autoCapitalize="none" value={loginIdentifier} onChange={(e) => setLoginIdentifier(e.target.value)} required />
+              </div>
+            </div>
+          )}
+
+          {mode === 'register' && (
+            <div className="auth-input-group">
+              <label htmlFor="auth-register-email">Email (optional)</label>
+              <div className="phone-input-wrap">
+                <input id="auth-register-email" type="email" autoComplete="email" maxLength={320} value={email} onChange={(e) => setEmail(e.target.value)} />
+              </div>
+            </div>
+          )}
+
+          {(mode === 'register' || mode === 'forgot') && (
             <div className="auth-input-group">
               <label>
                 <Smartphone size={14} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '4px' }} />

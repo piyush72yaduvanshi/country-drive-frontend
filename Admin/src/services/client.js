@@ -6,6 +6,7 @@
 
 const TOKEN_KEY = 'cd_admin_token';
 const USER_KEY = 'cd_admin_user';
+const CSRF_KEY = 'cd_admin_csrf_token';
 
 export const getStoredToken = () => {
   try {
@@ -15,9 +16,13 @@ export const getStoredToken = () => {
   }
 };
 
-export const setStoredAuth = (token, user) => {
+export const setStoredAuth = (token, user, csrfToken) => {
   try {
-    if (token) localStorage.setItem(TOKEN_KEY, token);
+    if (token) {
+      if (csrfToken) localStorage.setItem(CSRF_KEY, csrfToken);
+      else localStorage.removeItem(CSRF_KEY);
+      localStorage.setItem(TOKEN_KEY, token);
+    }
     if (user) localStorage.setItem(USER_KEY, JSON.stringify(user));
   } catch (err) {
     console.error('Error saving auth tokens to localStorage', err);
@@ -37,6 +42,7 @@ export const clearStoredAuth = () => {
   try {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
+    localStorage.removeItem(CSRF_KEY);
   } catch (err) {
     console.error('Error clearing auth from localStorage', err);
   }
@@ -83,12 +89,22 @@ export async function apiRequest(endpoint, {
   signal,
 } = {}) {
   const token = getStoredToken();
+  const isWrite = !['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase());
+  let csrfToken = null;
+  if (token && isWrite) {
+    try {
+      csrfToken = localStorage.getItem(CSRF_KEY);
+    } catch {
+      // Storage can be unavailable in restricted browser contexts.
+    }
+  }
   const url = `${BASE_URL}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}${buildQueryString(params)}`;
 
   const requestHeaders = {
     'Accept': 'application/json',
     ...(body ? { 'Content-Type': 'application/json' } : {}),
     ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+    ...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {}),
     ...headers,
   };
 
@@ -117,6 +133,10 @@ export async function apiRequest(endpoint, {
       let errorMessage = json?.message || json?.error?.message || `HTTP error ${response.status}: ${response.statusText}`;
       const errorCode = json?.error?.code || `HTTP_${response.status}`;
       const errorDetails = json?.error?.details || json?.details || json;
+
+      if (['CSRF_TOKEN_MISSING', 'CSRF_TOKEN_NOT_FOUND', 'CSRF_TOKEN_INVALID'].includes(errorCode)) {
+        throw new ApiError('Sign out and sign in again to refresh your Admin security token, then retry.', response.status, errorCode, errorDetails);
+      }
 
       // Extract Zod / field-level validation messages if available
       if (Array.isArray(errorDetails) && errorDetails.length > 0) {

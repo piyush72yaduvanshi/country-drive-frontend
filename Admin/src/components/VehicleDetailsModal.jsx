@@ -328,6 +328,11 @@ export const VehicleDetailsModal = ({
                 <span>{verifyAction === 'APPROVE' ? 'Confirm Vehicle Verification' : 'Reject Vehicle Listing'}</span>
                 <button onClick={() => setShowVerifyDialog(false)} className="text-[#8ba398] hover:text-white">✕</button>
               </div>
+              <dl className="grid gap-2 rounded-lg border border-[#1c3229] p-3 text-xs sm:grid-cols-3">
+                <div><dt className="text-[#8ba398]">Host</dt><dd className="text-white">{details.ownerName || 'Unavailable'}</dd></div>
+                <div><dt className="text-[#8ba398]">Phone</dt><dd className="text-white">{details.ownerPhone || 'Unavailable'}</dd></div>
+                <div><dt className="text-[#8ba398]">Email</dt><dd className="break-words text-white">{details.ownerEmail || 'Unavailable'}</dd></div>
+              </dl>
               {verifyAction === 'REJECT' ? (
                 <div>
                   <label className="block text-[#8ba398] text-[11px] mb-1">Rejection Reason *</label>
@@ -714,7 +719,7 @@ export const VehicleDetailsModal = ({
                 </div>
                 <div>
                   <span className="text-[#577064] text-[10px] block uppercase font-bold">Email Address</span>
-                  <span className="text-white">{details.ownerEmail || 'host@countrydrive.com'}</span>
+                  <span className="text-white">{details.ownerEmail || 'Unavailable'}</span>
                 </div>
                 <div>
                   <span className="text-[#577064] text-[10px] block uppercase font-bold">Host Business Type</span>

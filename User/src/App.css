@@ -220,6 +220,64 @@
 
 .mobile-bottom-nav { display: none; }
 
+.customer-recurring-bookings {
+  margin-top: 20px;
+  padding: clamp(14px, 3vw, 24px);
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.customer-recurring-bookings h2 {
+  font-size: 18px;
+  margin-bottom: 8px;
+}
+
+.customer-recurring-bookings article {
+  border-top: 1px solid #e2e8f0;
+  padding: 12px 0;
+}
+
+.customer-recurring-bookings p {
+  color: #475569;
+  font-size: 14px;
+}
+
+.customer-recurring-bookings button {
+  margin: 8px 8px 0 0;
+  padding: 6px 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  color: #9a4600;
+}
+
+.customer-recurring-bookings summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.recurring-booking-form {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.recurring-booking-form label {
+  display: grid;
+  gap: 3px;
+  font-size: 13px;
+}
+
+.recurring-booking-form input,
+.recurring-booking-form select {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font: inherit;
+}
+
 .mobile-drawer-btn {
   display: flex !important;
   width: 100%;
@@ -469,6 +527,101 @@
   max-width: 100%;
   object-fit: contain;
   transition: transform 0.3s ease;
+}
+
+.vehicle-card-gallery {
+  position: relative;
+  min-width: 0;
+}
+
+.vehicle-card-photo-arrows {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .vehicle-card-photo-dots,
+  .vehicle-card-photo-arrows {
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity .2s ease-out;
+  }
+
+  .vehicle-card-v2:hover .vehicle-card-photo-dots,
+  .vehicle-card-v2:focus-within .vehicle-card-photo-dots,
+  .vehicle-card-v2:hover .vehicle-card-photo-arrows,
+  .vehicle-card-v2:focus-within .vehicle-card-photo-arrows {
+    visibility: visible;
+    opacity: 1;
+  }
+
+  .vehicle-card-photo-arrows {
+    position: absolute;
+    inset: 0 4px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+
+  .vehicle-card-photo-arrows button {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid #e2e8f0;
+    border-radius: 50%;
+    background: #fff;
+    color: #17202a;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .vehicle-card-gallery img.vehicle-card-img {
+    animation: vehicle-card-photo-in .32s ease-out;
+  }
+}
+
+@keyframes vehicle-card-photo-in {
+  from { opacity: .35; transform: translateX(5px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.vehicle-card-gallery .vehicle-card-image-box {
+  touch-action: pan-y pinch-zoom;
+}
+
+.vehicle-card-photo-dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+.vehicle-card-photo-dots button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.vehicle-card-photo-dots button::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #94a3b8;
+}
+
+.vehicle-card-photo-dots button[aria-pressed="true"]::before {
+  background: #d95f00;
 }
 
 .vehicle-image-unavailable {
@@ -2714,7 +2867,7 @@
 
 @media (max-width: 992px) {
   .cd-detail-container {
-    padding: 0 12px 100px !important;
+    padding: 0 12px 20px !important;
     width: 100% !important;
     max-width: 100% !important;
     box-sizing: border-box !important;
@@ -3675,24 +3828,16 @@
    RIGHT COLUMN: STICKY RESERVATION & PRICING WIDGET
    ======================================================== */
 .cd-detail-right-col {
-  position: relative;
-  height: 100%;
+  min-width: 0;
+  align-self: start;
 }
 
 .cd-sticky-booking-widget {
-  position: -webkit-sticky;
-  position: sticky;
-  top: 86px;
   background: #FFFFFF;
   border: 1px solid #E2E8F0;
   border-radius: 20px;
   padding: 22px;
   box-shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
-  z-index: 30;
-  max-height: calc(100vh - 100px);
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: #E2E8F0 transparent;
 }
 
 .cd-widget-top-info {
@@ -3821,6 +3966,87 @@
 }
 
 /* Intuitive Schedule & Duration Edit Drawer */
+.cd-simple-schedule {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.cd-simple-schedule-header,
+.cd-simple-schedule-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cd-simple-schedule-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 156px), 1fr));
+  gap: 10px;
+  margin-block: 8px 10px;
+}
+
+.cd-simple-schedule-grid > div,
+.cd-simple-schedule-grid label {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.cd-simple-schedule-grid span,
+.cd-simple-schedule-footer {
+  color: #475569;
+  font-size: 12px;
+}
+
+.cd-simple-schedule-grid input,
+.cd-simple-schedule-grid select {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 6px 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #0f172a;
+  font: inherit;
+}
+
+.cd-simple-schedule-hub {
+  grid-column: 1 / -1;
+}
+
+.cd-schedule-date-row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.cd-schedule-date-row legend {
+  margin-bottom: 4px;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cd-simple-schedule-footer {
+  border-top: 1px solid #e2e8f0;
+  padding-top: 8px;
+}
+
+.cd-simple-schedule-footer span:last-child {
+  white-space: nowrap;
+}
+
 .cd-schedule-drawer {
   background: #FFF7ED;
   border: 1px solid #FED7AA;
@@ -4484,7 +4710,8 @@
   }
 
   .cd-vehicle-detail-root {
-    padding-bottom: 90px;
+    min-height: 0;
+    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -8042,7 +8269,7 @@ img, svg, video, canvas, audio, iframe, embed, object {
 /* 12. Vehicles Listing Page (/vehicles) */
 @media (max-width: 900px) {
   .vehicles-page-container {
-    padding-bottom: 120px !important;
+    padding-bottom: 24px !important;
   }
 
   .vehicles-hero-header {

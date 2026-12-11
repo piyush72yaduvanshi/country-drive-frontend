@@ -605,7 +605,14 @@ export default function ActiveRentalPage() {
               /* Return Inspection Form (Ending Odometer + Fuel + Damage Check) */
               <div className="return-card">
                 <h3>Vehicle Return Inspection</h3>
-                <p className="return-subtext">Record final odometer and fuel level upon returning the vehicle to hub.</p>
+                <p className="return-subtext">Record the final odometer and fuel level after dropping off the vehicle.</p>
+                {booking.returnLocation?.name && <p className="return-subtext">Drop-off hub: {booking.returnLocation.name}</p>}
+                {booking.returnLocation?.navigationUrl && (
+                  <p className="return-subtext">
+                    <a href={booking.returnLocation.navigationUrl} target="_blank" rel="noopener noreferrer">Get directions to drop-off</a>
+                  </p>
+                )}
+                <p className="return-subtext">The 48-hour security deposit hold starts when the return is completed.</p>
 
                 <form onSubmit={handleReturnSubmit} className="return-form">
                   <div className="modal-form-group">

@@ -6,7 +6,6 @@ import {
   Building2,
   CheckCircle2,
   Clock,
-  ArrowUpRight,
   Filter,
   Download,
   AlertCircle,
@@ -24,7 +23,7 @@ export default function EarningsTab({ ledger = [], stats, bankDetails }) {
   return (
     <div className="space-y-6">
       {/* 1. Financial Summary Overview Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500">Gross Booking Value</span>
@@ -45,17 +44,6 @@ export default function EarningsTab({ ledger = [], stats, bankDetails }) {
           </div>
           <p className="mt-3 text-xl font-bold text-emerald-900">₹{formatCurrency(stats?.ownerEarnings)}</p>
           <p className="mt-1 text-[11px] text-emerald-600">Requires actual owner-payable / payout records</p>
-        </div>
-
-        <div className="rounded-xl border border-orange-200 bg-orange-50/40 p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#C2410C]">Platform Commission</span>
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-100 text-[#E56A00]">
-              <ArrowUpRight className="h-4 w-4" />
-            </div>
-          </div>
-          <p className="mt-3 text-xl font-bold text-[#102A43]">₹{formatCurrency(stats?.platformCommission)}</p>
-          <p className="mt-1 text-[11px] text-[#FF7A00]">Requires actual commission records</p>
         </div>
 
         <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-5 shadow-sm">
@@ -124,7 +112,7 @@ export default function EarningsTab({ ledger = [], stats, bankDetails }) {
                   <th className="p-4 font-semibold">Type</th>
                   <th className="p-4 font-semibold">Gross Total</th>
                   <th className="p-4 font-semibold text-emerald-700">
-                    Owner Net (80%)
+                    Owner Net
                   </th>
                   <th className="p-4 font-semibold text-[#E56A00]">
                     Platform Fee (20%)

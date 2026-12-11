@@ -36,9 +36,9 @@ export const authService = {
   },
 
   /**
-   * Login with phone and password
+   * Login with email or phone and password
    */
-  async login({ phone, password }) {
+  async login({ phone, email, password }) {
     let normalizedPhone = phone?.trim();
     
     // Auto-add +91 if not present
@@ -56,7 +56,8 @@ export const authService = {
       }
     }
     
-    const res = await apiClient.post('/auth/login', { phone: normalizedPhone, password });
+    const identifier = email ? { email: email.trim() } : { phone: normalizedPhone };
+    const res = await apiClient.post('/auth/login', { ...identifier, password });
     if (res.data?.token && res.data?.user) {
       setStoredAuth(res.data.token, res.data.user, res.data.csrfToken);
     }

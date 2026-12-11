@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import DriverSettings, { driverSettingsPayload, getDriverSettings } from './DriverSettings';
 import {
   X,
   Car,
@@ -31,6 +32,7 @@ export default function AddVehicleModal({ onClose, onAddVehicle }) {
 
   // Zero fabricated defaults. Inputs remain empty until entered by vendor.
   const [formData, setFormData] = useState({
+    ...getDriverSettings(),
     // Step 1: Specs
     make: '',
     model: '',
@@ -200,6 +202,12 @@ export default function AddVehicleModal({ onClose, onAddVehicle }) {
 
     // Step 4 validation
     if (currentStep === 4) {
+      try {
+        driverSettingsPayload(formData);
+      } catch (err) {
+        setError(err.message);
+        return;
+      }
       if (!formData.hourlyRate || Number(formData.hourlyRate) <= 0) {
         setError('Please enter a valid hourly rate greater than 0.');
         return;
@@ -262,6 +270,7 @@ export default function AddVehicleModal({ onClose, onAddVehicle }) {
 
         // Commercials
         hourlyRate: Number(formData.hourlyRate),
+        ...driverSettingsPayload(formData),
         dailyRate: formData.dailyRate ? Number(formData.dailyRate) : undefined,
         securityDeposit: formData.securityDeposit ? Number(formData.securityDeposit) : undefined,
         includedKm: formData.includedKm ? Number(formData.includedKm) : undefined,
@@ -802,6 +811,7 @@ export default function AddVehicleModal({ onClose, onAddVehicle }) {
           {/* STEP 4: Pricing & Commercials */}
           {currentStep === 4 && (
             <div className="space-y-4">
+              <DriverSettings values={formData} onChange={(key, value) => setFormData((previous) => ({ ...previous, [key]: value }))} />
               <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wider flex items-center gap-1.5 pb-1 border-b">
                 <DollarSign size={15} className="text-[#FF7A00]" /> Commercial Rental Rates & Deposit
               </h4>

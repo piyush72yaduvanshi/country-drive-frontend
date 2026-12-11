@@ -22,13 +22,14 @@ import {
 import { vendorApi } from '../lib/api';
 
 export default function VendorReportsAndSupportTab({
+  initialBookingId = null,
   bookings = [],
   ledger = [],
   vehicles = [],
   notifications = [],
   onUpdateNotifications = (_updatedNotifications) => {},
 }) {
-  const [activeSubTab, setActiveSubTab] = useState('REPORTS');
+  const [activeSubTab, setActiveSubTab] = useState('SUPPORT');
 
   // Support Tickets State
   const [tickets, setTickets] = useState([]);
@@ -36,7 +37,8 @@ export default function VendorReportsAndSupportTab({
   const [ticketsError, setTicketsError] = useState('');
 
   const [newTicket, setNewTicket] = useState({ category: 'Booking', subject: '', description: '' });
-  const [showNewTicketModal, setShowNewTicketModal] = useState(false);
+  const [showNewTicketModal, setShowNewTicketModal] = useState(Boolean(initialBookingId));
+  const [ticketBookingId, setTicketBookingId] = useState(initialBookingId);
   const [submittingTicket, setSubmittingTicket] = useState(false);
   const [supportSection, setSupportSection] = useState('TICKETS');
   const [disputes, setDisputes] = useState([]);
@@ -106,10 +108,12 @@ export default function VendorReportsAndSupportTab({
         subject: newTicket.subject,
         description: newTicket.description || newTicket.subject,
         category: newTicket.category,
+        bookingId: ticketBookingId || undefined,
       });
       await fetchTickets();
       setNewTicket({ category: 'Booking', subject: '', description: '' });
       setShowNewTicketModal(false);
+      setTicketBookingId(null);
     } catch (err) {
       alert(err.message || 'Failed to submit ticket');
     } finally {
@@ -503,7 +507,10 @@ export default function VendorReportsAndSupportTab({
                   <div className="flex justify-end gap-2 pt-2">
                     <button
                       type="button"
-                      onClick={() => setShowNewTicketModal(false)}
+                      onClick={() => {
+                        setShowNewTicketModal(false);
+                        setTicketBookingId(null);
+                      }}
                       className="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg font-semibold"
                     >
                       Cancel

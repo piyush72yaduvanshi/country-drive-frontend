@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { vendorApi } from '../lib/api';
+import VendorRecurringBookings from './VendorRecurringBookings';
 import {
   Calendar,
   Search,
@@ -51,6 +52,7 @@ export default function BookingsTab({
   isRefreshing = false,
   onRefresh,
   onOpenInspection,
+  onRaiseTicket,
 }) {
   const bookingList = useMemo(() => Array.isArray(bookings) ? bookings : [], [bookings]);
 
@@ -141,6 +143,7 @@ export default function BookingsTab({
 
   return (
     <div className="space-y-4">
+      <VendorRecurringBookings />
       {/* Header & Stats Bar */}
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-col gap-3 border-b border-slate-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
@@ -529,6 +532,13 @@ export default function BookingsTab({
                         </span>
                       </div>
                     </div>
+
+                    {onRaiseTicket && (
+                      <button type="button" onClick={() => onRaiseTicket(selectedBooking.id)}
+                        className="w-fit rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 text-sm font-semibold text-orange-800">
+                        Raise Ticket
+                      </button>
+                    )}
 
                     {/* Complete Itemized Fare Summary */}
                     <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs space-y-2">

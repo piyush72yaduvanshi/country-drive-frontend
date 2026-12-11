@@ -30,7 +30,7 @@ export const authApi = {
       password,
     });
     if (res?.data?.token) {
-      setStoredAuth(res.data.token, res.data.user);
+      setStoredAuth(res.data.token, res.data.user, res.data.csrfToken);
     }
     return res;
   },

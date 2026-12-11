@@ -220,6 +220,10 @@ export function adaptBackendVehicle(bv) {
     locations: bv.locations || [],
     description: cleanDescription || desc,
     image: mediaImg || null,
+    availabilityType: bv.availabilityType,
+    driverHourlyRate: bv.driverHourlyRate ?? null,
+    driverMinimumHours: bv.driverMinimumHours ?? null,
+    securityDepositWithDriver: bv.securityDepositWithDriver ?? null,
     allMedia: sortedMedia.map((m) => ({
       ...m,
       fileUrl: normalizeMediaUrl(m.fileUrl),

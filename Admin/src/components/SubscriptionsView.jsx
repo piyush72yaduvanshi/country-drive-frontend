@@ -220,7 +220,7 @@ export const SubscriptionsView = () => {
         <div className="bg-[#121e19] border border-[#1c3229] p-3.5 rounded-2xl">
           <span className="text-[10px] text-[#577064] uppercase font-bold block">Active Subscribers</span>
           <span className="text-xl font-bold text-white mt-1 block">
-            {stats?.activeSubscriptions ?? subscriptions.filter((s) => s.status === 'ACTIVE').length}
+            {stats?.overview?.active ?? '—'}
           </span>
           <span className="text-[10px] text-emerald-400">Monthly Pass Holders</span>
         </div>
@@ -230,18 +230,18 @@ export const SubscriptionsView = () => {
           <span className="text-[10px] text-[#8ba398]">Catalog Passes</span>
         </div>
         <div className="bg-[#121e19] border border-[#1c3229] p-3.5 rounded-2xl">
-          <span className="text-[10px] text-[#577064] uppercase font-bold block">MRR Recurring</span>
+          <span className="text-[10px] text-[#577064] uppercase font-bold block">Subscription revenue</span>
           <span className="text-xl font-bold text-purple-400 mt-1 block">
-            ₹{Number(stats?.monthlyRecurringRevenue || 149990).toLocaleString('en-IN')}
+            {stats?.revenue?.totalRevenue != null ? `₹${Number(stats.revenue.totalRevenue).toLocaleString('en-IN')}` : '—'}
           </span>
-          <span className="text-[10px] text-[#8ba398]">Monthly Recurring Revenue</span>
+          <span className="text-[10px] text-[#8ba398]">Successful membership payments</span>
         </div>
         <div className="bg-[#121e19] border border-[#1c3229] p-3.5 rounded-2xl">
-          <span className="text-[10px] text-[#577064] uppercase font-bold block">Total Hours Rented</span>
+          <span className="text-[10px] text-[#577064] uppercase font-bold block">Pending subscriptions</span>
           <span className="text-xl font-bold text-sky-400 mt-1 block">
-            {stats?.totalHoursUsed ?? 1240}h
+            {stats?.overview?.pending ?? '—'}
           </span>
-          <span className="text-[10px] text-[#8ba398]">Through Passes</span>
+          <span className="text-[10px] text-[#8ba398]">Awaiting activation</span>
         </div>
       </div>
 

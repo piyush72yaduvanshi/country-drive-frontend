@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { supportService } from '../services/supportService';
@@ -7,6 +8,8 @@ import { LifeBuoy, Plus, MessageSquare, AlertCircle, CheckCircle2, Clock, Send, 
 export default function SupportPage() {
   const { isAuthenticated, openAuthModal } = useAuth();
   const { showToast } = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const bookingId = searchParams.get('ticket') === 'new' ? searchParams.get('bookingId') : null;
 
   const [activeTab, setActiveTab] = useState('tickets'); // 'tickets' or 'disputes'
   const [tickets, setTickets] = useState([]);
@@ -29,12 +32,17 @@ export default function SupportPage() {
   const [showEvidenceUpload, setShowEvidenceUpload] = useState(false);
 
   // New ticket modal
-  const [newTicketModal, setNewTicketModal] = useState(false);
+  const [newTicketModal, setNewTicketModal] = useState(Boolean(bookingId));
   const [newCategory, setNewCategory] = useState('BOOKING');
   const [newSubject, setNewSubject] = useState('');
   const [newDescription, setNewDescription] = useState('');
   const [newPriority, setNewPriority] = useState('MEDIUM');
   const [submittingTicket, setSubmittingTicket] = useState(false);
+
+  const closeNewTicket = () => {
+    setNewTicketModal(false);
+    if (bookingId) setSearchParams({}, { replace: true });
+  };
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -221,9 +229,10 @@ export default function SupportPage() {
         subject: newSubject,
         description: newDescription,
         priority: newPriority,
+        bookingId,
       });
       showToast('Support ticket created successfully', 'success');
-      setNewTicketModal(false);
+      closeNewTicket();
       setNewSubject('');
       setNewDescription('');
       loadData();
@@ -870,7 +879,7 @@ export default function SupportPage() {
               boxShadow: '0 20px 40px rgba(0,0,0,0.2)',
             }}>
               <h2 style={{ fontSize: '20px', fontWeight: '800', color: '#111827', margin: '0 0 16px 0' }}>
-                Raise a Support Ticket
+                {bookingId ? 'Raise a Ticket for This Booking' : 'Raise a Support Ticket'}
               </h2>
 
               <form onSubmit={handleCreateTicket} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -922,7 +931,7 @@ export default function SupportPage() {
                 <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '10px' }}>
                   <button
                     type="button"
-                    onClick={() => setNewTicketModal(false)}
+                    onClick={closeNewTicket}
                     style={{
                       background: '#F3F4F6',
                       border: 'none',

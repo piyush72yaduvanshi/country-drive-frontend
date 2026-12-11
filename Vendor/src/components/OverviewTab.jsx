@@ -12,7 +12,7 @@ export default function OverviewTab({ stats, bookings, bookingsError = '', onOpe
       {bookingsError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">{bookingsError}</p>}
 
       {/* Metric Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {/* Gross Revenue */}
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-orange-200 hover:shadow-md">
           <div className="mb-3 flex items-center justify-between gap-2">
@@ -43,27 +43,6 @@ export default function OverviewTab({ stats, bookings, bookingsError = '', onOpe
           </div>
           <p className="text-2xl font-bold tracking-tight text-emerald-700">
             ₹{formatINR(stats.ownerEarnings || 0)}
-          </p>
-          <p className="mt-2 text-xs text-slate-500">
-            80% of gross revenue
-          </p>
-        </div>
-
-        {/* Platform Fee */}
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-orange-200 hover:shadow-md">
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Platform commission
-            </span>
-            <div className="rounded-lg bg-orange-50 p-2 text-[#FF7A00]">
-              <Car className="h-4 w-4" />
-            </div>
-          </div>
-          <p className="text-2xl font-bold tracking-tight text-[#E56A00]">
-            ₹{formatINR(stats.platformCommission || 0)}
-          </p>
-          <p className="mt-2 text-xs text-slate-500">
-            20% of gross revenue
           </p>
         </div>
 

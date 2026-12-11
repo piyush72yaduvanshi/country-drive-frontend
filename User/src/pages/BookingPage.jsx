@@ -113,7 +113,12 @@ export default function BookingPage() {
   const [availabilityResult, setAvailabilityResult] = useState(null);
 
   // Step 2: Ride Preference (Self Drive vs Chauffeur / With Driver)
-  const [bookingType, setBookingType] = useState('SELF_DRIVE'); // 'SELF_DRIVE' | 'WITH_DRIVER'
+  const [preferredBookingType, setBookingType] = useState('SELF_DRIVE');
+  const canSelfDrive = vehicle?.availabilityType !== 'WITH_DRIVER_ONLY';
+  const canBookDriver = ['WITH_DRIVER_ONLY', 'BOTH'].includes(vehicle?.availabilityType)
+    && Number(vehicle?.driverHourlyRate) > 0;
+  const bookingType = !canSelfDrive || (canBookDriver && preferredBookingType === 'WITH_DRIVER')
+    ? 'WITH_DRIVER' : 'SELF_DRIVE';
 
   // Step 4: Wallet credits state
   const [useWalletBalance, setUseWalletBalance] = useState(false);
@@ -370,9 +375,9 @@ export default function BookingPage() {
     let driverCharges = 0;
     let chargeableDriverHours = 0;
     if (bookingType === 'WITH_DRIVER') {
-      const minHours = vehicle.driverMinimumHours || 8;
+      const minHours = vehicle.driverMinimumHours ?? 8;
       chargeableDriverHours = Math.max(rentalHours, minHours);
-      driverCharges = Math.round(chargeableDriverHours * Number(vehicle.driverHourlyRate || 100) * 100) / 100;
+      driverCharges = Math.round(chargeableDriverHours * Number(vehicle.driverHourlyRate ?? 0) * 100) / 100;
     }
 
     const platformFee = rawQuote.platformFee || 99;
@@ -381,8 +386,8 @@ export default function BookingPage() {
     const finalTotalAmount = Math.round((subtotalWithDriver + platformFee + taxAmount) * 100) / 100;
 
     const deposit = bookingType === 'WITH_DRIVER'
-      ? (Number(vehicle.securityDepositWithDriver) || 2000)
-      : (Number(rawQuote.securityDeposit) || 3000);
+      ? Number(vehicle.securityDepositWithDriver ?? vehicle.securityDeposit ?? 0)
+      : Number(vehicle.securityDeposit ?? rawQuote.securityDeposit ?? 0);
 
     const finalGrandTotal = Math.round((finalTotalAmount + deposit) * 100) / 100;
     const walletDeduction = useWalletBalance ? Math.min(walletBalance, finalGrandTotal) : 0;
@@ -587,8 +592,16 @@ export default function BookingPage() {
       openAuthModal();
       return;
     }
+    if (!canSelfDrive && !canBookDriver) {
+      showToast('Driver pricing is unavailable for this vehicle.', 'error');
+      return;
+    }
     if (!agreedToTerms) {
       showToast('Please accept the rental terms and conditions', 'warning');
+      return;
+    }
+    if (walletOnlyPayment) {
+      showToast('Choose another payment option before reserving this vehicle.', 'warning');
       return;
     }
 
@@ -630,6 +643,7 @@ export default function BookingPage() {
       showToast('No active booking found to initiate payment.', 'error');
       return;
     }
+    if (walletOnlyPayment) return;
 
     try {
       setPaymentStatus('PROCESSING');
@@ -639,20 +653,11 @@ export default function BookingPage() {
       // Backend returns { orderId, keyId, amount, amountInPaise, currency, wallet, ... }
       const order = orderRes.data || orderRes;
       const razorpayOrderId = order.orderId || order.razorpayOrderId;
-      const totalAmountPaise = Number(order.amountInPaise ?? Math.round(Number(order.amount) * 100));
 
       const razorpayPayable = order.wallet && order.wallet.razorpayAmount !== undefined
         ? Number(order.wallet.razorpayAmount)
         : Number(order.amount);
       const razorpayPayablePaise = Math.round(razorpayPayable * 100);
-
-      // If 100% of the booking was covered by wallet balance
-      if (order.wallet && razorpayPayablePaise === 0) {
-        setPaymentStatus('SUCCESS');
-        showToast('Booking paid in full using CountryDrive Wallet! Ride confirmed.', 'success');
-        setCurrentStep(7);
-        return;
-      }
 
       if (!razorpayOrderId || !Number.isFinite(razorpayPayablePaise) || razorpayPayablePaise <= 0) {
         throw new Error('The payment order response is incomplete. Please try again.');
@@ -732,6 +737,10 @@ export default function BookingPage() {
       return;
     }
     if (currentStep === 2) {
+      if (!canSelfDrive && !canBookDriver) {
+        showToast('Driver pricing is unavailable for this vehicle.', 'error');
+        return;
+      }
       const start = new Date(startDateTime);
       const end = new Date(endDateTime);
       if (start.getTime() < Date.now() - 5 * 60 * 1000) {
@@ -791,6 +800,7 @@ export default function BookingPage() {
     }
     return quote.grandTotal;
   }, [currentStep, paymentOrderAmount, createdBooking, quote.grandTotal, quote.razorpayAmount, useWalletBalance, walletBalance]);
+  const walletOnlyPayment = useWalletBalance && Number(payableTotal) === 0;
 
   if (loading) {
     return (
@@ -836,7 +846,7 @@ export default function BookingPage() {
     3: 'Proceed to Price Breakdown',
     4: 'Continue to Review & Confirm',
     5: submittingBooking ? 'Submitting Reservation...' : 'Confirm & Pay',
-    6: paymentStatus === 'PROCESSING' ? 'Processing Gateway...' : 'Pay with Razorpay / UPI / Card',
+    6: walletOnlyPayment ? 'Wallet-only payment unavailable' : paymentStatus === 'PROCESSING' ? 'Processing Gateway...' : 'Pay with Razorpay / UPI / Card',
   }[currentStep];
 
   return (
@@ -1309,6 +1319,7 @@ export default function BookingPage() {
                   </label>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '14px' }}>
                     {/* Self Drive Option */}
+                    {canSelfDrive && (
                     <div
                       onClick={() => setBookingType('SELF_DRIVE')}
                       style={{
@@ -1344,16 +1355,11 @@ export default function BookingPage() {
                       </span>
                     </div>
 
+                    )}
                     {/* Chauffeur Option */}
+                    {canBookDriver && (
                     <div
-                      onClick={() => {
-                        const isCar = ['car', 'suv', 'sedan', 'luxury'].includes(vehicle?.type?.toLowerCase()) || Boolean(vehicle?.driverHourlyRate);
-                        if (isCar && vehicle?.availabilityType !== 'SELF_DRIVE_ONLY') {
-                          setBookingType('WITH_DRIVER');
-                        } else {
-                          showToast('Professional driver is available on cars and commercial four-wheelers.', 'info');
-                        }
-                      }}
+                      onClick={() => setBookingType('WITH_DRIVER')}
                       style={{
                         padding: '16px 18px',
                         borderRadius: '14px',
@@ -1377,17 +1383,18 @@ export default function BookingPage() {
                           background: bookingType === 'WITH_DRIVER' ? 'var(--orange-primary)' : '#ECFDF5',
                           color: bookingType === 'WITH_DRIVER' ? '#FFFFFF' : '#059669',
                         }}>
-                          {bookingType === 'WITH_DRIVER' ? 'SELECTED' : 'LOW DEPOSIT'}
+                          {bookingType === 'WITH_DRIVER' ? 'SELECTED' : 'SELECT'}
                         </span>
                       </div>
                       <p style={{ margin: '0 0 8px 0', fontSize: '12px', color: '#64748B', lineHeight: '1.4' }}>
-                        Verified chauffeur assigned. Sit back and enjoy the ride without driving fatigue.
+                        Driver service provided by the host.
                       </p>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: '#059669', fontWeight: 700 }}>
-                        <span>Driver: ₹{vehicle?.driverHourlyRate || 100}/hr (Min {vehicle?.driverMinimumHours || 8}h)</span>
-                        <span>Deposit: ₹{vehicle?.securityDepositWithDriver || 2000}</span>
+                        <span>Driver: ₹{Number(vehicle.driverHourlyRate)}/hr (Min {vehicle.driverMinimumHours ?? 8}h)</span>
+                        <span>Deposit: ₹{Number(vehicle.securityDepositWithDriver ?? vehicle.securityDeposit ?? 0)}</span>
                       </div>
                     </div>
+                    )}
                   </div>
                 </div>
 
@@ -1686,7 +1693,7 @@ export default function BookingPage() {
                   {quote.driverCharges > 0 && (
                     <div className="booking-pricing-row" style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 18px', borderBottom: '1px solid #F1F5F9', fontSize: '14px', color: '#334155' }}>
                       <span>
-                        Chauffeur / Driver Charges ({quote.driverHours || rentalHours}h @ ₹{vehicle?.driverHourlyRate || 100}/hr)
+                        Chauffeur / Driver Charges ({quote.driverHours || rentalHours}h @ ₹{Number(vehicle?.driverHourlyRate ?? 0)}/hr)
                       </span>
                       <strong>₹{quote.driverCharges}</strong>
                     </div>
@@ -1717,7 +1724,7 @@ export default function BookingPage() {
 
                   <div className="booking-pricing-row booking-pricing-deposit" style={{ display: 'flex', justifyContent: 'space-between', padding: '14px 18px', borderBottom: '1px solid #F1F5F9', background: '#FEF3C7', fontSize: '14px', color: '#92400E' }}>
                     <span>
-                      Refundable Security Deposit {bookingType === 'WITH_DRIVER' ? '(Reduced with Chauffeur)' : ''}
+                      Refundable Security Deposit
                       <small style={{ display: 'block', fontSize: '11px', color: '#B45309' }}>
                         100% refunded to your source account within 24 hours of vehicle return
                       </small>
@@ -1837,6 +1844,14 @@ export default function BookingPage() {
                 </div>
 
                 {/* Terms Checkbox */}
+                {walletOnlyPayment && (
+                  <div role="status" style={{ marginBottom: '24px', padding: '14px', background: '#FFF7ED', borderRadius: '12px' }}>
+                    <p>Your wallet covers the full total, but wallet-only booking payments are currently unavailable.</p>
+                    <button type="button" className="btn-app" style={{ marginTop: '10px' }} onClick={() => setUseWalletBalance(false)}>
+                      Continue without wallet
+                    </button>
+                  </div>
+                )}
                 <label style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '24px', cursor: 'pointer' }}>
                   <input
                     type="checkbox"
@@ -1861,7 +1876,7 @@ export default function BookingPage() {
                     type="button"
                     className="btn-app booking-inline-primary"
                     onClick={handleCreateBooking}
-                    disabled={submittingBooking || !agreedToTerms}
+                    disabled={submittingBooking || !agreedToTerms || walletOnlyPayment}
                     style={{
                       display: 'inline-flex',
                       alignItems: 'center',
@@ -1895,11 +1910,16 @@ export default function BookingPage() {
                   <h3 style={{ fontSize: '22px', fontWeight: 800, color: '#0F172A', marginBottom: '6px' }}>
                     Total Payable: ₹{payableTotal}
                   </h3>
-                  <p style={{ color: '#64748B', fontSize: '14px', maxWidth: '440px', margin: '0 auto 24px' }}>
+                  <p hidden={walletOnlyPayment} style={{ color: '#64748B', fontSize: '14px', maxWidth: '440px', margin: '0 auto 24px' }}>
                     Booking #{createdBooking?.bookingNumber || createdBooking?.id} is created. Complete payment via 256-bit encrypted gateway to confirm your vehicle.
                   </p>
+                  {walletOnlyPayment && (
+                    <p role="status" style={{ color: '#92400E', maxWidth: '440px', margin: '0 auto 24px' }}>
+                      Wallet-only payment is currently unavailable. This booking is still awaiting payment. Go to My Bookings to manage the existing reservation.
+                    </p>
+                  )}
 
-                  {paymentError && (
+                  {paymentError && !walletOnlyPayment && (
                     <div style={{ background: '#FEF2F2', border: '1px solid #FECACA', color: '#B91C1C', padding: '12px 16px', borderRadius: '10px', fontSize: '13px', marginBottom: '20px', maxWidth: '500px', margin: '0 auto 20px' }}>
                       {paymentError}
                     </div>
@@ -1909,7 +1929,7 @@ export default function BookingPage() {
                     type="button"
                     className="booking-inline-primary"
                     onClick={handleTriggerPayment}
-                    disabled={paymentStatus === 'PROCESSING'}
+                    disabled={paymentStatus === 'PROCESSING' || walletOnlyPayment}
                     style={{
                       background: 'var(--orange-primary)',
                       color: '#FFF',
@@ -1926,7 +1946,7 @@ export default function BookingPage() {
                     }}
                   >
                     <CreditCard size={20} />
-                    <span>{paymentStatus === 'PROCESSING' ? 'Processing Gateway...' : 'Pay with Razorpay / UPI / Card'}</span>
+                    <span>{mobileActionLabel}</span>
                   </button>
 
                   <div style={{ marginTop: '20px' }}>
@@ -2116,7 +2136,8 @@ export default function BookingPage() {
             <button
               type="button"
               onClick={currentStep === 5 ? handleCreateBooking : currentStep === 6 ? handleTriggerPayment : nextStep}
-              disabled={submittingBooking && currentStep === 5 || paymentStatus === 'PROCESSING' && currentStep === 6 || currentStep === 5 && !agreedToTerms}
+              disabled={(currentStep === 5 && (submittingBooking || !agreedToTerms || walletOnlyPayment)) ||
+                (currentStep === 6 && (paymentStatus === 'PROCESSING' || walletOnlyPayment))}
               aria-label={mobileActionLabel}
               className="btn-app booking-mobile-primary"
             >

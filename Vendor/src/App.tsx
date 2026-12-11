@@ -1,5 +1,5 @@
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
-import { vendorApi } from './lib/api';
+import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+import { getStoredToken, vendorApi, VENDOR_SESSION_EXPIRED } from './lib/api';
 import VendorAuthScreen from './components/VendorAuthScreen';
 import VendorSidebar from './components/VendorSidebar';
 import OverviewTab from './components/OverviewTab';
@@ -14,6 +14,7 @@ import VendorReportsAndSupportTab from './components/VendorReportsAndSupportTab'
 import VendorProfileAndSettingsTab from './components/VendorProfileAndSettingsTab';
 import InspectionModal from './components/InspectionModal';
 import AddVehicleModal from './components/AddVehicleModal';
+import { getDriverSettings } from './components/DriverSettings';
 import CookieConsent from './components/CookieConsent';
 import VendorLegalPage from './components/VendorLegalPage';
 import HostLandingPage from './components/HostLandingPage';
@@ -55,6 +56,7 @@ export default function VendorDashboard() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [activeTab, setActiveTabState] = useState(() => tabFromPath(window.location.pathname));
+  const [supportBookingId, setSupportBookingId] = useState<string | null>(null);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
 
   // Routing / View State for Public Host Landing & Auth
@@ -71,12 +73,18 @@ export default function VendorDashboard() {
 
   const setActiveTab = useCallback((tab: string) => {
     if (!VENDOR_TABS.includes(tab)) return;
+    setSupportBookingId(null);
     setActiveTabState(tab);
     const targetPath = pathFromTab(tab);
     if (window.location.pathname !== targetPath) {
       window.history.pushState({ tab }, '', targetPath);
     }
   }, []);
+
+  const openBookingSupport = (bookingId: string) => {
+    setActiveTab('support');
+    setSupportBookingId(bookingId);
+  };
 
   useEffect(() => {
     const handlePopState = () => {
@@ -200,6 +208,7 @@ export default function VendorDashboard() {
       verificationStatus: v.verificationStatus || 'PENDING',
       hourlyRate: v.hourlyRate !== undefined && v.hourlyRate !== null ? Number(v.hourlyRate) : null,
       ratePerHour: v.hourlyRate !== undefined && v.hourlyRate !== null ? Number(v.hourlyRate) : null,
+      ...getDriverSettings(v),
       dailyRate: v.dailyRate ? Number(v.dailyRate) : null,
       includedKm: v.includedKm !== undefined && v.includedKm !== null ? Number(v.includedKm) : null,
       includedKmPerHour: v.includedKm !== undefined && v.includedKm !== null ? Number(v.includedKm) : null,
@@ -356,7 +365,10 @@ export default function VendorDashboard() {
   };
 
   // Load data for the currently authenticated vendor host
+  const syncInFlight = useRef(false);
   const loadBackendData = useCallback(async () => {
+    if (syncInFlight.current || !getStoredToken()) return;
+    syncInFlight.current = true;
     try {
       setRefreshing(true);
       setBookingsError('');
@@ -369,6 +381,7 @@ export default function VendorDashboard() {
           setCurrentHost(user);
         }
       } catch (error: any) {
+        if (error.status === 401 || error.status === 429) throw error;
         profileError = error;
         console.error('Failed to refresh vendor profile:', error);
       }
@@ -517,7 +530,6 @@ export default function VendorDashboard() {
         : (earningsData?.pendingPayouts != null ? Number(earningsData.pendingPayouts) : ownerEarnings);
 
       const totalRevenue = verifiedGrossRevenue > 0 ? verifiedGrossRevenue : (completedGrossRevenue || Math.round(ownerEarnings / 0.8 * 100) / 100);
-      const platformCommission = Math.max(0, Math.round((totalRevenue - ownerEarnings) * 100) / 100) || Math.round(totalRevenue * 0.2 * 100) / 100;
 
       setStats({
         totalVehicles: loadedVehicles?.length ?? 0,
@@ -527,7 +539,6 @@ export default function VendorDashboard() {
         completedRentals: completedCount,
         totalRevenue: Math.round(totalRevenue * 100) / 100,
         ownerEarnings: Math.round(ownerEarnings * 100) / 100,
-        platformCommission: Math.round(platformCommission * 100) / 100,
         pendingSettlement: Math.round(pendingSettlement * 100) / 100,
       });
       const payablesData = payablesResult.data?.payables || payablesResult.data?.data?.payables || [];
@@ -556,6 +567,7 @@ export default function VendorDashboard() {
       console.error('Backend sync failed:', err);
       setSyncError(err.message || 'Backend data could not be refreshed.');
     } finally {
+      syncInFlight.current = false;
       setLoading(false);
       setRefreshing(false);
     }
@@ -611,15 +623,20 @@ export default function VendorDashboard() {
   }, [activeTab, isAuthenticated, loadBackendData]);
 
   useEffect(() => {
-    if (!isAuthenticated) return;
-    const refreshWhenVisible = () => {
-      if (document.visibilityState === 'visible') void loadBackendData();
+    const handleSessionExpired = () => {
+      setIsAuthenticated(false);
+      setCurrentHost(null);
+      setVehicles([]);
+      setBookings([]);
+      setNotifications([]);
+      navigateTo('/login', 'login');
+      setAuthError('Your vendor session expired. Sign in again to continue.');
     };
-    document.addEventListener('visibilitychange', refreshWhenVisible);
+    window.addEventListener(VENDOR_SESSION_EXPIRED, handleSessionExpired);
     return () => {
-      document.removeEventListener('visibilitychange', refreshWhenVisible);
+      window.removeEventListener(VENDOR_SESSION_EXPIRED, handleSessionExpired);
     };
-  }, [isAuthenticated, loadBackendData]);
+  }, []);
 
   // Auth Success Callback from Login / Register
   const handleAuthSuccess = async (user: any) => {
@@ -700,6 +717,14 @@ export default function VendorDashboard() {
         latitude: newVehicle.latitude !== undefined && newVehicle.latitude !== null && newVehicle.latitude !== '' ? Number(newVehicle.latitude) : undefined,
         longitude: newVehicle.longitude !== undefined && newVehicle.longitude !== null && newVehicle.longitude !== '' ? Number(newVehicle.longitude) : undefined,
         hourlyRate: Number(newVehicle.hourlyRate),
+        availabilityType: newVehicle.availabilityType,
+        driverName: newVehicle.driverName,
+        driverPhone: newVehicle.driverPhone,
+        driverLicenseNumber: newVehicle.driverLicenseNumber,
+        driverLicenseExpiry: newVehicle.driverLicenseExpiry,
+        driverHourlyRate: newVehicle.driverHourlyRate,
+        driverMinimumHours: newVehicle.driverMinimumHours,
+        securityDepositWithDriver: newVehicle.securityDepositWithDriver,
         dailyRate: newVehicle.dailyRate ? Number(newVehicle.dailyRate) : undefined,
         includedKm: newVehicle.includedKm !== '' && newVehicle.includedKm != null ? Number(newVehicle.includedKm) : undefined,
         extraKmRate: newVehicle.extraKmRate !== '' && newVehicle.extraKmRate != null ? Number(newVehicle.extraKmRate) : undefined,
@@ -868,6 +893,7 @@ export default function VendorDashboard() {
 
       // 1. Update base vehicle specifications via PATCH /vehicles/:id
       const patchPayload: Record<string, any> = {
+        ...updatedVehicle.driverSettings,
         make: updatedVehicle.make || undefined,
         model: updatedVehicle.model || undefined,
         variant: updatedVehicle.variant || undefined,
@@ -1209,6 +1235,7 @@ export default function VendorDashboard() {
                 {activeTab === 'bookings' && (
                   <BookingsTab
                     bookings={filteredBookings}
+                    onRaiseTicket={openBookingSupport}
                     bookingsError={bookingsError}
                     isRefreshing={refreshing}
                     onRefresh={() => loadBackendData()}
@@ -1236,6 +1263,7 @@ export default function VendorDashboard() {
                       isRefreshing={refreshing}
                       onRefresh={() => loadBackendData()}
                       onOpenInspection={(booking: any) => setSelectedBookingForInspection(booking)}
+                      onRaiseTicket={openBookingSupport}
                     />
                   </div>
                 )}
@@ -1294,6 +1322,7 @@ export default function VendorDashboard() {
 
                 {activeTab === 'support' && (
                   <VendorReportsAndSupportTab
+                    initialBookingId={supportBookingId}
                     bookings={bookings}
                     ledger={filteredLedger}
                     vehicles={vehicles}

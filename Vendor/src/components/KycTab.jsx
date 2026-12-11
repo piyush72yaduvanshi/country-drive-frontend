@@ -14,18 +14,34 @@ import {
 import { vendorApi } from '../lib/api';
 import LiveCameraModal from './common/LiveCameraModal';
 
-const loadKycData = () =>
-  Promise.allSettled([
-    vendorApi.getKycStatus(),
-    vendorApi.getKycDocuments(),
-    vendorApi.getKycSelfie(),
-  ]);
+const pendingLoads = new Map();
+
+function loadKycData(hostId) {
+  if (pendingLoads.has(hostId)) return pendingLoads.get(hostId);
+  const request = (async () => {
+    const results = [];
+    for (const load of [vendorApi.getKycStatus, vendorApi.getKycDocuments, vendorApi.getKycSelfie]) {
+      try {
+        results.push({ status: 'fulfilled', value: await load() });
+      } catch (reason) {
+        results.push({ status: 'rejected', reason });
+        if (reason?.status === 401 || reason?.status === 429) break;
+      }
+    }
+    return results;
+  })().finally(() => pendingLoads.delete(hostId));
+  pendingLoads.set(hostId, request);
+  return request;
+}
 
 export default function KycTab({ currentHost }) {
   const [loading, setLoading] = useState(true);
   const [kycStatus, setKycStatus] = useState(null);
   const [documents, setDocuments] = useState([]);
   const [selfie, setSelfie] = useState(null);
+  const [documentsLoaded, setDocumentsLoaded] = useState(false);
+  const [selfieLoaded, setSelfieLoaded] = useState(false);
+  const [retryAt, setRetryAt] = useState(0);
   const [uploading, setUploading] = useState(false);
   const [selfieFile, setSelfieFile] = useState(null);
   const [uploadingSelfie, setUploadingSelfie] = useState(false);
@@ -37,22 +53,35 @@ export default function KycTab({ currentHost }) {
   const [cameraModalTarget, setCameraModalTarget] = useState(null);
 
   const applyKycData = ([statusRes, docsRes, selfieRes]) => {
-    if (statusRes.status === 'fulfilled') setKycStatus(statusRes.value);
-    if (docsRes.status === 'fulfilled') {
-      if (Array.isArray(docsRes.value)) setDocuments(docsRes.value);
-      else if (docsRes.value?.documents) setDocuments(docsRes.value.documents);
+    if (statusRes?.status === 'fulfilled') setKycStatus(statusRes.value);
+    if (docsRes?.status === 'fulfilled') {
+      const list = Array.isArray(docsRes.value) ? docsRes.value : docsRes.value?.documents;
+      if (Array.isArray(list)) {
+        setDocuments(list);
+        setDocumentsLoaded(true);
+      }
       else setFeedback({ type: 'error', message: 'KYC documents response was not in the expected format.' });
     }
-    if (selfieRes.status === 'fulfilled') setSelfie(selfieRes.value?.selfie || null);
+    if (selfieRes?.status === 'fulfilled') {
+      setSelfie(selfieRes.value?.selfie || null);
+      setSelfieLoaded(true);
+    }
+    const rateLimit = [statusRes, docsRes, selfieRes].find((result) => result?.reason?.status === 429);
+    if (rateLimit) {
+      const wait = rateLimit.reason.retryAfterMs;
+      setRetryAt(Date.now() + wait);
+      setFeedback({ type: 'error', message: `Too many requests. Try refreshing KYC in ${Math.ceil(wait / 1000)} seconds.` });
+      return;
+    }
     const errors = [statusRes, docsRes, selfieRes]
-      .filter((result) => result.status === 'rejected')
+      .filter((result) => result?.status === 'rejected')
       .map((result) => result.reason?.message || 'KYC information request failed.');
-    if (errors.length) setFeedback({ type: 'error', message: errors.join(' ') });
+    if (errors.length) setFeedback({ type: 'error', message: [...new Set(errors)].join(' ') });
   };
 
   const fetchKycData = async () => {
     try {
-      applyKycData(await loadKycData());
+      applyKycData(await loadKycData(currentHost?.id));
     } catch (err) {
       setFeedback({ type: 'error', message: err?.message || 'Could not load KYC information.' });
     } finally {
@@ -62,7 +91,7 @@ export default function KycTab({ currentHost }) {
 
   useEffect(() => {
     let active = true;
-    loadKycData()
+    loadKycData(currentHost?.id)
       .then((data) => {
         if (active) applyKycData(data);
       })
@@ -77,6 +106,12 @@ export default function KycTab({ currentHost }) {
       active = false;
     };
   }, [currentHost?.id]);
+
+  useEffect(() => {
+    if (!retryAt) return;
+    const timer = window.setTimeout(() => setRetryAt(0), Math.max(0, retryAt - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [retryAt]);
 
   const handleUploadDocument = async (e) => {
     e.preventDefault();
@@ -155,6 +190,8 @@ export default function KycTab({ currentHost }) {
   };
 
   const handleRefresh = () => {
+    if (loading || retryAt > Date.now()) return;
+    setFeedback({ type: '', message: '' });
     setLoading(true);
     fetchKycData();
   };
@@ -184,7 +221,8 @@ export default function KycTab({ currentHost }) {
           <button
             type="button"
             onClick={handleRefresh}
-            className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-50"
+            disabled={loading || retryAt > 0}
+            className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-50 disabled:opacity-50"
             title="Refresh KYC Status"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
@@ -228,7 +266,7 @@ export default function KycTab({ currentHost }) {
             <FileText className="h-4 w-4 text-[#FF7A00]" />
           </div>
           <p className="text-lg font-bold text-slate-900">
-            {documents.some((d) => d.documentType?.includes('LICENSE')) ? 'Uploaded & Logged' : 'Upload Required'}
+            {!documentsLoaded ? 'Status unavailable' : documents.some((d) => d.documentType?.includes('LICENSE')) ? 'Uploaded & Logged' : 'Upload Required'}
           </p>
           <p className="text-xs text-slate-500 mt-1">
             Valid Commercial or Non-Transport DL is mandatory for self-drive vehicle hosts.
@@ -241,7 +279,7 @@ export default function KycTab({ currentHost }) {
             <Camera className="h-4 w-4 text-[#FF7900]" />
           </div>
           <p className="text-lg font-bold text-slate-900">
-            {selfie?.status === 'VERIFIED' ? 'Facial Match Verified' : selfie?.status === 'REJECTED' ? 'Selfie Rejected' : selfie ? 'Under Review' : 'Not Submitted'}
+            {!selfieLoaded ? 'Status unavailable' : selfie?.status === 'VERIFIED' ? 'Facial Match Verified' : selfie?.status === 'REJECTED' ? 'Selfie Rejected' : selfie ? 'Under Review' : 'Not Submitted'}
           </p>
           <p className="text-xs text-slate-500 mt-1">
             Submit a selfie image for the backend verification workflow.

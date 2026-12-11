@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import DriverSettings, { driverSettingsPayload, getDriverSettings } from './DriverSettings';
 import {
   X,
   Edit3,
@@ -45,6 +46,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
 
   // Prefill ONLY values actually returned by the backend. No fabricated defaults.
   const [formData, setFormData] = useState({
+    ...getDriverSettings(vehicle),
     id: vehicle.id,
     registrationNumber: vehicle.registrationNumber || vehicle.regNumber || '',
     make: vehicle.make || '',
@@ -175,6 +177,15 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
       return;
     }
 
+    let driverSettings;
+    try {
+      driverSettings = driverSettingsPayload(formData);
+    } catch (err) {
+      setErrorMsg(err.message);
+      setActiveTab('pricing');
+      return;
+    }
+
     try {
       setLoading(true);
       let cleanDesc = formData.description ? formData.description.replace(/\[Pickup Hub:[^\]]*\]/g, '').trim() : '';
@@ -183,6 +194,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
 
       const payload = {
         ...formData,
+        driverSettings,
         description: finalDesc,
       };
 
@@ -576,6 +588,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
           {/* TAB 3: Pricing & Deposit */}
           {activeTab === 'pricing' && (
             <div className="space-y-4">
+              <DriverSettings values={formData} onChange={handleChange} />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
                   <label className="block text-slate-700 font-semibold mb-1">Hourly Rental Rate (₹/hr) *</label>
