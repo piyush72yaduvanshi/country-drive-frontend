@@ -416,34 +416,13 @@ export default function AccountShell({ activeTab, onSelectTab, children }) {
                 type="button"
                 onClick={handleBackToMenu}
                 className="account-mobile-back-btn"
+                aria-label="Back to account menu"
               >
-                <ChevronLeft size={16} />
-                <span>Account Menu</span>
+                <ChevronLeft size={22} aria-hidden="true" />
               </button>
-              <span className="account-mobile-active-section-title">
+              <h2 className="account-mobile-active-section-title">
                 {currentNav?.label || 'Account'}
-              </span>
-            </div>
-
-            {/* Mobile Quick Horizontal Category Switcher */}
-            <div className="account-mobile-tabs-scroll">
-              {ACCOUNT_NAV_ITEMS.map((item) => {
-                const isCur = activeTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => handleNavClick(item)}
-                    className={`account-mobile-tab-pill ${isCur ? 'active' : ''}`}
-                  >
-                    <img className="account-menu-art" src={item.art} alt="" width="18" height="18" />
-                    <span>{item.label}</span>
-                    {item.id === 'bookings' && bookingCount > 0 && (
-                      <span className="pill-badge">{bookingCount}</span>
-                    )}
-                  </button>
-                );
-              })}
+              </h2>
             </div>
 
             {children}

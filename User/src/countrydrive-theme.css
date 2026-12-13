@@ -369,7 +369,6 @@ body { background: var(--cd-white); }
 }
 .account-page .account-section-subtitle { max-width: 60ch; color: var(--cd-muted); }
 .account-page .account-nav-btn.active,
-.account-page .account-mobile-tab-pill.active,
 .account-page .account-compact-nav-btn.active {
   background: var(--cd-light-orange);
   border-color: var(--cd-soft-orange);
@@ -616,3 +615,39 @@ body { background: var(--cd-white); }
 
 .cd-spec-icon-wrap > img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .account-menu-art { display: block; flex-shrink: 0; object-fit: contain; }
+
+@media (max-width: 680px) {
+  .account-page[data-account-section]:not([data-account-section=""]) .account-content-card {
+    padding: clamp(12px, 4vw, 22px);
+    border-radius: 16px;
+  }
+  .account-main-content .account-content-card > .account-section-header {
+    gap: 12px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .account-page .account-section-title { font-size: clamp(18px, 5vw, 24px); }
+  .account-page .account-section-subtitle { line-height: 1.55; }
+  .account-page .account-header-actions { width: 100%; }
+  .account-page .account-header-actions > a { min-height: 44px; justify-content: center; }
+  .account-page .account-filter-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .account-page .account-filter-tab { min-width: 0; min-height: 44px; justify-content: center; padding-inline: 5px; }
+  .account-page .cd-wallet-actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px !important;
+  }
+  .account-page .cd-wallet-actions > button {
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px !important;
+    justify-content: center;
+    font-size: 12px !important;
+  }
+  .account-page .cd-wallet-actions > button svg { flex-shrink: 0; }
+  .account-page #wallet-withdrawal-status { grid-column: 1 / -1; margin: 4px 0 0; }
+}

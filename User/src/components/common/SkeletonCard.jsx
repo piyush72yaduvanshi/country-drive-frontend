@@ -81,11 +81,11 @@ export function BookingRowSkeleton() {
       }}
     >
       {/* Image */}
-      <div className="cd-skeleton" style={{ width: '100px', height: '70px', borderRadius: '10px', flexShrink: 0 }} />
+      <div className="cd-skeleton" style={{ width: 'clamp(56px, 17vw, 100px)', height: '70px', borderRadius: '10px', flexShrink: 0 }} />
 
       {/* Info */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '8px' }}>
-        <div className="cd-skeleton" style={{ width: '120px', height: '14px', borderRadius: '6px' }} />
+      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        <div className="cd-skeleton" style={{ width: 'min(120px, 100%)', height: '14px', borderRadius: '6px' }} />
         <div className="cd-skeleton" style={{ width: '60%', height: '20px', borderRadius: '6px' }} />
         <div className="cd-skeleton" style={{ width: '80%', height: '14px', borderRadius: '6px' }} />
         <div className="cd-skeleton" style={{ width: '40%', height: '14px', borderRadius: '6px' }} />
@@ -93,8 +93,8 @@ export function BookingRowSkeleton() {
 
       {/* Actions */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', flexShrink: 0 }}>
-        <div className="cd-skeleton" style={{ width: '100px', height: '36px', borderRadius: '10px' }} />
-        <div className="cd-skeleton" style={{ width: '100px', height: '36px', borderRadius: '10px' }} />
+        <div className="cd-skeleton" style={{ width: 'clamp(58px, 17vw, 100px)', height: '36px', borderRadius: '10px' }} />
+        <div className="cd-skeleton" style={{ width: 'clamp(58px, 17vw, 100px)', height: '36px', borderRadius: '10px' }} />
       </div>
     </div>
   );

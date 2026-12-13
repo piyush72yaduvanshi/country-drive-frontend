@@ -219,7 +219,7 @@ export default function BookingsTab({
 
         {/* Bookings Table */}
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1000px] text-left text-xs text-slate-600">
+          <table className="host-bookings-table w-full min-w-[1000px] text-left text-xs text-slate-600">
             <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
               <tr>
                 <th className="whitespace-nowrap px-4 py-4">Booking ID</th>
@@ -249,11 +249,11 @@ export default function BookingsTab({
                       className="transition-colors hover:bg-slate-50/80 cursor-pointer"
                       onClick={() => setSelectedBooking(b)}
                     >
-                      <td className="whitespace-nowrap px-4 py-4 font-mono font-medium text-slate-700">
+                      <td data-label="Booking ID" className="whitespace-nowrap px-4 py-4 font-mono font-medium text-slate-700">
                         {b.id}
                       </td>
 
-                      <td className="whitespace-nowrap px-4 py-4">
+                      <td data-label="Vehicle" className="whitespace-nowrap px-4 py-4">
                         <div className="flex items-center gap-3">
                           <VehiclePhoto
                             images={b.vehicleImages}
@@ -270,7 +270,7 @@ export default function BookingsTab({
                         </div>
                       </td>
 
-                      <td className="px-4 py-4">
+                      <td data-label="Customer" className="px-4 py-4">
                         <div className="whitespace-nowrap font-medium text-slate-800">
                           {b.customerName || 'Customer'}
                         </div>
@@ -279,7 +279,7 @@ export default function BookingsTab({
                         </div>
                       </td>
 
-                      <td className="px-4 py-4">
+                      <td data-label="Pickup / Return" className="px-4 py-4">
                         <div className="whitespace-nowrap text-[11px] font-medium text-slate-700">
                           {b.pickupTime || 'N/A'}
                         </div>
@@ -288,7 +288,7 @@ export default function BookingsTab({
                         </div>
                       </td>
 
-                      <td className="whitespace-nowrap px-4 py-4">
+                      <td data-label="Status" className="whitespace-nowrap px-4 py-4">
                         <span
                           className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-semibold ${statusStyle}`}
                         >
@@ -297,7 +297,7 @@ export default function BookingsTab({
                         </span>
                       </td>
 
-                      <td className="whitespace-nowrap px-4 py-4">
+                      <td data-label="Total Paid" className="whitespace-nowrap px-4 py-4">
                         <span className="block text-sm font-bold text-slate-900">
                           ₹{formatCurrency(totalPaid)}
                         </span>
@@ -308,11 +308,11 @@ export default function BookingsTab({
                         ) : null}
                       </td>
 
-                      <td className="whitespace-nowrap px-4 py-4 font-semibold text-emerald-700">
+                      <td data-label="Payment Status" className="whitespace-nowrap px-4 py-4 font-semibold text-emerald-700">
                         {b.paymentStatus || 'Unavailable'}
                       </td>
 
-                      <td className="whitespace-nowrap px-4 py-4 text-right" onClick={(e) => e.stopPropagation()}>
+                      <td data-label="" className="whitespace-nowrap px-4 py-4 text-right" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-2">
                           <button
                             type="button"

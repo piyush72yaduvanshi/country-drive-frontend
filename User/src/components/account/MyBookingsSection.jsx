@@ -10,7 +10,6 @@ import {
   Calendar,
   Clock,
   MapPin,
-  RefreshCw,
   ArrowRight,
   ExternalLink,
   CheckCircle2,
@@ -60,29 +59,21 @@ function BookingVehicleImage({ vehicle, alt }) {
 export default function MyBookingsSection() {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
   const [activeFilter, setActiveFilter] = useState('all');
   const { showToast } = useToast();
   const navigate = useNavigate();
 
-  const fetchBookings = async (isManualRefresh = false) => {
+  const fetchBookings = async () => {
     try {
-      if (isManualRefresh) setRefreshing(true);
-      else setLoading(true);
-
       const data = await bookingService.getBookings();
       const list = Array.isArray(data) ? data : (data?.bookings || []);
       setBookings(list);
 
-      if (isManualRefresh) {
-        showToast('Bookings updated', 'success');
-      }
     } catch (err) {
       console.warn('Failed to fetch bookings:', err);
       showToast('Unable to load bookings. Please try again.', 'error');
     } finally {
       setLoading(false);
-      setRefreshing(false);
     }
   };
 
@@ -169,16 +160,6 @@ export default function MyBookingsSection() {
         </div>
 
         <div className="account-header-actions">
-          <button
-            type="button"
-            onClick={() => fetchBookings(true)}
-            disabled={refreshing || loading}
-            className="account-refresh-btn"
-            title="Refresh bookings"
-          >
-            <RefreshCw size={14} className={refreshing ? 'spin' : ''} />
-            <span>Refresh</span>
-          </button>
 
           <Link to="/vehicles" className="account-primary-btn">
             <span>Book a Ride</span>

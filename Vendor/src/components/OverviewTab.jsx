@@ -1,5 +1,5 @@
 import React from 'react';
-import { TrendingUp, Wallet, Car, Clock } from 'lucide-react';
+import { TrendingUp, Car, Clock } from 'lucide-react';
 
 export default function OverviewTab({ stats, bookings, bookingsError = '', onOpenInspection }) {
   const formatINR = (amount) => Number(amount || 0).toLocaleString('en-IN');
@@ -11,8 +11,16 @@ export default function OverviewTab({ stats, bookings, bookingsError = '', onOpe
     <div className="space-y-6">
       {bookingsError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">{bookingsError}</p>}
 
+      <header className="host-overview-hero">
+        <div>
+          <h1>Dashboard Overview</h1>
+          <p>Track your fleet, rental activity and payouts.</p>
+        </div>
+        <img src="/host-art/fleet.webp" alt="" width="400" height="140" />
+      </header>
+
       {/* Metric Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="host-metric-grid grid grid-cols-2 gap-3 lg:grid-cols-3">
         {/* Gross Revenue */}
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-orange-200 hover:shadow-md">
           <div className="mb-3 flex items-center justify-between gap-2">
@@ -20,7 +28,7 @@ export default function OverviewTab({ stats, bookings, bookingsError = '', onOpe
               Gross Revenue
             </span>
             <div className="rounded-lg bg-orange-50 p-2 text-[#FF7A00]">
-              <Wallet className="h-4 w-4" />
+              <img src="/host-art/wallet.webp" alt="" width="28" height="28" />
             </div>
           </div>
           <p className="text-2xl font-bold tracking-tight text-slate-900">
@@ -53,7 +61,7 @@ export default function OverviewTab({ stats, bookings, bookingsError = '', onOpe
               Pending Payout
             </span>
             <div className="rounded-lg bg-amber-50 p-2 text-amber-700">
-              <Clock className="h-4 w-4" />
+              <img src="/host-art/payout.webp" alt="" width="28" height="28" />
             </div>
           </div>
           <p className="text-2xl font-bold tracking-tight text-amber-700">

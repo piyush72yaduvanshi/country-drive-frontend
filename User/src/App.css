@@ -9822,27 +9822,6 @@ img, svg, video, canvas, audio, iframe, embed, object {
   flex-wrap: wrap;
 }
 
-.account-refresh-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 9px 16px;
-  border-radius: 10px;
-  background: #FFFFFF;
-  border: 1px solid #E2E8F0;
-  color: #475569;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.account-refresh-btn:hover:not(:disabled) {
-  background: #F8FAFC;
-  border-color: #CBD5E1;
-  color: #0F172A;
-}
-
 .account-primary-btn {
   display: inline-flex;
   align-items: center;
@@ -10983,7 +10962,6 @@ img, svg, video, canvas, audio, iframe, embed, object {
     align-items: stretch;
     gap: 8px;
   }
-  .account-refresh-btn,
   .account-primary-btn {
     width: 100%;
     justify-content: center;
@@ -11023,8 +11001,7 @@ img, svg, video, canvas, audio, iframe, embed, object {
   display: none;
 }
 
-.account-mobile-active-header,
-.account-mobile-tabs-scroll {
+.account-mobile-active-header {
   display: none;
 }
 
@@ -11200,98 +11177,52 @@ img, svg, video, canvas, audio, iframe, embed, object {
     width: 100%;
   }
 
-  /* When inside a section on mobile: Header & Tabs */
+  .account-page[data-account-section]:not([data-account-section=""]) :is(.account-header-card, .account-compact-nav, .account-sidebar) {
+    display: none !important;
+  }
+
   .account-mobile-active-header {
-    display: flex !important;
+    display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 10px;
+    justify-content: flex-start;
+    gap: 8px;
     margin-bottom: 12px;
-    padding: 8px 12px;
+    padding: 4px 10px;
     background: #FFFFFF;
-    border: 1px solid #E2E8F0;
+    border: 1px solid var(--cd-line);
     border-radius: 14px;
   }
 
   .account-mobile-back-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    background: #F1F5F9;
-    color: #1E293B;
-    font-size: 12px;
-    font-weight: 700;
-    padding: 6px 12px;
+    display: grid;
+    place-items: center;
+    flex: 0 0 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
     border-radius: 10px;
-    border: 1px solid #E2E8F0;
+    background: transparent;
+    color: var(--orange-dark);
     cursor: pointer;
-    transition: background 0.2s;
   }
 
   .account-mobile-back-btn:hover {
-    background: #E2E8F0;
+    background: var(--cd-light-orange);
   }
 
   .account-mobile-active-section-title {
-    font-size: 14px;
-    font-weight: 700;
-    color: #0F172A;
-    font-family: 'Merriweather', Georgia, serif;
-  }
-
-  .account-mobile-tabs-scroll {
-    display: flex !important;
-    gap: 8px;
-    overflow-x: auto;
-    padding-bottom: 8px;
-    margin-bottom: 14px;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .account-mobile-tabs-scroll::-webkit-scrollbar {
-    display: none;
-  }
-
-  .account-mobile-tab-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 6px 12px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 600;
-    white-space: nowrap;
-    background: #FFFFFF;
-    color: #64748B;
-    border: 1px solid #E2E8F0;
-    cursor: pointer;
-    transition: all 0.2s;
-  }
-
-  .account-mobile-tab-pill.active {
-    background: var(--cd-action-orange);
-    color: #FFFFFF;
-    border-color: #D95F00;
-  }
-
-  .account-mobile-tab-pill .pill-badge {
-    background: rgba(0, 0, 0, 0.08);
-    padding: 1px 5px;
-    border-radius: 6px;
-    font-size: 10px;
-  }
-
-  .account-mobile-tab-pill.active .pill-badge {
-    background: rgba(255, 255, 255, 0.25);
-    color: #FFFFFF;
+    margin: 0;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 750;
+    color: var(--cd-ink);
+    text-align: left;
   }
 }
 
 @media (min-width: 1024px) {
   .account-mobile-menu-view,
-  .account-mobile-active-header,
-  .account-mobile-tabs-scroll {
+  .account-mobile-active-header {
     display: none !important;
   }
   .account-grid.hidden-on-mobile {

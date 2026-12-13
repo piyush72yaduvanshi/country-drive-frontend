@@ -182,9 +182,6 @@ export default function MySubscriptionCard() {
               <StatusIcon size={16} />
               <span>{statusInfo.label}</span>
             </div>
-            <button type="button" onClick={loadSubscription} title="Refresh membership" aria-label="Refresh membership" style={{ width: '36px', height: '36px', display: 'grid', placeItems: 'center', borderRadius: '50%', border: '1px solid rgba(255,255,255,0.3)', background: 'rgba(255,255,255,0.1)', color: '#FFFFFF', cursor: 'pointer' }}>
-              <RefreshCw size={15} />
-            </button>
           </div>
         </div>
       </div>

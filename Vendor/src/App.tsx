@@ -1088,7 +1088,7 @@ export default function VendorDashboard() {
   }
 
   return (
-    <div className="flex h-screen bg-[#F8FAFC] text-slate-900 overflow-hidden font-sans">
+    <div className="host-dashboard">
       {/* 1. Left Persistent Sidebar */}
       <VendorSidebar
         activeTab={activeTab}
@@ -1102,31 +1102,33 @@ export default function VendorDashboard() {
       />
 
       {/* 2. Main Content Right Area */}
-      <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden bg-[#F8FAFC]">
+      <div className="host-workspace">
         {/* Top Header Bar */}
-        <header className="h-16 shrink-0 border-b border-slate-200 bg-white px-4 sm:px-6 flex items-center justify-between shadow-xs">
-          <div className="flex items-center gap-3">
+        <header className="host-topbar">
+          <div className="host-topbar-title">
             {/* Mobile Hamburger Drawer Trigger */}
             <button
               type="button"
               onClick={() => setIsMobileOpen(true)}
-              className="lg:hidden p-2 rounded-lg text-slate-500 hover:bg-slate-100"
+              className="host-icon-button lg:hidden"
+              aria-label="Open host navigation"
+              aria-expanded={isMobileOpen}
             >
               <Menu className="h-5 w-5" />
             </button>
 
             {/* Breadcrumb Navigation */}
-            <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
+            <div className="host-breadcrumb">
               <span className="hidden sm:inline">CountryDrive</span>
               <ChevronRight className="h-3 w-3 text-slate-300 hidden sm:inline" />
               <span className="font-bold text-slate-900 capitalize">
-                {activeTab.replace('_', ' ')}
+                {activeTab.replaceAll('_', ' ')}
               </span>
             </div>
           </div>
 
           {/* Right Header CTAs & Status */}
-          <div className="flex items-center gap-3">
+          <div className="host-topbar-actions">
             {/* Live Synchronized Pill */}
             <div className={`hidden md:flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${syncError || bookingsError ? 'border-rose-200 bg-rose-50 text-rose-700' : refreshing ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700'}`}>
               <span className={`h-1.5 w-1.5 rounded-full ${syncError || bookingsError ? 'bg-rose-500' : refreshing ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'}`} />
@@ -1134,9 +1136,10 @@ export default function VendorDashboard() {
             </div>
 
             {/* Date Filter Dropdown */}
-            <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-600 font-medium">
+            <div className="host-date-filter">
               <Filter className="h-3.5 w-3.5 text-slate-400" />
               <select
+                aria-label="Dashboard date range"
                 value={dateFilter}
                 onChange={(e) => setDateFilter(e.target.value)}
                 className="bg-transparent outline-none text-slate-800 font-semibold cursor-pointer text-xs"
@@ -1153,7 +1156,7 @@ export default function VendorDashboard() {
               type="button"
               onClick={() => loadBackendData()}
               disabled={refreshing}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 transition"
+              className="host-icon-button host-sync-button"
               title="Sync live data with backend"
             >
               <RefreshCw className={`h-3.5 w-3.5 text-[#FF7A00] ${refreshing ? 'animate-spin' : ''}`} />
@@ -1164,7 +1167,7 @@ export default function VendorDashboard() {
             <button
               type="button"
               onClick={() => setActiveTab('notifications')}
-              className="relative p-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition"
+              className="host-icon-button relative"
               title="View Notifications"
             >
               <Bell className="h-4 w-4" />
@@ -1177,7 +1180,8 @@ export default function VendorDashboard() {
             <button
               type="button"
               onClick={() => setIsAddVehicleOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#FF7900] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#E86B00] transition active:scale-95"
+              className="host-primary host-add-button"
+              aria-label="Add vehicle"
             >
               <Plus className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Add Vehicle</span>
@@ -1199,7 +1203,7 @@ export default function VendorDashboard() {
         )}
 
         {/* Scrollable View Area */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+        <main className="host-main">
           <CookieConsent />
           <div className="max-w-7xl mx-auto">
             {loading ? (
@@ -1208,7 +1212,7 @@ export default function VendorDashboard() {
                 <p className="text-sm font-semibold text-slate-600">Loading Vendor Fleet & Backend Data...</p>
               </div>
             ) : (
-              <section className="min-w-0">
+              <section className="host-section min-w-0" key={activeTab}>
                 {syncError && <p role="alert" className="mb-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">{syncError}</p>}
                 {activeTab === 'overview' && (
                   <OverviewTab

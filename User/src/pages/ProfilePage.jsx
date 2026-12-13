@@ -582,16 +582,6 @@ export default function ProfilePage() {
                 Manage prepaid rental credits and review deposit refunds and past withdrawals.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={loadWalletData}
-              disabled={walletLoading}
-              className="account-outline-btn"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', padding: '6px 14px' }}
-            >
-              <RefreshCw size={13} className={walletLoading ? 'animate-spin' : ''} />
-              <span>Refresh</span>
-            </button>
           </div>
 
           {/* Balance Hero Card */}
@@ -658,7 +648,7 @@ export default function ProfilePage() {
                   }}
                 >
                   <PlusCircle size={16} />
-                  <span>+ Add Money</span>
+                  <span>Add Money</span>
                 </button>
 
                 <button

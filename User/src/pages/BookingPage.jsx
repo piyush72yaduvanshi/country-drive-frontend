@@ -1182,7 +1182,7 @@ export default function BookingPage() {
                               disabled={detectingLocation}
                               style={{ background: '#F0FDF4', border: '1px solid #BBF7D0', borderRadius: '4px', padding: '2px 6px', fontSize: '10px', color: '#166534', cursor: 'pointer', fontWeight: 600 }}
                             >
-                              {detectingLocation ? 'Locating...' : 'Refresh GPS'}
+                              {detectingLocation ? 'Locating...' : 'Check location'}
                             </button>
                             {Number(distanceKm) > 15 && (
                               <button

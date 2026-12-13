@@ -167,23 +167,23 @@ export default function VendorSidebar({
   };
 
   const sidebarContent = (
-    <div className="flex h-full flex-col bg-slate-900 text-slate-100 select-none">
+    <div className="flex h-full flex-col host-sidebar text-slate-800 select-none">
       {/* Brand Header */}
-      <div className="flex h-16 items-center justify-between border-b border-slate-800 px-4">
+      <div className="flex h-16 items-center justify-between border-b border-orange-100 px-4">
         <div className="flex items-center gap-3 overflow-hidden">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FF7900] shadow-sm">
             <Car className="h-5 w-5 text-white" />
           </div>
           {!collapsed && (
             <div className="min-w-0">
-              <span className="flex items-center gap-1.5 text-base font-bold tracking-wide text-white font-oswald uppercase">
+              <span className="flex items-center gap-1.5 text-base font-bold tracking-tight text-slate-950 uppercase">
                 Country<span className="text-[#FF7900]">Drive</span>
                 <span className="rounded bg-[#FFF3E8] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#FF7900]">
                   Vendor
                 </span>
               </span>
-              <p className="truncate text-[11px] font-medium text-slate-400">
-                Host Partner Central
+              <p className="truncate text-[11px] font-medium text-slate-500">
+                Host dashboard
               </p>
             </div>
           )}
@@ -193,7 +193,7 @@ export default function VendorSidebar({
         <button
           type="button"
           onClick={() => setCollapsed(!collapsed)}
-          className="hidden lg:flex h-7 w-7 items-center justify-center rounded-lg border border-slate-700 text-slate-400 hover:bg-slate-800 hover:text-white transition"
+          className="hidden lg:flex h-7 w-7 items-center justify-center rounded-lg border border-orange-100 text-slate-500 hover:bg-orange-50 hover:text-[#A64009] transition"
           title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >
           {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
@@ -204,7 +204,8 @@ export default function VendorSidebar({
           <button
             type="button"
             onClick={() => setIsMobileOpen(false)}
-            className="lg:hidden flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white"
+            aria-label="Close host navigation"
+            className="lg:hidden flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 hover:bg-orange-50 hover:text-[#A64009]"
           >
             <X className="h-5 w-5" />
           </button>
@@ -212,26 +213,26 @@ export default function VendorSidebar({
       </div>
 
       {/* Host Identity Card */}
-      <div className="border-b border-slate-800 p-3">
+      <div className="border-b border-orange-100 p-3">
         {!collapsed ? (
-          <div className="flex w-full items-center justify-between rounded-xl border border-slate-800 bg-slate-800/60 p-2.5 text-left">
+          <div className="flex w-full items-center justify-between rounded-xl border border-orange-100 bg-orange-50 p-2.5 text-left">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FF7900] text-white font-bold text-xs ring-2 ring-[#FF7900]/20">
                 {currentHost?.name?.slice(0, 2).toUpperCase() || 'VP'}
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <p className="truncate text-xs font-semibold text-white">
+                  <p className="truncate text-xs font-semibold text-slate-950">
                     {currentHost?.name || 'Vendor Partner'}
                   </p>
                   <span className="flex h-1.5 w-1.5 rounded-full bg-emerald-400 ring-2 ring-emerald-400/20" title="Active Host Session" />
                 </div>
-                <p className="truncate text-[10px] text-slate-400">
+                <p className="truncate text-[10px] text-slate-500">
                   {currentHost?.ownerProfile?.businessName || currentHost?.businessName || currentHost?.email || currentHost?.phone || 'Fleet Host'}
                 </p>
               </div>
             </div>
-            <span className="text-[10px] px-2 py-0.5 rounded bg-[#FFF3E8]/10 text-orange-400 font-bold uppercase tracking-wider border border-orange-500/20">
+            <span className="text-[10px] px-2 py-0.5 rounded bg-white text-[#A64009] font-bold uppercase tracking-wider border border-orange-500/20">
               {currentHost?.role || 'HOST'}
             </span>
           </div>
@@ -253,7 +254,7 @@ export default function VendorSidebar({
         {navSections.map((section, sIdx) => (
           <div key={sIdx} className="space-y-1">
             {!collapsed && (
-              <p className="px-3 text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-2">
+              <p className="px-3 text-[10px] font-bold tracking-wider text-slate-500 uppercase mb-2">
                 {section.title}
               </p>
             )}
@@ -264,16 +265,17 @@ export default function VendorSidebar({
               return (
                 <button
                   key={item.id}
-                  id={`nav-${item.id}`}
+                  aria-current={isActive ? 'page' : undefined}
+                  data-host-nav={item.id}
                   type="button"
                   onClick={() => handleNavClick(item)}
                   title={collapsed ? item.label : undefined}
-                  className={`group relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-medium transition-all ${
+                  className={`host-nav-item group relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-medium transition-all ${
                     item.isAction
                       ? 'border border-dashed border-[#FF7900]/50 bg-orange-500/10 text-[#FF7900] hover:bg-orange-500/20 hover:border-[#FF7900]'
                       : isActive
-                      ? 'bg-[#FF7900] text-white font-semibold shadow-sm shadow-orange-600/20'
-                      : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                      ? 'host-primary text-white font-semibold'
+                      : 'text-slate-700 hover:bg-orange-50 hover:text-[#A64009]'
                   }`}
                 >
                   <IconComp
@@ -282,7 +284,7 @@ export default function VendorSidebar({
                         ? 'text-[#FF7900]'
                         : isActive
                         ? 'text-white'
-                        : 'text-slate-400 group-hover:text-slate-200'
+                        : 'text-slate-500 group-hover:text-[#A64009]'
                     }`}
                   />
 
@@ -295,7 +297,7 @@ export default function VendorSidebar({
                   {!collapsed && item.badge && (
                     <span
                       className={`ml-auto rounded-full px-2 py-0.5 text-[10px] font-semibold leading-tight ${
-                        item.badgeColor || 'bg-slate-800 text-slate-300'
+                        item.badgeColor || 'bg-slate-800 text-slate-700'
                       }`}
                     >
                       {item.badge}
@@ -314,43 +316,33 @@ export default function VendorSidebar({
       </div>
 
       {/* Footer / Logout */}
-      <div className="border-t border-slate-800 p-3 space-y-2">
-        {!collapsed && (
-          <div className="flex items-center justify-between rounded-lg bg-slate-800/40 px-3 py-2 text-[11px] text-slate-400">
-            <span className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-              API Synchronized
-            </span>
-            <span className="text-[10px] text-slate-400 font-mono">v2.4 Live</span>
-          </div>
-        )}
-
+      <div className="border-t border-orange-100 p-3 space-y-2">
         <a
           href="/host"
-          className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-[#FF7900] transition"
+          className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 hover:bg-orange-50 hover:text-[#FF7900] transition"
           title={collapsed ? 'Host Overview' : undefined}
         >
-          <ExternalLink className="h-4 w-4 shrink-0 text-slate-400" />
+          <ExternalLink className="h-4 w-4 shrink-0 text-slate-500" />
           {!collapsed && <span>Host Overview Page</span>}
         </a>
 
         <button
           type="button"
           onClick={() => window.dispatchEvent(new Event('countrydrive:open-cookie-settings'))}
-          className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition"
+          className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 hover:bg-orange-50 hover:text-[#A64009] transition"
           title={collapsed ? 'Cookie settings' : undefined}
         >
-          <Settings className="h-4 w-4 shrink-0 text-slate-400" />
+          <Settings className="h-4 w-4 shrink-0 text-slate-500" />
           {!collapsed && <span>Cookie settings</span>}
         </button>
 
         <button
           type="button"
           onClick={onLogout}
-          className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-xs font-medium text-slate-400 hover:bg-rose-500/10 hover:text-rose-400 transition"
+          className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-xs font-medium text-slate-500 hover:bg-rose-500/10 hover:text-rose-400 transition"
           title={collapsed ? 'Logout' : undefined}
         >
-          <LogOut className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-rose-400" />
+          <LogOut className="h-4 w-4 shrink-0 text-slate-500 group-hover:text-rose-400" />
           {!collapsed && <span>Logout Session</span>}
         </button>
       </div>
@@ -361,8 +353,8 @@ export default function VendorSidebar({
     <>
       {/* Desktop Persistent Sidebar */}
       <aside
-        className={`hidden lg:flex flex-col shrink-0 transition-all duration-300 ease-in-out border-r border-slate-800 ${
-          collapsed ? 'w-20' : 'w-64'
+        className={`hidden lg:flex flex-col shrink-0 transition-all duration-300 ease-in-out border-r border-orange-100 ${
+          collapsed ? 'w-20' : 'w-68'
         }`}
       >
         {sidebarContent}
@@ -372,10 +364,10 @@ export default function VendorSidebar({
       {isMobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm transition-opacity"
+            className="fixed inset-0 bg-slate-950/40 backdrop-blur-sm transition-opacity"
             onClick={() => setIsMobileOpen(false)}
           />
-          <div className="relative w-72 max-w-[85vw] flex-1 shadow-2xl z-10">
+          <div className="relative w-80 max-w-[90vw] flex-1 shadow-2xl z-10">
             {sidebarContent}
           </div>
         </div>

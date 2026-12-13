@@ -27,7 +27,6 @@ import {
   Navigation,
   ExternalLink,
   Loader2,
-  RefreshCw,
   Sparkles,
   FileText,
   X,
@@ -757,8 +756,8 @@ export default function VehicleDetailPage() {
                     disabled={detectingLocation}
                     className="cd-action-link-btn"
                   >
-                    <RefreshCw size={13} className={detectingLocation ? 'spin' : ''} />
-                    <span>{detectingLocation ? 'Updating...' : 'Refresh Distance'}</span>
+                    {detectingLocation ? <Loader2 size={13} className="spin" /> : <Navigation size={13} />}
+                    <span>{detectingLocation ? 'Updating...' : 'Check distance'}</span>
                   </button>
                 </div>
 
