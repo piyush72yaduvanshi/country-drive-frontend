@@ -538,7 +538,7 @@ export default function KycPage() {
               onClick={handleInstantApproval}
               disabled={approving || uploading || !licenseNumber}
               style={{
-                background: 'linear-gradient(135deg, #FF7A00 0%, #EA580C 100%)',
+                background: 'var(--cd-action-orange)',
                 fontSize: '14px',
                 padding: '12px 22px',
                 display: 'inline-flex',
@@ -744,7 +744,7 @@ export default function KycPage() {
                       gap: '8px',
                       padding: '10px 18px',
                       fontSize: '13px',
-                      background: 'linear-gradient(135deg, #FF7A00 0%, #EA580C 100%)',
+                      background: 'var(--cd-action-orange)',
                       cursor: uploading ? 'wait' : 'pointer',
                     }}
                   >
@@ -901,7 +901,7 @@ export default function KycPage() {
                       justifyContent: 'center',
                       fontSize: '14px',
                       padding: '13px',
-                      background: 'linear-gradient(135deg, #FF7A00 0%, #EA580C 100%)',
+                      background: 'var(--cd-action-orange)',
                       opacity: !licenseNumber ? 0.6 : 1,
                     }}
                   >
@@ -1030,7 +1030,7 @@ export default function KycPage() {
                       alignItems: 'center',
                       gap: '8px',
                       padding: '10px 20px',
-                      background: 'var(--orange-primary)',
+                      background: 'var(--cd-action-orange)',
                       color: '#FFFFFF',
                       borderRadius: '999px',
                       fontWeight: 700,
@@ -1154,7 +1154,7 @@ export default function KycPage() {
                     width: '64px',
                     height: '64px',
                     borderRadius: '50%',
-                    background: 'var(--orange-primary)',
+                    background: 'var(--cd-action-orange)',
                     border: '4px solid #FFFFFF',
                     color: '#FFFFFF',
                     display: 'flex',

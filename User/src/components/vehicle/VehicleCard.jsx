@@ -5,7 +5,7 @@ import { useWishlist } from '../../context/WishlistContext';
 import VehicleImage from './VehicleImage';
 import { getVehicleImage, normalizeMediaUrl } from '../../services/vehicleService';
 
-function VehicleCardGallery({ vehicle, hovered }) {
+function VehicleCardGallery({ vehicle, hovered, detailUrl }) {
   const photos = [...new Set([
     getVehicleImage(vehicle),
     ...[vehicle.media, vehicle.allMedia, vehicle.images, vehicle.photos]
@@ -28,7 +28,7 @@ function VehicleCardGallery({ vehicle, hovered }) {
   return (
     <div className="vehicle-card-gallery">
       <Link
-        to={`/vehicles/${vehicle.id}`}
+        to={detailUrl}
         className="vehicle-card-image-box"
         onTouchStart={(event) => {
           swiped.current = false;
@@ -86,7 +86,8 @@ function VehicleCardGallery({ vehicle, hovered }) {
   );
 }
 
-export default function VehicleCard({ vehicle, onBookNow }) {
+export default function VehicleCard({ vehicle, onBookNow, tripQuery = '' }) {
+  const detailUrl = `/vehicles/${vehicle.id}${tripQuery}`;
   const { isInWishlist, toggleWishlist } = useWishlist();
   const isFavorite = isInWishlist(vehicle.id);
   const [hovered, setHovered] = useState(false);
@@ -155,7 +156,7 @@ export default function VehicleCard({ vehicle, onBookNow }) {
         </div>
       </div>
 
-      <VehicleCardGallery key={vehicle.id} vehicle={vehicle} hovered={hovered} />
+      <VehicleCardGallery key={vehicle.id} vehicle={vehicle} hovered={hovered} detailUrl={detailUrl} />
 
       <div className="vehicle-card-content">
         <div className="vehicle-card-type-row">
@@ -168,7 +169,7 @@ export default function VehicleCard({ vehicle, onBookNow }) {
         </div>
 
         <h3 className="vehicle-card-title">
-          <Link to={`/vehicles/${vehicle.id}`} className="hover-orange">
+          <Link to={detailUrl} className="hover-orange">
             {vehicle.name}
           </Link>
         </h3>
@@ -189,11 +190,11 @@ export default function VehicleCard({ vehicle, onBookNow }) {
         </div>
 
         <div className="vehicle-card-actions-row">
-          <Link to={`/vehicles/${vehicle.id}`} className="vehicle-view-details-btn">
+          <Link to={detailUrl} className="vehicle-view-details-btn">
             View Details
           </Link>
           <Link
-            to={`/booking/${vehicle.id}`}
+            to={`/booking/${vehicle.id}${tripQuery}`}
             className="vehicle-book-btn"
             onClick={(e) => {
               if (onBookNow) {

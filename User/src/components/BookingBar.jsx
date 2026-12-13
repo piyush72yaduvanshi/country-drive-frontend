@@ -1,5 +1,5 @@
 import React from 'react';
-import { categories, ICONS } from '../data/mockData';
+import { categories } from '../data/mockData';
 import { ArrowRight } from 'lucide-react';
 import ModernCityPicker from './common/ModernCityPicker';
 import ModernDateTimePicker from './common/ModernDateTimePicker';
@@ -42,7 +42,7 @@ export default function BookingBar({
         <div className="booking-panel">
           {/* Location field */}
           <div className="booking-field">
-            <img src={ICONS.location} alt="Location" className="booking-icon" />
+            <img src="/countrydrive-art/pin.webp" alt="" className="booking-icon" />
             <div className="booking-input-wrap">
               <ModernCityPicker
                 value={selectedLocation}
@@ -54,7 +54,7 @@ export default function BookingBar({
 
           {/* Date & Time field */}
           <div className="booking-field">
-            <img src={ICONS.calendar} alt="Date & Time" className="booking-icon" />
+            <img src="/countrydrive-art/calendar.webp" alt="" className="booking-icon" />
             <div className="booking-input-wrap">
               <ModernDateTimePicker
                 value={pickupDateTime}
@@ -66,7 +66,7 @@ export default function BookingBar({
 
           {/* Duration field */}
           <div className="booking-field">
-            <img src={ICONS.clockOrange} alt="Duration" className="booking-icon" />
+            <img src="/countrydrive-art/clock.webp" alt="" className="booking-icon" />
             <div className="booking-input-wrap">
               <ModernDurationPicker
                 value={duration}

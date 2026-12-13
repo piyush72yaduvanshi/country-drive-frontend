@@ -21,6 +21,7 @@ export default function Testimonials() {
       <div className="section-inner">
         <div className="testimonial-layout">
           <div className="testimonial-intro">
+            <img className="cd-rating-art" src="/countrydrive-art/stars.webp" alt="" loading="lazy" />
             <span className="testimonial-eyebrow">TESTIMONIALS</span>
             <h2 className="testimonial-heading">What Our<br />Customers Say</h2>
             <p className="testimonial-description">

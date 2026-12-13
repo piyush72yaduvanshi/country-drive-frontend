@@ -7,13 +7,10 @@ import { bookingService } from '../../services/bookingService';
 import { kycService } from '../../services/kycService';
 import {
   User,
-  Sparkles,
   Car,
   Heart,
   ShieldCheck,
   Phone,
-  Lock,
-  Bell,
   LogOut,
   ExternalLink,
   ChevronRight,
@@ -26,15 +23,15 @@ import {
 import { walletService } from '../../services/walletService';
 
 export const ACCOUNT_NAV_ITEMS = [
-  { id: 'personal', label: 'Personal Details', icon: User, path: '/profile?tab=personal', subtitle: 'Name, phone & email' },
-  { id: 'wallet', label: 'My Wallet & Credits', icon: Wallet, path: '/profile?tab=wallet', subtitle: 'Credits & refunds' },
-  { id: 'subscription', label: 'My Subscription', icon: Sparkles, path: '/profile?tab=subscription', subtitle: 'Plan & benefits' },
-  { id: 'bookings', label: 'My Bookings', icon: Car, path: '/my-bookings', altPath: '/profile?tab=bookings', subtitle: 'Trips & rentals' },
-  { id: 'saved', label: 'Saved Vehicles', icon: Heart, path: '/profile?tab=saved', subtitle: 'Wishlisted rides' },
-  { id: 'kyc', label: 'Driving License & KYC', icon: ShieldCheck, path: '/profile?tab=kyc', subtitle: 'Identity & DL status' },
-  { id: 'emergency', label: 'Emergency Contacts', icon: Phone, path: '/profile?tab=emergency', subtitle: 'Next of kin contacts' },
-  { id: 'security', label: 'Account Security', icon: Lock, path: '/profile?tab=security', subtitle: 'Password & security' },
-  { id: 'preferences', label: 'Preferences & Alerts', icon: Bell, path: '/profile?tab=preferences', subtitle: 'Notifications & trip alerts' },
+  { id: 'personal', label: 'Personal Details', art: '/countrydrive-art/account-personal.webp', path: '/profile?tab=personal', subtitle: 'Name, phone & email' },
+  { id: 'wallet', label: 'My Wallet & Credits', art: '/countrydrive-art/account-wallet.webp', path: '/profile?tab=wallet', subtitle: 'Credits & refunds' },
+  { id: 'subscription', label: 'My Subscription', art: '/countrydrive-art/account-subscription.webp', path: '/profile?tab=subscription', subtitle: 'Plan & benefits' },
+  { id: 'bookings', label: 'My Bookings', art: '/countrydrive-art/account-bookings.webp', path: '/my-bookings', altPath: '/profile?tab=bookings', subtitle: 'Trips & rentals' },
+  { id: 'saved', label: 'Saved Vehicles', art: '/countrydrive-art/account-saved.webp', path: '/profile?tab=saved', subtitle: 'Wishlisted rides' },
+  { id: 'kyc', label: 'Driving License & KYC', art: '/countrydrive-art/account-kyc.webp', path: '/profile?tab=kyc', subtitle: 'Identity & DL status' },
+  { id: 'emergency', label: 'Emergency Contacts', art: '/countrydrive-art/account-emergency.webp', path: '/profile?tab=emergency', subtitle: 'Next of kin contacts' },
+  { id: 'security', label: 'Account Security', art: '/countrydrive-art/account-security.webp', path: '/profile?tab=security', subtitle: 'Password & security' },
+  { id: 'preferences', label: 'Preferences & Alerts', art: '/countrydrive-art/account-preferences.webp', path: '/profile?tab=preferences', subtitle: 'Notifications & trip alerts' },
 ];
 
 export default function AccountShell({ activeTab, onSelectTab, children }) {
@@ -168,7 +165,7 @@ export default function AccountShell({ activeTab, onSelectTab, children }) {
   };
 
   return (
-    <div className="account-page">
+    <div className="account-page" data-account-section={activeTab}>
       <div className="account-container">
         {/* User Account Header Banner */}
         <header className="account-header-card">
@@ -257,7 +254,6 @@ export default function AccountShell({ activeTab, onSelectTab, children }) {
         <nav className="account-compact-nav" aria-label="Account Navigation">
           <div className="account-compact-nav-inner">
             {ACCOUNT_NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
               const isCur = activeTab === item.id;
               return (
                 <button
@@ -266,7 +262,7 @@ export default function AccountShell({ activeTab, onSelectTab, children }) {
                   onClick={() => handleNavClick(item)}
                   className={`account-compact-nav-btn ${isCur ? 'active' : ''}`}
                 >
-                  <Icon size={14} />
+                  <img className="account-menu-art" src={item.art} alt="" width="20" height="20" />
                   <span>{item.label}</span>
                   {item.id === 'bookings' && bookingCount > 0 && (
                     <span className="compact-nav-badge">{bookingCount}</span>
@@ -288,7 +284,6 @@ export default function AccountShell({ activeTab, onSelectTab, children }) {
 
               <div className="account-mobile-menu-items">
                 {ACCOUNT_NAV_ITEMS.map((item) => {
-                  const Icon = item.icon;
                   return (
                     <button
                       key={item.id}
@@ -297,7 +292,7 @@ export default function AccountShell({ activeTab, onSelectTab, children }) {
                       className="account-mobile-menu-item"
                     >
                       <div className={`account-mobile-item-icon wrap-${item.id}`}>
-                        <Icon size={18} />
+                        <img className="account-menu-art" src={item.art} alt="" width="32" height="32" />
                       </div>
 
                       <div className="account-mobile-item-info">
@@ -327,7 +322,7 @@ export default function AccountShell({ activeTab, onSelectTab, children }) {
               <div className="account-mobile-menu-actions">
                 <Link to="/kyc" className="account-mobile-kyc-link">
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <ShieldCheck size={16} color="var(--orange-primary)" />
+                    <img className="account-menu-art" src="/countrydrive-art/account-kyc.webp" alt="" width="24" height="24" />
                     <span>Full KYC Verification Portal</span>
                   </div>
                   <ExternalLink size={13} />
@@ -338,7 +333,7 @@ export default function AccountShell({ activeTab, onSelectTab, children }) {
                   onClick={handleLogout}
                   className="account-mobile-signout-btn"
                 >
-                  <LogOut size={15} />
+                  <img className="account-menu-art" src="/countrydrive-art/account-signout.webp" alt="" width="24" height="24" />
                   <span>Sign Out Account</span>
                 </button>
               </div>
@@ -354,7 +349,6 @@ export default function AccountShell({ activeTab, onSelectTab, children }) {
 
             <nav className="account-sidebar-nav">
               {ACCOUNT_NAV_ITEMS.map((item) => {
-                const Icon = item.icon;
                 const isCur = activeTab === item.id;
                 return (
                   <button
@@ -364,7 +358,7 @@ export default function AccountShell({ activeTab, onSelectTab, children }) {
                     className={`account-nav-btn ${isCur ? 'active' : ''}`}
                   >
                     <div className={`account-nav-icon-wrap wrap-${item.id}`}>
-                      <Icon size={17} />
+                      <img className="account-menu-art" src={item.art} alt="" width="32" height="32" />
                     </div>
 
                     <div className="account-nav-text-wrap">
@@ -397,7 +391,7 @@ export default function AccountShell({ activeTab, onSelectTab, children }) {
             <div className="account-sidebar-footer">
               <Link to="/kyc" className="account-portal-link">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <ShieldCheck size={16} color="var(--orange-primary)" />
+                  <img className="account-menu-art" src="/countrydrive-art/account-kyc.webp" alt="" width="24" height="24" />
                   <span>Full KYC Verification</span>
                 </div>
                 <ExternalLink size={13} />
@@ -408,7 +402,7 @@ export default function AccountShell({ activeTab, onSelectTab, children }) {
                 onClick={handleLogout}
                 className="account-sidebar-logout-btn"
               >
-                <LogOut size={15} />
+                <img className="account-menu-art" src="/countrydrive-art/account-signout.webp" alt="" width="24" height="24" />
                 <span>Sign Out Account</span>
               </button>
             </div>
@@ -434,7 +428,6 @@ export default function AccountShell({ activeTab, onSelectTab, children }) {
             {/* Mobile Quick Horizontal Category Switcher */}
             <div className="account-mobile-tabs-scroll">
               {ACCOUNT_NAV_ITEMS.map((item) => {
-                const Icon = item.icon;
                 const isCur = activeTab === item.id;
                 return (
                   <button
@@ -443,7 +436,7 @@ export default function AccountShell({ activeTab, onSelectTab, children }) {
                     onClick={() => handleNavClick(item)}
                     className={`account-mobile-tab-pill ${isCur ? 'active' : ''}`}
                   >
-                    <Icon size={12} />
+                    <img className="account-menu-art" src={item.art} alt="" width="18" height="18" />
                     <span>{item.label}</span>
                     {item.id === 'bookings' && bookingCount > 0 && (
                       <span className="pill-badge">{bookingCount}</span>

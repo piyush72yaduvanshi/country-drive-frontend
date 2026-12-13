@@ -1,9 +1,17 @@
 import { apiClient } from './apiClient';
 
+export function isConfirmedWalletPayment(order, bookingId) {
+  return order?.paidWithWallet === true &&
+    order.razorpayRequired === false &&
+    order.booking?.id === bookingId &&
+    order.booking.status === 'CONFIRMED' &&
+    order.booking.paymentStatus === 'SUCCESS';
+}
+
 export const paymentService = {
   /**
    * POST /api/v1/payments/create-order
-   * Generate Razorpay Order for a PAYMENT_PENDING booking
+   * Settle a wallet-only booking or create its Razorpay order.
    */
   async createOrder(bookingId) {
     const res = await apiClient.post('/payments/create-order', { bookingId });

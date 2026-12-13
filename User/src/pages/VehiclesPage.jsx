@@ -2,9 +2,11 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { vehicleService } from '../services/vehicleService';
 import VehicleCard from '../components/vehicle/VehicleCard';
+import TripDateTimePicker from '../components/common/TripDateTimePicker';
 import { VehicleCardSkeleton } from '../components/common/SkeletonCard';
 import { useToast } from '../context/ToastContext';
 import { friendlyError } from '../utils/errorMessages';
+import { formatLocalTripTime, readTripDates } from '../utils/tripDates';
 import {
   Search,
   SlidersHorizontal,
@@ -53,6 +55,13 @@ const PRICE_PRESETS = [
 export default function VehiclesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
+  const trip = readTripDates(searchParams);
+  const tripQuery = trip ? `?${new URLSearchParams(trip)}` : '';
+  const [pickup, setPickup] = useState(trip?.start ?? '');
+  const [dropoff, setDropoff] = useState(trip?.end ?? '');
+  const [dateError, setDateError] = useState('');
+  const currentLocalTime = formatLocalTripTime(new Date());
+  const earliestDropoff = pickup ? formatLocalTripTime(new Date(new Date(pickup).getTime() + 60_000)) : currentLocalTime;
   const [vehicles, setVehicles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -86,6 +95,29 @@ export default function VehiclesPage() {
   useEffect(() => {
     setSearchQuery(searchParams.get('q') || '');
   }, [searchParams]);
+
+  const saveTripDates = (event) => {
+    event.preventDefault();
+    const next = new URLSearchParams(searchParams);
+    next.set('start', pickup);
+    next.set('end', dropoff);
+    if (!readTripDates(next) || pickup < formatLocalTripTime(new Date())) {
+      setDateError('Choose a future pickup and a drop-off after pickup.');
+      return;
+    }
+    setDateError('');
+    setSearchParams(next, { replace: true });
+  };
+
+  const clearTripDates = () => {
+    setPickup('');
+    setDropoff('');
+    setDateError('');
+    const next = new URLSearchParams(searchParams);
+    next.delete('start');
+    next.delete('end');
+    setSearchParams(next, { replace: true });
+  };
 
   // Lock body scroll when mobile filter sheet is open
   useEffect(() => {
@@ -183,6 +215,9 @@ export default function VehiclesPage() {
   };
 
   const handleResetFilters = () => {
+    setPickup('');
+    setDropoff('');
+    setDateError('');
     setSearchQuery('');
     setCategory('all');
     setCity('all');
@@ -295,11 +330,14 @@ export default function VehiclesPage() {
       <section className="vehicles-hero-header">
         <div className="section-inner">
           <div className="vehicles-hero-titles">
-            <span className="hero-eyebrow">EXPLORE THE FLEET</span>
-            <h1 className="vehicles-page-title">Find Your Perfect Ride</h1>
-            <p className="vehicles-page-desc">
-              Browse verified self-drive cars, bikes &amp; scooters with transparent hourly pricing.
-            </p>
+            <div className="vehicles-hero-copy">
+              <span className="hero-eyebrow">EXPLORE THE FLEET</span>
+              <h1 className="vehicles-page-title">Find Your Perfect Ride</h1>
+              <p className="vehicles-page-desc">
+                Browse verified self-drive cars, bikes &amp; scooters with transparent hourly pricing.
+              </p>
+            </div>
+            <img className="vehicles-hero-art" src="/countrydrive-art/fleet.webp" alt="" decoding="async" />
           </div>
 
           {/* Unified Modern Search & Location Panel */}
@@ -355,6 +393,24 @@ export default function VehiclesPage() {
               </button>
             </div>
           </div>
+          <form className="cd-trip-date-form" onSubmit={saveTripDates} noValidate>
+            <div className="cd-trip-date-slots">
+              <div><span className="cd-trip-group-label">Pickup</span>
+                <TripDateTimePicker label="Pickup" value={pickup} minDateTime={currentLocalTime}
+                  onChange={(value) => { setPickup(value); setDateError(''); }} />
+              </div>
+              <div><span className="cd-trip-group-label">Drop-off</span>
+                <TripDateTimePicker label="Drop-off" value={dropoff} minDateTime={earliestDropoff}
+                  onChange={(value) => { setDropoff(value); setDateError(''); }} />
+              </div>
+            </div>
+            <div className="cd-trip-date-actions">
+              <button type="submit" className="btn-app"><span>Use these times</span></button>
+              {trip && <button type="button" onClick={clearTripDates}>Clear dates</button>}
+            </div>
+            {dateError && <p role="alert" className="cd-trip-date-error">{dateError}</p>}
+            {trip && <p role="status">Times saved for booking. These results are not filtered by live availability.</p>}
+          </form>
         </div>
       </section>
 
@@ -638,7 +694,8 @@ export default function VehiclesPage() {
                 <VehicleCard
                   key={vehicle.id}
                   vehicle={vehicle}
-                  onBookNow={(v) => navigate(`/booking/${v.id}`)}
+                  tripQuery={tripQuery}
+                  onBookNow={(v) => navigate(`/booking/${v.id}${tripQuery}`)}
                 />
               ))}
             </div>

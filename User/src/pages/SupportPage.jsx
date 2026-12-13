@@ -261,10 +261,13 @@ export default function SupportPage() {
   return (
     <div className="how-it-works-page">
       <div className="section-inner">
-        <div className="info-page-header">
-          <span className="hero-eyebrow" style={{ color: 'var(--orange-primary)' }}>24/7 CUSTOMER CARE</span>
-          <h1 className="info-page-display-title">Help &amp; Support Center</h1>
-          <p>We are here to assist with bookings, vehicle queries, security deposit settlements, and mediation.</p>
+        <div className="info-page-header cd-info-hero">
+          <div className="cd-info-copy">
+            <span className="hero-eyebrow" style={{ color: 'var(--orange-primary)' }}>24/7 CUSTOMER CARE</span>
+            <h1 className="info-page-display-title">Help &amp; Support Center</h1>
+            <p>We are here to assist with bookings, vehicle queries, security deposit settlements, and mediation.</p>
+          </div>
+          <img className="cd-info-art" src="/countrydrive-art/support.webp" alt="" decoding="async" />
         </div>
 
         {/* Tab Controls & New Ticket CTA */}
@@ -282,7 +285,7 @@ export default function SupportPage() {
             <button
               onClick={() => { setActiveTab('tickets'); setSelectedTicket(null); setSelectedDispute(null); }}
               style={{
-                background: activeTab === 'tickets' ? 'var(--orange-primary)' : 'transparent',
+                background: activeTab === 'tickets' ? 'var(--cd-action-orange)' : 'transparent',
                 color: activeTab === 'tickets' ? '#fff' : '#4B5563',
                 border: 'none',
                 borderRadius: '10px',

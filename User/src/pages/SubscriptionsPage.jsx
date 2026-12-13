@@ -13,9 +13,12 @@ export default function SubscriptionsPage() {
   return (
     <div className="subscriptions-page">
       <section className="subscriptions-content section-inner">
-        <header className="info-page-header">
-          <h1 className="info-page-display-title">Membership Plans</h1>
-          <p>Compare prices, included rental hours, and savings on eligible trips.</p>
+        <header className="info-page-header cd-info-hero">
+          <div className="cd-info-copy">
+            <h1 className="info-page-display-title">Membership Plans</h1>
+            <p>Compare prices, included rental hours, and savings on eligible trips.</p>
+          </div>
+          <img className="cd-info-art" src="/countrydrive-art/membership.webp" alt="" decoding="async" />
         </header>
         <ActiveSubscriptionBanner subscription={subscriptions.mySubscription} cancelling={subscriptions.cancelling} onCancel={subscriptions.cancel} />
         <SubscriptionPlans plans={subscriptions.plans} loading={subscriptions.loading} error={subscriptions.plansError} subscribingId={subscriptions.subscribingId} onSubscribe={subscriptions.subscribe} />

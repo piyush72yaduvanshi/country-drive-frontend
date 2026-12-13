@@ -618,7 +618,7 @@ export default function VehiclesTab({
           </h2>
 
           <p className="mt-1 text-sm text-gray-500">
-            Manage your vehicles, photos, pricing and compliance documents.
+            Use Maintenance for temporary issues or Unavailable to take a listing off the marketplace. Existing bookings remain in your Bookings tab.
           </p>
         </div>
 

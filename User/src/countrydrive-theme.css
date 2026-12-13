@@ -1,0 +1,618 @@
+/* Shared customer-facing surfaces and the supplied CountryDrive artwork. */
+:root {
+  --cd-orange: #F97316;
+  --cd-soft-orange: #FDBA74;
+  --cd-light-orange: #FFF7ED;
+  --cd-white: #FFFFFF;
+  --cd-ink: #161E2E;
+  --cd-muted: #526174;
+  --cd-line: #EBDDCE;
+  --cd-elevation: 0 10px 30px rgb(39 25 15 / 6%);
+  --cd-action-orange: linear-gradient(180deg, #FFB259 0%, #FF850A 52%, #F06800 100%);
+  --orange-primary: var(--cd-orange);
+  --orange-dark: #A64009;
+}
+
+body { background: var(--cd-white); }
+
+.hero.cd-market-hero {
+  min-height: 0;
+  background: linear-gradient(112deg, var(--cd-white), var(--cd-light-orange) 58%, #FFEDDA);
+  padding-bottom: clamp(64px, 7vw, 96px);
+}
+.cd-market-hero .hero-content {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  align-items: center;
+  gap: 14px clamp(20px, 4vw, 64px);
+  padding-top: clamp(82px, 8.5vw, 128px);
+}
+.cd-market-copy .hero-eyebrow { color: var(--orange-dark); }
+.cd-market-copy .hero-title {
+  margin: 0;
+  color: var(--cd-ink);
+  font-size: clamp(43px, 5vw, 72px);
+  line-height: 1.04;
+}
+.cd-market-copy .hero-title span { color: var(--orange-dark); }
+.cd-market-art { width: 100%; height: clamp(235px, 28vw, 410px); object-fit: contain; }
+.cd-market-hero .hero-benefits { grid-column: 1 / -1; }
+.cd-market-hero .hero-benefits:empty { display: none; }
+.cd-market-hero .benefit-title { color: var(--cd-ink) !important; }
+.cd-market-hero .benefit-desc { color: var(--cd-muted) !important; }
+.booking-panel .booking-icon { object-fit: contain; }
+.booking-section .booking-inner { border-color: var(--cd-line); box-shadow: var(--cd-elevation); }
+.nav-link.active,
+.nav-link.active:hover,
+.header-actions .btn-login,
+.navbar-actions .btn-login {
+  background: var(--cd-action-orange);
+  color: var(--cd-white);
+  box-shadow: none;
+  text-shadow: none;
+}
+.nav-link.active::after { content: none; }
+
+.vehicles-hero-header {
+  text-align: left;
+  background: radial-gradient(ellipse at 82% 56%, #FFE6CC 0%, transparent 49%),
+    linear-gradient(109deg, var(--cd-white), var(--cd-light-orange) 85%);
+  color: var(--cd-ink);
+}
+.vehicles-hero-header .hero-eyebrow,
+.vehicles-hero-header .vehicles-page-title,
+.vehicles-hero-header .vehicles-page-desc { text-shadow: none !important; }
+.vehicles-hero-header .hero-eyebrow { color: var(--orange-dark) !important; }
+.vehicles-hero-header .vehicles-page-title { color: var(--cd-ink) !important; }
+.vehicles-hero-header .vehicles-page-desc { color: var(--cd-muted) !important; margin-inline: 0; }
+.vehicles-hero-titles {
+  display: grid;
+  grid-template-columns: minmax(0, .89fr) minmax(0, 1.11fr);
+  align-items: center;
+  gap: clamp(16px, 3vw, 42px);
+  padding: clamp(18px, 3vw, 34px) clamp(12px, 2.5vw, 34px) clamp(22px, 3.5vw, 42px);
+}
+.vehicles-hero-art {
+  width: 100%;
+  max-width: 690px;
+  height: auto;
+  aspect-ratio: 950 / 317;
+  object-fit: contain;
+  justify-self: end;
+}
+.vehicles-hero-header .vehicles-search-panel {
+  max-width: 900px;
+  border-color: var(--cd-line);
+  box-shadow: 0 12px 30px rgb(65 35 16 / 11%);
+}
+.cd-trip-date-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px 14px;
+  align-items: center;
+  max-width: 900px;
+  margin: 12px auto 0;
+  padding: 14px;
+  border: 1px solid var(--cd-line);
+  border-radius: 16px;
+  background: var(--cd-white);
+  box-shadow: 0 8px 20px rgb(65 35 16 / 6%);
+}
+.cd-trip-date-slots {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.cd-trip-group-label { display: block; margin-bottom: 5px; color: var(--cd-muted); font-size: 12px; font-weight: 750; }
+.vehicles-hero-header:has(.cd-picker-panel) { overflow: visible; z-index: 10; }
+.cd-picker-triggers { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 6px; }
+.cd-picker button {
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  background: var(--cd-white);
+  color: var(--cd-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.cd-picker button:disabled { color: #9CA3AF; cursor: default; }
+.cd-picker button:focus-visible { outline: 2px solid var(--orange-dark); outline-offset: 1px; }
+.cd-picker button:not(:disabled):hover { background: var(--cd-light-orange); }
+.cd-picker button[aria-pressed="true"] { background: var(--cd-action-orange); color: var(--cd-white); border-color: #FFAD55; }
+.cd-picker button[aria-pressed="true"]:not(:disabled):hover { background: var(--cd-action-orange); filter: saturate(1.12); }
+.cd-picker-triggers button {
+  min-height: 42px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px;
+  text-align: left;
+  font-size: 12px;
+}
+.cd-picker-triggers button > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.cd-picker-triggers svg { color: var(--orange-dark); flex: none; }
+.cd-picker-triggers button[aria-expanded="true"] { border-color: var(--cd-soft-orange); background: var(--cd-light-orange); }
+.cd-picker-panel {
+  position: absolute;
+  z-index: 20;
+  inset-inline: 0;
+  top: calc(100% + 6px);
+  width: min(100%, 440px, calc(100vw - 32px));
+  box-sizing: border-box;
+  background: var(--cd-white);
+  border: 1px solid #FED7AA;
+  border-radius: 16px;
+  box-shadow: 0 12px 32px rgb(39 25 15 / 16%);
+  text-align: left;
+}
+.cd-picker-panel header, .cd-picker-month { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.cd-picker-panel header { padding: 10px 13px; border-bottom: 1px solid #E2E8F0; }
+.cd-picker-panel header button, .cd-picker-month button { display: grid; place-items: center; width: 36px; height: 36px; }
+.cd-picker-calendar { padding: 10px; }
+.cd-picker-presets, .cd-picker-days, .cd-picker-time-grid { display: grid; gap: 4px; }
+.cd-picker-presets { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cd-picker-presets button { min-height: 45px; padding: 4px 2px; background: var(--cd-light-orange); font-size: 11px; }
+.cd-picker-presets small, .cd-picker-times h4 small { display: block; font-weight: 500; }
+.cd-picker-month { padding: 8px 0; font-size: 14px; }
+.cd-picker-days { grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; }
+.cd-picker-days > span { color: var(--cd-muted); font-size: 11px; }
+.cd-picker-days button { min-height: 34px; border-color: transparent; font-size: 13px; }
+.cd-picker-times { max-height: min(48dvh, 390px); overflow-y: auto; overscroll-behavior-y: contain; padding: 10px; }
+.cd-picker-times h4 { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin: 0 0 6px; font-size: 13px; }
+.cd-picker-times h4 svg { color: var(--orange-dark); }
+.cd-picker-times h4 small { color: var(--cd-muted); }
+.cd-picker-time-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 12px; }
+.cd-picker-time-grid button { min-height: 37px; padding: 4px 1px; font-size: 11px; }
+.cd-simple-schedule .cd-schedule-custom-picker { position: relative; display: block; min-inline-size: 0; }
+.cd-trip-date-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.cd-trip-date-actions button[type="button"] {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #FED7AA;
+  border-radius: 999px;
+  background: var(--cd-light-orange);
+  color: var(--orange-dark);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cd-trip-date-actions .btn-app {
+  min-height: 44px;
+  padding-inline: 16px;
+  background: var(--cd-action-orange);
+  color: var(--cd-white);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 75%), 0 5px 14px rgb(249 115 22 / 25%);
+}
+.cd-trip-date-actions .btn-app:hover { background: var(--cd-action-orange); filter: saturate(1.12); }
+.quick-categories-bar .quick-category-pill.active,
+.vehicles-page-container .filter-chip.active,
+.vehicles-page-container .sheet-chip.active,
+.vehicles-page-container .sheet-apply-btn {
+  background: var(--cd-action-orange);
+  border-color: #FFAD55;
+  color: var(--cd-white);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 65%), 0 4px 12px rgb(249 115 22 / 24%);
+}
+.cd-trip-date-form p { grid-column: 1 / -1; font-size: 13px; }
+.cd-trip-date-error { color: #B91C1C; font-size: 13px; margin-top: 6px; }
+.cd-schedule-availability { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; margin-top: 9px; }
+.cd-schedule-availability small { color: var(--cd-muted); font-size: 11px; }
+.cd-schedule-status { border-radius: 100px; padding: 3px 8px; background: var(--cd-light-orange); color: var(--orange-dark); font-size: 11px; font-weight: 700; }
+.cd-schedule-status.is-active { background: #DCFCE7; color: #166534; }
+@media (max-width: 600px) {
+  .cd-trip-date-form { grid-template-columns: minmax(0, 1fr); padding: 10px; gap: 8px; }
+  .cd-trip-date-slots .cd-picker-triggers { grid-template-columns: minmax(0, 1fr); }
+  .cd-simple-schedule .cd-picker-panel { position: static; width: 100%; margin-top: 6px; }
+}
+#fleet-preview .vehicles-grid {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-inline: contain;
+  gap: 18px;
+  padding: 5px 2px 14px;
+  touch-action: auto !important;
+}
+#fleet-preview .vehicles-grid > .vehicle-card-v2 {
+  flex: 0 0 min(320px, 82%);
+  min-width: 0;
+  scroll-snap-align: start;
+}
+.info-page-header.cd-info-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .55fr);
+  align-items: center;
+  gap: clamp(16px, 4vw, 50px);
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  padding: clamp(20px, 4vw, 48px);
+  text-align: left;
+  border: 1px solid var(--cd-line);
+  border-radius: 24px;
+  background: linear-gradient(115deg, var(--cd-white), var(--cd-light-orange));
+}
+.cd-info-hero .cd-info-copy h1 {
+  margin: 0 0 12px;
+  color: var(--cd-ink);
+  font-size: clamp(29px, 4vw, 56px);
+  font-weight: 750;
+  letter-spacing: -.035em;
+  line-height: 1.07;
+  text-wrap: balance;
+}
+.cd-info-hero .cd-info-copy p { margin: 0; max-width: 52ch; color: var(--cd-muted); font-size: clamp(14px, 1.6vw, 17px); }
+.cd-info-hero .hero-eyebrow { margin-bottom: 10px; color: var(--orange-dark) !important; letter-spacing: .13em; }
+.cd-info-art { width: 100%; height: clamp(112px, 17vw, 212px); object-fit: contain; }
+.how-page-redesign .how-hero {
+  background: linear-gradient(112deg, var(--cd-white), var(--cd-light-orange));
+}
+.how-page-redesign .trip-slip {
+  background: var(--cd-white) url('/countrydrive-art/booking.webp') no-repeat right 16px bottom 12px / 112px auto;
+  border-color: var(--cd-line);
+  box-shadow: var(--cd-elevation);
+}
+.how-page-redesign .trip-slip-footnote { padding-right: 106px; min-height: 42px; }
+.cd-app-banner {
+  background: linear-gradient(112deg, var(--cd-light-orange), #FFE9D1) !important;
+  border-color: var(--cd-line) !important;
+}
+.wc-feature-icon-wrap { background: var(--cd-light-orange); border-color: var(--cd-soft-orange); }
+.wc-feature-icon-wrap .wc-feature-icon { object-fit: contain; }
+.cd-rating-art { width: 76px; height: 28px; object-fit: contain; margin-bottom: 8px; }
+.road-cta {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  gap: 20px;
+  background: linear-gradient(110deg, var(--cd-white), var(--cd-light-orange) 70%, #FFEDD5);
+  border: 1px solid var(--cd-line);
+}
+.road-cta::before { display: none; }
+.road-cta .road-cta-eyebrow { color: var(--orange-dark); }
+.road-cta .road-cta-heading { color: var(--cd-ink); font-size: clamp(25px, 2.35vw, 34px); }
+.road-cta .road-cta-button { min-width: 0; border-radius: 12px; }
+.road-cta .road-cta-button:focus-visible { outline-color: var(--orange-dark); }
+.road-cta-art { width: 100%; max-width: 480px; height: 235px; object-fit: contain; justify-self: center; }
+
+:is(.account-page, .vehicles-page-container, .cd-vehicle-detail-root, .booking-page-root,
+  .booking-detail-page, .active-rental-page, .checkout-page, .booking-success-page,
+  .not-found-page, .subscriptions-page, .contact-page, .faq-page, .how-it-works-page,
+  .kyc-page, .legal-page) { background-color: #FFFCF8; }
+
+:is(.vehicle-card-v2, .cd-section-card, .cd-gallery-stage-card, .cd-pricing-summary-card,
+  .account-content-card, .account-sidebar, .booking-card, .detail-info-card,
+  .invoice-summary-card, .telemetry-card, .return-card, .success-details-card,
+  .subscription-plan-card, .legal-contact-card, .faq-accordion-item) {
+  border-color: var(--cd-line);
+  box-shadow: var(--cd-elevation);
+}
+:is(.account-header-card, .booking-detail-header, .active-rental-hero-header, .legal-header) {
+  border-color: var(--cd-line);
+  background-color: var(--cd-light-orange);
+}
+.account-page[data-account-section="bookings"] .account-section-header { --cd-page-art: url('/countrydrive-art/booking.webp'); }
+.account-page[data-account-section="subscription"] .account-section-header { --cd-page-art: url('/countrydrive-art/membership.webp'); }
+.account-page[data-account-section="personal"] .account-section-header { --cd-page-art: url('/countrydrive-art/profile.webp'); }
+.account-page[data-account-section="kyc"] .account-section-header { --cd-page-art: url('/countrydrive-art/shield.webp'); }
+.account-page:is([data-account-section="bookings"], [data-account-section="subscription"],
+  [data-account-section="personal"], [data-account-section="kyc"]) .account-content-card > .account-section-header {
+  min-height: 100px;
+  padding: 18px min(25%, 140px) 18px 18px;
+  border-radius: 14px;
+  background: var(--cd-light-orange) var(--cd-page-art) no-repeat right 14px center / min(19%, 98px) auto;
+}
+.cd-wallet-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(72px, 14%, 138px);
+  align-items: center;
+  gap: 14px 20px;
+}
+.cd-wallet-art { width: 100%; aspect-ratio: 1; object-fit: contain; }
+.cd-wallet-actions { grid-column: 1 / -1; }
+.cd-confirmation-art { width: min(235px, 80%); margin: 0 auto 14px; }
+.modal-container.cd-auth-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, .94fr);
+  width: min(1000px, 100%);
+  max-width: none;
+  max-height: min(90dvh, 900px);
+  padding: 0;
+}
+.cd-auth-visual {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: 12px;
+  background: var(--cd-white);
+}
+.cd-auth-art { width: 100%; max-width: 500px; max-height: min(55dvh, 440px); object-fit: contain; }
+.cd-auth-panel { min-width: 0; padding: 36px clamp(22px, 4vw, 36px) 28px; text-align: left; }
+.cd-auth-panel .auth-logo-img { margin-left: 0; width: 42px; height: 42px; }
+.cd-auth-panel .auth-subtitle { margin-top: 6px; }
+.cd-auth-layout .modal-close-btn { z-index: 2; }
+.empty-results-box::before {
+  content: '';
+  display: block;
+  height: 74px;
+  background: url('/countrydrive-art/saved.webp') center / min(185px, 90%) auto no-repeat;
+}
+.footer.cd-modern-footer { background: #111B2A; }
+
+/* Shared profile workspace, including bookings and account settings. */
+.account-page {
+  background: radial-gradient(ellipse at top right, var(--cd-light-orange), transparent 36rem), #FFFCF8;
+}
+.account-page .account-header-card {
+  background: linear-gradient(115deg, var(--cd-white) 35%, var(--cd-light-orange));
+  border: 1px solid var(--cd-line);
+  border-radius: 20px;
+  box-shadow: var(--cd-elevation);
+}
+.account-page :is(.account-sidebar, .account-content-card, .account-mobile-menu-card) {
+  border: 1px solid var(--cd-line);
+  border-radius: 20px;
+  box-shadow: 0 7px 24px rgb(39 25 15 / 5%);
+}
+.account-main-content > .account-content-card {
+  padding: clamp(14px, 3vw, 30px);
+}
+.account-main-content .account-content-card > .account-section-header {
+  margin-bottom: clamp(16px, 3vw, 24px);
+}
+.account-page .account-section-title {
+  color: var(--cd-ink);
+  font-size: clamp(21px, 2.5vw, 30px);
+  line-height: 1.15;
+}
+.account-page .account-section-subtitle { max-width: 60ch; color: var(--cd-muted); }
+.account-page .account-nav-btn.active,
+.account-page .account-mobile-tab-pill.active,
+.account-page .account-compact-nav-btn.active {
+  background: var(--cd-light-orange);
+  border-color: var(--cd-soft-orange);
+  color: var(--orange-dark);
+}
+.account-page :is(.account-nav-btn, .account-mobile-menu-item, .account-badge-pill) {
+  transition: background-color .16s ease, border-color .16s ease;
+}
+.account-page .account-input { border-color: #D7DFE8; border-radius: 11px; }
+.account-page .account-input:focus { border-color: var(--cd-orange); box-shadow: 0 0 0 3px rgb(249 115 22 / 14%); }
+.account-page :is(button, a, input):focus-visible { outline: 2px solid var(--orange-dark); outline-offset: 2px; }
+.account-page .account-form-field { min-width: 0; }
+.account-page .account-empty-state { background: #FFFBF6; border-color: var(--cd-line); border-radius: 16px; }
+.account-page .account-saved-card { border-color: var(--cd-line); border-radius: 16px; }
+.cd-membership-card { background: var(--cd-white); border: 1px solid var(--cd-line); border-radius: 18px; overflow: hidden; }
+.cd-membership-hero {
+  background: linear-gradient(120deg, #161E2E, #263449 74%, #713811);
+  padding: clamp(15px, 3vw, 26px);
+  color: var(--cd-white);
+}
+.cd-membership-body { padding: clamp(14px, 3vw, 25px); }
+.cd-membership-facts, .cd-membership-usage {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+  gap: 12px;
+  margin: 0 0 14px;
+}
+.cd-membership-facts > div, .cd-membership-usage > div {
+  min-width: 0;
+  padding: 12px;
+  background: #FFFBF6;
+  border: 1px solid var(--cd-line);
+  border-radius: 12px;
+}
+.cd-membership-facts dt { color: var(--cd-muted); font-size: 12px; font-weight: 700; }
+.cd-membership-facts dd { margin: 4px 0; font-size: clamp(15px, 2vw, 20px); font-weight: 800; color: var(--cd-ink); }
+.cd-membership-facts small, .cd-membership-meta { color: var(--cd-muted); font-size: 12px; }
+.cd-membership-meta { display: flex; gap: 5px 16px; flex-wrap: wrap; margin: 0 0 18px; overflow-wrap: anywhere; }
+.cd-membership-meta strong { color: var(--cd-ink); }
+.cd-membership-note { padding: 10px 12px; margin: 0 0 18px; border: 1px solid var(--cd-line); border-radius: 10px; background: var(--cd-light-orange); color: #7C2D12; font-size: 13px; }
+.cd-membership-usage > div > div:first-child { flex-wrap: wrap; gap: 4px; }
+@media (prefers-reduced-motion: no-preference) {
+  .account-main-content > .account-content-card { animation: cd-profile-enter .18s ease-out; }
+  @keyframes cd-profile-enter { from { opacity: .85; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+}
+
+@media (max-width: 768px) {
+  .cd-market-hero .hero-content { gap: 10px; }
+  .cd-market-copy .hero-title { font-size: clamp(30px, 6vw, 46px) !important; }
+  .cd-market-art { height: clamp(130px, 31vw, 228px); }
+  .info-page-header.cd-info-hero {
+    padding: 20px 16px;
+    gap: 12px;
+  }
+  .road-cta {
+    align-items: center;
+    gap: 12px;
+    min-height: 0 !important;
+    padding: 22px 16px !important;
+  }
+  .road-cta .road-cta-content { margin: 0; }
+  .road-cta .road-cta-heading { font-size: clamp(18px, 4.75vw, 27px) !important; margin-bottom: 10px !important; }
+  .road-cta .road-cta-eyebrow { font-size: 9px; letter-spacing: .09em; }
+  .road-cta .road-cta-button { padding-inline: 10px !important; min-height: 38px !important; max-width: 100%; gap: 5px; font-size: 11px !important; }
+  .road-cta .road-cta-button svg { width: 14px; flex: none; }
+  .road-cta-art { height: auto; max-height: 200px; }
+  .vehicles-hero-titles { padding: 16px 12px 20px; min-height: 0; }
+}
+@media (max-width: 600px) {
+  .modal-container.cd-auth-layout { grid-template-columns: minmax(0, 1fr); }
+  .cd-auth-visual { padding: 12px 48px 0; }
+  .cd-auth-art { height: clamp(105px, 28vw, 145px); width: auto; max-width: 100%; }
+  .cd-auth-panel { padding: 18px 16px 22px; }
+  .cd-auth-panel .auth-logo-img { width: 34px; height: 34px; margin-bottom: 8px; }
+  .cd-wallet-card { padding: 18px 14px !important; }
+}
+@media (max-width: 480px) {
+  .cd-market-hero .hero-content {
+    grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr);
+    gap: 8px;
+    padding: 82px 12px 10px !important;
+  }
+  .cd-market-copy .hero-eyebrow { font-size: 8px !important; letter-spacing: .11em !important; }
+  .cd-market-copy .hero-title {
+    font-size: clamp(21px, 6.25vw, 30px) !important;
+    letter-spacing: -.035em;
+    margin-bottom: 0 !important;
+  }
+  .cd-market-art { width: 100%; height: clamp(112px, 38vw, 180px); }
+  .vehicles-hero-titles { grid-template-columns: minmax(0, 1fr); gap: 8px; text-align: center; }
+  .vehicles-hero-titles .vehicles-page-title { margin: 0 !important; text-wrap: balance; }
+  .vehicles-hero-art { width: 100%; justify-self: center; }
+  .info-page-header.cd-info-hero { grid-template-columns: minmax(0, 1fr) minmax(70px, .45fr); }
+  .cd-info-hero .cd-info-copy h1 { font-size: clamp(22px, 6.2vw, 29px); margin-bottom: 8px; }
+  .cd-info-hero .cd-info-copy p { font-size: 13px; line-height: 1.45; }
+  .cd-info-art { height: auto; max-height: 115px; }
+  .account-page:is([data-account-section="bookings"], [data-account-section="subscription"],
+    [data-account-section="personal"], [data-account-section="kyc"]) .account-content-card > .account-section-header {
+    padding: 14px;
+    background-image: none;
+  }
+}
+
+/* Membership and rental guide */
+.subscriptions-page .cd-info-hero {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr);
+}
+.subscriptions-page .cd-info-art { height: clamp(118px, 20vw, 254px); }
+.subscriptions-page .subscription-plans-grid { gap: clamp(14px, 2vw, 24px); }
+.subscriptions-page .subscription-plan-card {
+  padding: clamp(18px, 2.4vw, 30px);
+  border-radius: 20px;
+}
+.subscriptions-page .subscription-plan-card.is-recommended {
+  border-color: var(--cd-soft-orange);
+  background: linear-gradient(155deg, var(--cd-light-orange), var(--cd-white) 65%);
+}
+.subscription-plan-topline { flex-wrap: wrap; gap: 4px 12px; color: var(--cd-muted); }
+.subscription-plan-card h3, .subscription-plan-price strong { color: var(--cd-ink); font-weight: 750; }
+.subscription-plan-price { flex-wrap: wrap; border-color: var(--cd-line); }
+.subscription-plan-price strong { font-size: clamp(26px, 3vw, 38px); }
+.subscription-check { background: var(--cd-light-orange); border-color: var(--cd-soft-orange); color: var(--orange-dark); }
+
+.subscriptions-page .active-subscription-card {
+  margin-bottom: clamp(20px, 3vw, 36px);
+  border: 1px solid var(--cd-line);
+  border-radius: 18px;
+  background: var(--cd-light-orange);
+}
+.active-subscription-card .active-subscription-main h2 { color: var(--cd-ink); font-weight: 750; }
+.active-subscription-card :is(.active-subscription-status, .active-subscription-meta) { color: var(--cd-muted); }
+.active-subscription-card .subscription-cancel-action {
+  background: var(--cd-white);
+  border-color: #EBCAC4;
+  color: #A33125;
+  font-weight: 650;
+}
+.active-subscription-card .subscription-cancel-action:hover:enabled { background: #FFF1EF; border-color: #CC8A80; }
+
+.how-page-redesign .how-hero { gap: clamp(28px, 5vw, 72px); min-height: 0; }
+.how-page-redesign .how-hero-copy h1 { color: var(--cd-ink); font-weight: 750; text-wrap: balance; }
+.how-page-redesign .how-kicker { color: var(--orange-dark); }
+.how-page-redesign :is(.how-process, .how-step-list, .how-step) { border-color: var(--cd-line); }
+.how-page-redesign .how-step-dot { background: var(--cd-light-orange); border-color: var(--cd-soft-orange); color: var(--orange-dark); }
+.how-page-redesign .how-final-cta {
+  background: linear-gradient(112deg, var(--cd-light-orange), var(--cd-white));
+  border: 1px solid var(--cd-line);
+}
+.how-page-redesign .how-final-cta h2 { color: var(--cd-ink); font-weight: 750; }
+.how-page-redesign #rental-steps { scroll-margin-top: 88px; }
+
+.how-page-redesign .how-primary-action,
+.subscriptions-page .subscription-plan-card .subscription-plan-action {
+  background: var(--cd-action-orange);
+  border: 1px solid #FFAD55;
+  border-radius: 999px;
+  color: var(--cd-white);
+  font-weight: 750;
+  text-shadow: 0 1px 2px rgb(103 40 0 / 50%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 65%), 0 5px 14px rgb(249 115 22 / 24%);
+}
+.how-page-redesign .how-primary-action:hover,
+.subscriptions-page .subscription-plan-card .subscription-plan-action:hover {
+  background: var(--cd-action-orange);
+  color: var(--cd-white);
+}
+.how-page-redesign .how-primary-action:hover,
+.subscriptions-page .subscription-plan-action:hover:enabled { filter: saturate(1.15); }
+.how-page-redesign .how-secondary-action {
+  padding-inline: 16px;
+  border: 1px solid var(--cd-soft-orange);
+  border-radius: 999px;
+  background: var(--cd-white);
+  color: var(--orange-dark);
+}
+.how-page-redesign .how-secondary-action:hover { background: var(--cd-light-orange); color: var(--orange-dark); }
+
+@media (max-width: 680px) {
+  .subscriptions-page .cd-info-hero { grid-template-columns: minmax(0, 1fr) minmax(80px, .7fr); gap: 10px; padding: 16px; }
+  .how-page-redesign .how-hero-copy h1 { font-size: clamp(32px, 8.7vw, 44px); }
+  .how-page-redesign .how-hero-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .how-page-redesign .how-hero-actions > a {
+    padding-inline: 8px;
+    width: 100%;
+    min-height: 46px;
+    font-size: clamp(11px, 3.4vw, 14px);
+    justify-self: stretch;
+  }
+  .how-page-redesign .how-hero-actions svg { width: 14px; flex-shrink: 0; }
+  .how-page-redesign .trip-slip { background-size: 86px auto; }
+  .how-page-redesign .trip-slip-footnote { padding-right: 78px; }
+}
+
+/* Contact */
+.contact-page .legal-contact-page {
+  width: min(100% - 32px, 1100px);
+  max-width: 1100px;
+  margin-inline: auto;
+}
+.contact-page .cd-info-hero {
+  grid-template-columns: minmax(0, 1fr) minmax(0, .8fr);
+  margin-bottom: clamp(18px, 3vw, 34px);
+  background: linear-gradient(110deg, var(--cd-white), var(--cd-light-orange));
+}
+.contact-page .cd-info-art { height: clamp(160px, 24vw, 310px); }
+.contact-page .contact-support-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  margin-top: 20px;
+  padding: 8px 16px;
+  border: 1px solid #FFAD55;
+  border-radius: 999px;
+  background: var(--cd-action-orange);
+  color: var(--cd-white);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 750;
+  text-shadow: 0 1px 2px rgb(103 40 0 / 50%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 65%), 0 5px 14px rgb(249 115 22 / 24%);
+}
+.contact-support-action:hover { filter: saturate(1.15); }
+.contact-support-action:focus-visible { outline: 2px solid var(--orange-dark); outline-offset: 3px; }
+.contact-support-action svg { flex-shrink: 0; }
+.contact-page .legal-contact-card { padding: clamp(18px, 2.5vw, 28px); }
+.contact-page .contact-card-icon {
+  display: block;
+  width: 48px;
+  height: 48px;
+  padding: 5px;
+  object-fit: contain;
+  border-radius: 12px;
+  background: var(--cd-light-orange);
+  color: var(--orange-dark);
+}
+.contact-page .legal-contact-card p { margin: 0; color: var(--cd-muted); font-size: 14px; }
+@media (max-width: 640px) {
+  .contact-page .cd-info-hero { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .contact-page .cd-info-art { height: clamp(154px, 46vw, 220px); }
+  .contact-page .contact-support-action { width: 100%; }
+}
+
+.cd-spec-icon-wrap > img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.account-menu-art { display: block; flex-shrink: 0; object-fit: contain; }

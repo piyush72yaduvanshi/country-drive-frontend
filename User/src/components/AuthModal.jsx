@@ -182,11 +182,15 @@ export default function AuthModal({ onClose }) {
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-container auth-modal-container" onClick={(e) => e.stopPropagation()}>
+      <div className="modal-container auth-modal-container cd-auth-layout" onClick={(e) => e.stopPropagation()}>
         <button className="modal-close-btn" onClick={onClose} aria-label="Close dialog">
           <X size={20} />
         </button>
 
+        <div className="cd-auth-visual" aria-hidden="true">
+          <img className="cd-auth-art" src="/countrydrive-art/auth.webp" alt="" />
+        </div>
+        <div className="cd-auth-panel">
         <div className="auth-brand-head">
           <img src={LOGO_PATH} alt="Country Drive" className="auth-logo-img" />
           <h2 className="auth-title">
@@ -504,6 +508,7 @@ export default function AuthModal({ onClose }) {
             By signing in or registering, you agree to Country Drive's Terms of Service, Privacy Policy &amp; Motor Vehicles Act Self-Drive Regulations.
           </p>
         </form>
+        </div>
       </div>
     </div>
   );

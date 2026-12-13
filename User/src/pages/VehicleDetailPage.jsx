@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { formatLocalTripTime, readTripDates } from '../utils/tripDates';
 import { vehicleService } from '../services/vehicleService';
 import { bookingService } from '../services/bookingService';
 import RecurringBookingForm from '../components/vehicle/RecurringBookingForm';
@@ -7,11 +8,8 @@ import { reviewService } from '../services/reviewService';
 import { useAuth } from '../context/AuthContext';
 import { VehicleDetailSkeleton } from '../components/common/SkeletonCard';
 import VehicleImage from '../components/vehicle/VehicleImage';
+import TripDateTimePicker from '../components/common/TripDateTimePicker';
 import {
-  Users,
-  Fuel,
-  Settings,
-  Car,
   ShieldCheck,
   Check,
   MapPin,
@@ -52,14 +50,12 @@ function haversineKm(lat1, lon1, lat2, lon2) {
   return R * c;
 }
 
-function formatLocalDateTime(date) {
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-}
-
 export default function VehicleDetailPage() {
   const { id, vehicleId } = useParams();
   const targetId = vehicleId || id;
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const selectedTrip = readTripDates(searchParams);
   const { isAuthenticated, openAuthModal } = useAuth();
 
   const [vehicle, setVehicle] = useState(null);
@@ -87,18 +83,20 @@ export default function VehicleDetailPage() {
 
   // Accurate Pick-up and Drop-off State
   const [startDateTime, setStartDateTime] = useState(() => {
+    if (selectedTrip) return selectedTrip.start;
     const d = new Date();
     d.setHours(d.getHours() + 2);
     d.setMinutes(0);
-    return formatLocalDateTime(d);
+    return formatLocalTripTime(d);
   });
 
   const [endDateTime, setEndDateTime] = useState(() => {
+    if (selectedTrip) return selectedTrip.end;
     const d = new Date();
     d.setDate(d.getDate() + 1);
     d.setHours(d.getHours() + 2);
     d.setMinutes(0);
-    return formatLocalDateTime(d);
+    return formatLocalTripTime(d);
   });
 
   // Calculate rental hours dynamically from startDateTime & endDateTime
@@ -287,18 +285,12 @@ export default function VehicleDetailPage() {
     if (isNaN(endMs) || endMs <= startMs) {
       // Auto-set drop-off to start + 24 hours
       const autoEnd = new Date(startMs + 24 * 60 * 60 * 1000);
-      setEndDateTime(formatLocalDateTime(autoEnd));
+      setEndDateTime(formatLocalTripTime(autoEnd));
     }
   };
 
   // Handle Dropoff change and ensure it's after pickup
   const handleDropoffChange = (newEnd) => {
-    const startMs = new Date(startDateTime).getTime();
-    const endMs = new Date(newEnd).getTime();
-    if (endMs <= startMs) {
-      alert('Drop-off date and time must be after the pick-up time.');
-      return;
-    }
     setEndDateTime(newEnd);
   };
 
@@ -348,9 +340,23 @@ export default function VehicleDetailPage() {
   const grandTotal = Math.round(subtotalBeforeTax + taxAmount + securityDeposit);
 
   const isAvailable = (!vehicle.status || vehicle.status === 'AVAILABLE') && vehicle.isAvailable !== false;
+  const listingStatus = isAvailable ? 'Listing active' : ({
+    BOOKED: 'Currently booked',
+    ACTIVE_RENTAL: 'On a live trip',
+    RETURN_INSPECTION: 'Return inspection in progress',
+    MAINTENANCE: 'Under maintenance',
+  }[vehicle.status] ?? 'Listing unavailable');
+  const nowLocal = formatLocalTripTime(new Date());
+  const scheduleError = startDateTime < nowLocal
+    ? 'Pickup must be in the future.'
+    : endDateTime <= startDateTime ? 'Drop-off must be after pickup.' : '';
 
   const handleProceedToBooking = () => {
     if (!isAvailable) return;
+    if (scheduleError) {
+      setShowEditDrawer(true);
+      return;
+    }
     if (!isAuthenticated) {
       openAuthModal();
       return;
@@ -376,27 +382,23 @@ export default function VehicleDetailPage() {
         <div className="cd-simple-schedule-header">
           <strong>Trip schedule</strong>
           <button type="button" className="cd-cell-edit-btn"
-            aria-expanded={showEditDrawer} onClick={() => setShowEditDrawer(!showEditDrawer)}>
+            aria-expanded={showEditDrawer} disabled={showEditDrawer && Boolean(scheduleError)}
+            onClick={() => setShowEditDrawer(!showEditDrawer)}>
             {showEditDrawer ? 'Done' : 'Edit'}
           </button>
         </div>
         {showEditDrawer ? (
           <div className="cd-simple-schedule-grid">
             {[
-              { label: 'Pick-up', value: startDateTime, onChange: handlePickupChange },
-              { label: 'Drop-off', value: endDateTime, onChange: handleDropoffChange, minDate: startDateTime.slice(0, 10) },
-            ].map(({ label, value, onChange, minDate }) => {
-              const [date, time] = value.split('T');
-              return (
-                <fieldset key={label} className="cd-schedule-date-row">
-                  <legend>{label}</legend>
-                  <input type="date" aria-label={`${label} date`} value={date} min={minDate}
-                    onChange={(event) => event.target.value && onChange(`${event.target.value}T${time}`)} />
-                  <input type="time" aria-label={`${label} time`} value={time}
-                    onChange={(event) => event.target.value && onChange(`${date}T${event.target.value}`)} />
-                </fieldset>
-              );
-            })}
+              { label: 'Pickup', value: startDateTime, onChange: handlePickupChange, minDateTime: nowLocal },
+              { label: 'Drop-off', value: endDateTime, onChange: handleDropoffChange,
+                minDateTime: [nowLocal, formatLocalTripTime(new Date(new Date(startDateTime).getTime() + 60_000))].sort().at(-1) },
+            ].map(({ label, value, onChange, minDateTime }) => (
+              <fieldset key={label} className="cd-schedule-date-row cd-schedule-custom-picker">
+                <legend>{label}</legend>
+                <TripDateTimePicker label={label} value={value} minDateTime={minDateTime} onChange={onChange} />
+              </fieldset>
+            ))}
             <label className="cd-simple-schedule-hub">
               Pickup hub
               <select value={pickupOption} onChange={(event) => setPickupOption(event.target.value)}>
@@ -420,9 +422,14 @@ export default function VehicleDetailPage() {
             ))}
           </div>
         )}
+        {scheduleError && <p className="cd-trip-date-error" role="alert">{scheduleError}</p>}
         <div className="cd-simple-schedule-footer">
           <span>{pickupOptions.find((option) => option.value === pickupOption)?.label || vehicle.city || 'Pickup hub'}</span>
-          <span>{rentalHours} hours</span>
+          <span>{scheduleError ? 'Check trip times' : `${rentalHours} hours`}</span>
+        </div>
+        <div className="cd-schedule-availability">
+          <span className={`cd-schedule-status ${isAvailable ? 'is-active' : ''}`}>{listingStatus}</span>
+          {isAvailable && <small>Selected times are checked when you reserve.</small>}
         </div>
       </div>
     </div>
@@ -533,11 +540,11 @@ export default function VehicleDetailPage() {
                   <span className="cd-tag cd-tag-navy">{vehicle.fuel || 'Fuel'}</span>
                   {isAvailable ? (
                     <span className="cd-tag cd-tag-green">
-                      <span className="cd-status-dot green"></span> Available Now
+                      <span className="cd-status-dot green"></span> {listingStatus}
                     </span>
                   ) : (
                     <span className="cd-tag cd-tag-red">
-                      <span className="cd-status-dot red"></span> Currently Booked
+                      <span className="cd-status-dot red"></span> {listingStatus}
                     </span>
                   )}
                 </div>
@@ -564,7 +571,7 @@ export default function VehicleDetailPage() {
             <div className="cd-specs-bar">
               <div className="cd-spec-item">
                 <div className="cd-spec-icon-wrap">
-                  <Settings size={20} color="var(--orange-primary)" />
+                  <img src="/countrydrive-art/spec-transmission.webp" alt="" width="26" height="26" />
                 </div>
                 <div className="cd-spec-content">
                   <strong className="cd-spec-val">{vehicle.transmission || 'Manual'}</strong>
@@ -574,7 +581,7 @@ export default function VehicleDetailPage() {
 
               <div className="cd-spec-item">
                 <div className="cd-spec-icon-wrap">
-                  <Users size={20} color="var(--orange-primary)" />
+                  <img src="/countrydrive-art/spec-capacity.webp" alt="" width="26" height="26" />
                 </div>
                 <div className="cd-spec-content">
                   <strong className="cd-spec-val">{vehicle.seats ?? 5} Seats</strong>
@@ -584,7 +591,7 @@ export default function VehicleDetailPage() {
 
               <div className="cd-spec-item">
                 <div className="cd-spec-icon-wrap">
-                  <Fuel size={20} color="var(--orange-primary)" />
+                  <img src="/countrydrive-art/fuel.webp" alt="" width="26" height="26" />
                 </div>
                 <div className="cd-spec-content">
                   <strong className="cd-spec-val">{vehicle.fuel || 'Petrol'}</strong>
@@ -594,7 +601,7 @@ export default function VehicleDetailPage() {
 
               <div className="cd-spec-item">
                 <div className="cd-spec-icon-wrap">
-                  <Car size={20} color="var(--orange-primary)" />
+                  <img src="/countrydrive-art/spec-body-type.webp" alt="" width="26" height="26" />
                 </div>
                 <div className="cd-spec-content">
                   <strong className="cd-spec-val">{vehicle.type || 'Hatchback'}</strong>
@@ -860,7 +867,7 @@ export default function VehicleDetailPage() {
                     <span className="cd-tag cd-tag-navy">Direct Bank / UPI Refund</span>
                   </div>
                   <p className="cd-policy-desc">
-                    The ₹{securityDeposit.toLocaleString('en-IN')} security deposit is held for 48 hours after the return is completed.
+                    A ₹{securityDeposit.toLocaleString('en-IN')} security deposit applies. Track its status in Booking Details after return.
                     and safety handover check directly into your original payment source.
                   </p>
                 </div>
@@ -943,7 +950,7 @@ export default function VehicleDetailPage() {
               {/* Refundable Deposit Notice */}
               <div className="cd-refund-notice-pill">
                 <Info size={14} color="#1E40AF" />
-                <span>₹{securityDeposit.toLocaleString('en-IN')} security deposit is held for 48 hours after the return is completed.</span>
+                <span>₹{securityDeposit.toLocaleString('en-IN')} security deposit. Track its status in Booking Details after return.</span>
               </div>
 
               {/* ======================================================
@@ -988,7 +995,7 @@ export default function VehicleDetailPage() {
                 <div style={{ marginTop: '16px' }}>
                   <div className="cd-unavailable-alert">
                     <AlertTriangle size={16} color="#DC2626" />
-                    <span>Currently on a live trip &bull; Unavailable</span>
+                    <span>{listingStatus}</span>
                   </div>
                   <button
                     type="button"

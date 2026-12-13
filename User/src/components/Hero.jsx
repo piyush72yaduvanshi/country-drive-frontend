@@ -1,20 +1,15 @@
 import React from 'react';
-import { HERO_BANNER, benefits } from '../data/mockData';
+import { benefits } from '../data/mockData';
 
 export default function Hero() {
   return (
-    <section className="hero" id="home">
-      <div className="hero-bg">
-        <img src={HERO_BANNER} alt="Scenic Country Drive" />
-        <div className="hero-overlay"></div>
-      </div>
+    <section className="hero cd-market-hero" id="home">
       <div className="hero-content">
-        <span className="hero-eyebrow">Hourly Vehicle Rentals</span>
-        <h1 className="hero-title">
-          Drive<br />
-          Your Journey,<br />
-          <span>Your Way.</span>
-        </h1>
+        <div className="cd-market-copy">
+          <span className="hero-eyebrow">Hourly Vehicle Rentals</span>
+          <h1 className="hero-title">Drive Your Journey,<br /><span>Your Way.</span></h1>
+        </div>
+        <img className="cd-market-art" src="/countrydrive-art/home.webp" alt="" width="950" height="660" fetchPriority="high" />
         
         <div className="hero-benefits">
           {benefits.map((b, index) => (

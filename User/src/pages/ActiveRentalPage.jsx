@@ -359,7 +359,7 @@ export default function ActiveRentalPage() {
                   <CheckCircle size={48} color="#10B981" style={{ margin: '0 auto 14px auto' }} />
                   <h4>Vehicle Trip Finished!</h4>
                   <p style={{ color: '#4B5563', fontSize: '13px', margin: '0 0 20px 0' }}>
-                    Inspections completed. Your security deposit of ₹{booking?.securityDepositAmount || 3000} will be credited to your payment method within 24 hours.
+                    Return inspection completed. Open your trip invoice to see your current security deposit status.
                   </p>
                   <Link to={`/my-bookings/${id}`} className="btn-app" style={{ display: 'inline-flex' }}>
                     View Trip Invoice &amp; Leave Review
@@ -612,7 +612,7 @@ export default function ActiveRentalPage() {
                     <a href={booking.returnLocation.navigationUrl} target="_blank" rel="noopener noreferrer">Get directions to drop-off</a>
                   </p>
                 )}
-                <p className="return-subtext">The 48-hour security deposit hold starts when the return is completed.</p>
+                <p className="return-subtext">Check Booking Details for your security deposit status after return.</p>
 
                 <form onSubmit={handleReturnSubmit} className="return-form">
                   <div className="modal-form-group">

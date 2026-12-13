@@ -74,7 +74,7 @@ export default function MySubscriptionCard() {
       <div role="alert" style={{ padding: '28px', textAlign: 'center', background: '#FFF7ED', borderRadius: '18px', border: '1px solid #FED7AA' }}>
         <AlertCircle size={30} style={{ color: '#EA580C', marginBottom: '10px' }} />
         <p style={{ fontSize: '14px', color: '#9A3412', margin: '0 0 16px' }}>{loadError}</p>
-        <button type="button" onClick={loadSubscription} style={{ border: 0, borderRadius: '10px', padding: '10px 16px', background: '#EA580C', color: '#FFFFFF', fontWeight: 700, cursor: 'pointer' }}>
+        <button type="button" onClick={loadSubscription} style={{ border: 0, borderRadius: '10px', padding: '10px 16px', background: 'var(--cd-action-orange)', color: '#FFFFFF', fontWeight: 700, cursor: 'pointer' }}>
           Try Again
         </button>
       </div>
@@ -132,7 +132,7 @@ export default function MySubscriptionCard() {
   const daysRemaining = currentPeriodEnd ? Math.max(0, Math.ceil((new Date(currentPeriodEnd) - new Date()) / (1000 * 60 * 60 * 24))) : 0;
   const discountText = plan.discountValue
     ? `${plan.discountType === 'FIXED' ? `₹${Number(plan.discountValue).toLocaleString('en-IN')}` : `${Number(plan.discountValue)}%`} OFF`
-    : 'No plan discount';
+    : 'No separate discount';
   const planBenefits = Array.isArray(plan.benefits)
     ? plan.benefits.map((benefit) => benefit.description).filter(Boolean)
     : [];
@@ -156,9 +156,9 @@ export default function MySubscriptionCard() {
   const StatusIcon = statusInfo.icon;
 
   return (
-    <div style={{ background: '#FFFFFF', borderRadius: '20px', border: '1px solid #E2E8F0', padding: '0', boxShadow: '0 14px 36px rgba(15, 23, 42, 0.08)', overflow: 'hidden' }}>
+    <div className="cd-membership-card">
       {/* Header with gradient */}
-      <div style={{ background: 'linear-gradient(125deg, #111827 0%, #263449 68%, #7C2D12 100%)', padding: '26px 28px', color: '#FFFFFF' }}>
+      <div className="cd-membership-hero">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: 'rgba(255, 255, 255, 0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -190,79 +190,20 @@ export default function MySubscriptionCard() {
       </div>
 
       {/* Content */}
-      <div style={{ padding: '28px' }}>
-        {/* Subscription Info Grid */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', marginBottom: '24px' }}>
-          <div style={{ background: '#F8FAFC', borderRadius: '12px', padding: '16px', border: '1px solid #E2E8F0' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-              <Crown size={16} color="#64748B" />
-              <span style={{ fontSize: '12px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Plan Price</span>
-            </div>
-            <p style={{ fontSize: '18px', fontWeight: 800, color: '#0F172A', margin: 0 }}>
-              {plan.currency || 'INR'} {Number(plan.price || 0).toLocaleString('en-IN')}
-            </p>
-            <p style={{ fontSize: '12px', color: '#64748B', margin: '4px 0 0' }}>
-              {plan.billingInterval?.toLowerCase() || `${plan.durationDays || 0} days`}
-            </p>
-          </div>
-
-          <div style={{ background: '#F8FAFC', borderRadius: '12px', padding: '16px', border: '1px solid #E2E8F0' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-              <Calendar size={16} color="#64748B" />
-              <span style={{ fontSize: '12px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Valid Until</span>
-            </div>
-            <p style={{ fontSize: '18px', fontWeight: 800, color: '#0F172A', margin: 0 }}>
-              {currentPeriodEnd ? new Date(currentPeriodEnd).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'N/A'}
-            </p>
-            <p style={{ fontSize: '12px', color: '#64748B', margin: '4px 0 0 0' }}>
-              {daysRemaining > 0 ? `${daysRemaining} days remaining` : 'Expired'}
-            </p>
-            {currentPeriodStart && (
-              <p style={{ fontSize: '11px', color: '#64748B', margin: '4px 0 0' }}>
-                Started {new Date(currentPeriodStart).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
-              </p>
-            )}
-          </div>
-
-          <div style={{ background: '#F8FAFC', borderRadius: '12px', padding: '16px', border: '1px solid #E2E8F0' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-              <Calendar size={16} color="#64748B" />
-              <span style={{ fontSize: '12px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Subscription ID</span>
-            </div>
-            <p style={{ fontSize: '14px', fontWeight: 800, color: '#0F172A', margin: 0, overflowWrap: 'anywhere' }}>
-              {subscription.subscriptionNumber || '—'}
-            </p>
-            <p style={{ fontSize: '12px', color: '#64748B', margin: '4px 0 0' }}>
-              Started {startedAt ? new Date(startedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
-            </p>
-          </div>
-
-          <div style={{ background: '#F8FAFC', borderRadius: '12px', padding: '16px', border: '1px solid #E2E8F0' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-              <TrendingUp size={16} color="#64748B" />
-              <span style={{ fontSize: '12px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Discount</span>
-            </div>
-            <p style={{ fontSize: '18px', fontWeight: 800, color: '#059669', margin: 0 }}>
-              {discountText}
-            </p>
-            <p style={{ fontSize: '12px', color: '#64748B', margin: '4px 0 0 0' }}>
-              {plan.discountType === 'FIXED' ? 'Fixed discount per eligible booking' : 'On eligible bookings'}
-            </p>
-          </div>
-
-          <div style={{ background: '#F8FAFC', borderRadius: '12px', padding: '16px', border: '1px solid #E2E8F0' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-              <RefreshCw size={16} color="#64748B" />
-              <span style={{ fontSize: '12px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Auto Renew</span>
-            </div>
-            <p style={{ fontSize: '18px', fontWeight: 800, color: autoRenew ? '#059669' : '#DC2626', margin: 0 }}>
-              {autoRenew ? 'Enabled' : 'Disabled'}
-            </p>
-            <p style={{ fontSize: '12px', color: '#64748B', margin: '4px 0 0 0' }}>
-              {autoRenew ? 'Will auto-renew' : 'Manual renewal needed'}
-            </p>
-          </div>
+      <div className="cd-membership-body">
+        <dl className="cd-membership-facts">
+          <div><dt>Plan price</dt><dd>{plan.currency || 'INR'} {Number(plan.price || 0).toLocaleString('en-IN')}</dd><small>{plan.billingInterval?.toLowerCase() || `${plan.durationDays || 0} days`}</small></div>
+          <div><dt>Valid until</dt><dd>{currentPeriodEnd ? new Date(currentPeriodEnd).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}</dd><small>{currentPeriodEnd ? (daysRemaining > 0 ? `${daysRemaining} ${daysRemaining === 1 ? 'day' : 'days'} remaining` : 'Period ended') : '—'}</small></div>
+          <div><dt>Booking discount</dt><dd>{discountText}</dd><small>{plan.discountValue ? 'On eligible bookings' : 'Separate from plan allowances'}</small></div>
+        </dl>
+        <div className="cd-membership-meta">
+          <span>Subscription <strong>{subscription.subscriptionNumber || '—'}</strong></span>
+          <span>Auto-renew <strong>{autoRenew ? 'Enabled' : 'Disabled'}</strong></span>
+          {(currentPeriodStart || startedAt) && <span>Started <strong>{new Date(currentPeriodStart || startedAt).toLocaleDateString('en-IN')}</strong></span>}
         </div>
+        {isActive && (includedHours > 0 || includedKm > 0) && (
+          <p className="cd-membership-note">These allowances are listed on your plan. The current checkout does not deduct included hours or kilometres from your trip charges.</p>
+        )}
 
         {/* Usage Stats */}
         {(isActive || status === 'PENDING') && (
@@ -272,7 +213,7 @@ export default function MySubscriptionCard() {
               Usage Statistics
             </h4>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '20px', marginBottom: '24px' }}>
+            <div className="cd-membership-usage">
               {/* Hours Usage */}
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>

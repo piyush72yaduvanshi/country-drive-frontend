@@ -16,6 +16,7 @@ export default function RoadCta({ onFindVehicles }) {
           <ArrowRight size={18} />
         </button>
       </div>
+      <img className="road-cta-art" src="/countrydrive-art/home.webp" alt="" loading="lazy" decoding="async" />
     </section>
   );
 }

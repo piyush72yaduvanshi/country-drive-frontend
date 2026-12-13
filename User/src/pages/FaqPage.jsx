@@ -11,7 +11,7 @@ export default function FaqPage() {
     },
     {
       q: 'How does the refundable security deposit work?',
-      a: 'A refundable security deposit (typically ₹1,000 for Scooty/Bike, ₹3,000 for Cars) is held during your trip and automatically released back to your original payment method within 24 hours of successful vehicle inspection.'
+      a: 'A refundable security deposit is held during your trip. After return, check Booking Details for its status, any deductions, and the scheduled review time when available.'
     },
     {
       q: 'What is the fuel policy?',
@@ -34,10 +34,13 @@ export default function FaqPage() {
   return (
     <div className="faq-page">
       <div className="section-inner faq-container">
-        <div className="info-page-header">
-          <span className="hero-eyebrow" style={{ color: 'var(--orange-primary)' }}>HELP &amp; ANSWERS</span>
-          <h1>Frequently Asked Questions</h1>
-          <p>Everything you need to know about Country Drive rentals, security deposits, and policies.</p>
+        <div className="info-page-header cd-info-hero">
+          <div className="cd-info-copy">
+            <span className="hero-eyebrow" style={{ color: 'var(--orange-primary)' }}>HELP &amp; ANSWERS</span>
+            <h1>Frequently Asked Questions</h1>
+            <p>Everything you need to know about Country Drive rentals, security deposits, and policies.</p>
+          </div>
+          <img className="cd-info-art" src="/countrydrive-art/headset.webp" alt="" decoding="async" />
         </div>
 
         <div className="faq-accordion-stack">

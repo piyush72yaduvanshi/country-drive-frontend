@@ -12,7 +12,7 @@ export default function EmptyWishlist() {
       <p style={{ color: '#64748b', fontSize: '0.95rem', lineHeight: 1.5, marginBottom: '24px' }}>
         Browse our diverse fleet of sanitized cars, SUVs, and bikes. Tap the heart icon on any vehicle card to save it here for later booking.
       </p>
-      <Link to="/vehicles" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', background: '#FF7A00', color: '#ffffff', padding: '12px 28px', borderRadius: '12px', fontWeight: 700, textDecoration: 'none', boxShadow: '0 4px 14px rgba(255, 122, 0, 0.35)' }}>
+      <Link to="/vehicles" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', background: 'var(--cd-action-orange)', color: '#ffffff', padding: '12px 28px', borderRadius: '12px', fontWeight: 700, textDecoration: 'none', boxShadow: '0 4px 14px rgba(255, 122, 0, 0.35)' }}>
         <span>Browse All Vehicles</span>
         <ArrowRight size={18} />
       </Link>

@@ -617,7 +617,7 @@ export default function VendorDashboard() {
   }, [loadBackendData]);
 
   useEffect(() => {
-    if (isAuthenticated && activeTab === 'bookings') {
+    if (isAuthenticated && (activeTab === 'bookings' || activeTab === 'notifications')) {
       void loadBackendData();
     }
   }, [activeTab, isAuthenticated, loadBackendData]);

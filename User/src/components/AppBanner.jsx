@@ -15,7 +15,7 @@ export default function AppBanner({ onOpenAppModal }) {
         </div>
       </div>
       <div className="cd-app-banner-art" aria-hidden="true">
-        <img src="/uploads/Banners/App.png" alt="" loading="lazy" />
+        <img src="/countrydrive-art/app.webp" alt="" loading="lazy" />
       </div>
     </section>
   );

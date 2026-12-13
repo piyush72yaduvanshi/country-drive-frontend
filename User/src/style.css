@@ -144,7 +144,7 @@ img {
 
 .nav-link.active {
     color: #FFFFFF !important;
-    background: linear-gradient(180deg, #FFA534 0%, #FF8C1A 50%, #FF7300 100%) !important;
+    background: var(--cd-action-orange) !important;
     font-weight: 700;
     padding: 6px 14px;
     border-radius: 999px;
@@ -159,7 +159,7 @@ img {
 }
 
 .nav-link.active:hover {
-    background: linear-gradient(180deg, #FF6D00 0%, #F55B00 48%, #E65100 100%) !important;
+    background: var(--cd-action-orange) !important;
     border-color: rgba(230, 81, 0, 0.55);
     border-top-color: rgba(255, 255, 255, 0.75);
     box-shadow: 
@@ -234,7 +234,7 @@ img {
     padding: 6px 14px;
     border-radius: 999px;
     border: 1px solid rgba(217, 95, 0, 0.3) !important;
-    background: linear-gradient(180deg, #FF9838 0%, #D95F00 100%) !important;
+    background: var(--cd-action-orange) !important;
     color: #FFFFFF !important;
     font-size: 12px;
     font-weight: 700;
@@ -249,7 +249,7 @@ img {
 }
 
 .btn-signup:hover {
-    background: linear-gradient(180deg, #D95F00 0%, #D95F00 100%) !important;
+    background: var(--cd-action-orange) !important;
     transform: translateY(-1px);
     box-shadow: 0 3px 10px rgba(217, 95, 0, 0.3);
 }
@@ -291,7 +291,7 @@ img {
     padding: 6px 14px;
     border-radius: 999px;
     border: 1px solid rgba(255, 255, 255, 0.45);
-    background: linear-gradient(180deg, #D95F00 0%, #D95F00 52%, #D95F00 100%);
+    background: var(--cd-action-orange);
     color: #FFFFFF;
     font-size: 12px;
     font-weight: 700;
@@ -327,7 +327,7 @@ img {
 }
 
 .btn-app:hover {
-    background: linear-gradient(180deg, #FFB259 0%, #FF850A 52%, #F06800 100%);
+    background: var(--cd-action-orange);
     transform: translateY(-1px);
     box-shadow: 
         inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.9),
@@ -735,7 +735,7 @@ select.booking-value::-ms-expand {
     align-self: stretch;
     padding: 18px 36px;
     border: 1px solid rgba(255, 255, 255, 0.45);
-    background: linear-gradient(180deg, #FFA947 0%, #D95F00 50%, #E65A00 100%);
+    background: var(--cd-action-orange);
     color: #FFFFFF;
     border-radius: 14px;
     font-size: 17px;
@@ -772,7 +772,7 @@ select.booking-value::-ms-expand {
 
 .btn-find:hover {
     transform: translateY(-2px);
-    background: linear-gradient(180deg, #FFB45E 0%, #FF850A 50%, #F06500 100%);
+    background: var(--cd-action-orange);
     border-color: rgba(255, 255, 255, 0.75);
     box-shadow: 
         inset 0 2px 1px 0 rgba(255, 255, 255, 0.9),
@@ -1240,7 +1240,7 @@ select.booking-value::-ms-expand {
 }
 
 .btn-view-all:hover {
-    background: var(--orange-primary);
+    background: var(--cd-action-orange);
     color: #FFFFFF;
     transform: translateY(-1px);
 }
@@ -1421,7 +1421,7 @@ select.booking-value::-ms-expand {
     padding: 11px 22px;
     border-radius: 12px;
     border: none;
-    background: var(--orange-primary);
+    background: var(--cd-action-orange);
     color: #FFFFFF;
     font-size: 14px;
     font-weight: 700;
@@ -1435,7 +1435,7 @@ select.booking-value::-ms-expand {
 }
 
 .vehicle-book-btn:hover {
-    background: var(--orange-dark);
+    background: var(--cd-action-orange);
     transform: translateY(-1px);
     box-shadow: 0 6px 18px rgba(217, 95, 0, 0.4);
 }
@@ -1645,7 +1645,7 @@ select.booking-value::-ms-expand {
 }
 
 .testimonial-nav:hover {
-    background: #D95F00;
+    background: var(--cd-action-orange);
     border-color: #D95F00;
     color: #FFFFFF;
     transform: translateY(-1px);
@@ -1798,7 +1798,7 @@ select.booking-value::-ms-expand {
     min-height: 36px;
     padding: 0 14px;
     border-radius: 999px;
-    background: #ff7900;
+    background: var(--cd-action-orange);
     color: #FFFFFF;
     font-size: 11px;
     font-weight: 700;
@@ -1808,7 +1808,7 @@ select.booking-value::-ms-expand {
 }
 
 .road-cta-button:hover {
-    background: #ec6d00;
+    background: var(--cd-action-orange);
     transform: translateY(-2px);
     box-shadow: 0 8px 18px rgba(17, 31, 46, 0.32);
 }
@@ -2127,7 +2127,7 @@ select.booking-value::-ms-expand {
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background: #D95F00;
+    background: var(--cd-action-orange);
     color: #FFFFFF;
     font-size: 15px;
     cursor: pointer;
@@ -2979,7 +2979,7 @@ select.booking-value::-ms-expand {
 
 .top-picks-btn:hover {
     transform: translateY(-1px);
-    background: #D95F00;
+    background: var(--cd-action-orange);
     color: #FFFFFF;
     border-color: #D95F00;
     box-shadow: 0 4px 12px rgba(217, 95, 0, 0.3);
@@ -2992,7 +2992,7 @@ select.booking-value::-ms-expand {
 }
 
 .top-picks-btn.top-picks-next:hover {
-    background: #D95F00;
+    background: var(--cd-action-orange);
     color: #FFFFFF;
     border-color: #D95F00;
 }
@@ -3146,7 +3146,7 @@ select.booking-value::-ms-expand {
     border: 1px solid rgba(255, 140, 26, 0.45);
     border-top: 1px solid rgba(255, 255, 255, 0.55);
     border-radius: 9px;
-    background: linear-gradient(180deg, #FFA534 0%, #FF8C1A 50%, #FF7300 100%);
+    background: var(--cd-action-orange);
     color: #ffffff;
     font-size: 11px;
     font-weight: 800;
@@ -3181,7 +3181,7 @@ select.booking-value::-ms-expand {
 }
 
 .top-picks-book-btn:hover {
-    background: linear-gradient(180deg, #FF6D00 0%, #F55B00 48%, #E65100 100%);
+    background: var(--cd-action-orange);
     transform: translateY(-1.5px);
     box-shadow: 
         inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.8),

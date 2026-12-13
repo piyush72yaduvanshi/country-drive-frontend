@@ -3,7 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { bookingService } from '../services/bookingService';
 import { reviewService } from '../services/reviewService';
 import { supportService } from '../services/supportService';
-import { paymentService } from '../services/paymentService';
+import { isConfirmedWalletPayment, paymentService } from '../services/paymentService';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import VehicleImage from '../components/vehicle/VehicleImage';
@@ -78,6 +78,7 @@ export default function BookingDetailPage() {
   // Cancellation state
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [cancelQuote, setCancelQuote] = useState(null);
+  const [walletRefundAmount, setWalletRefundAmount] = useState(null);
   const [cancelReason, setCancelReason] = useState('Plans changed');
   const [cancelling, setCancelling] = useState(false);
 
@@ -105,8 +106,23 @@ export default function BookingDetailPage() {
   const loadBookingAndReview = async () => {
     try {
       setLoading(true);
+      setWalletRefundAmount(null);
       const data = await bookingService.getBookingById(id);
       setBooking(data);
+
+      if (data.status === 'CANCELLED' && data.payments?.some((payment) => payment.gateway === 'WALLET')) {
+        try {
+          const response = await paymentService.getByBookingId(id);
+          const paymentDetails = response?.data ?? response;
+          const refund = paymentDetails?.payments
+            ?.filter((payment) => payment.gateway === 'WALLET')
+            .flatMap((payment) => payment.transactions ?? [])
+            .find((transaction) => transaction.type === 'REFUND' || transaction.type === 'PARTIAL_REFUND');
+          if (refund?.amount != null) setWalletRefundAmount(Number(refund.amount));
+        } catch {
+          // Booking details remain usable when payment details are unavailable.
+        }
+      }
 
       if (data.status === 'COMPLETED') {
         try {
@@ -128,7 +144,7 @@ export default function BookingDetailPage() {
     try {
       setCancelling(true);
       const quote = await bookingService.getCancellationQuote(id);
-      setCancelQuote(quote);
+      setCancelQuote(quote?.data ?? quote);
       setCancelModalOpen(true);
     } catch (err) {
       showToast(err.message || 'Failed to calculate cancellation quote', 'error');
@@ -158,11 +174,14 @@ export default function BookingDetailPage() {
   const handlePayNow = async () => {
     try {
       setPaying(true);
-      const [orderData, Razorpay] = await Promise.all([
-        paymentService.createOrder(id),
-        loadRazorpay(),
-      ]);
+      const orderData = await paymentService.createOrder(id);
       const order = orderData?.data || orderData;
+      if (isConfirmedWalletPayment(order, id)) {
+        setBooking((current) => ({ ...current, ...order.booking }));
+        showToast('Paid with CountryDrive Wallet. Booking confirmed!', 'success');
+        await loadBookingAndReview();
+        return;
+      }
       const razorpayOrderId = order?.orderId || order?.razorpayOrderId;
       const amountInPaise = Number(
         order?.amountInPaise ?? (Number(order?.amount) * 100)
@@ -172,6 +191,7 @@ export default function BookingDetailPage() {
         throw new Error('The payment order response is incomplete. Please refresh and try again.');
       }
 
+      const Razorpay = await loadRazorpay();
       const rzp = new Razorpay({
         key: order.keyId,
         amount: amountInPaise,
@@ -478,13 +498,24 @@ export default function BookingDetailPage() {
               )}
 
               {/* Action Buttons Row */}
+              {booking.status === 'CANCELLED' && booking.payments?.some((payment) => payment.gateway === 'WALLET') &&
+                (walletRefundAmount > 0 || ['REFUNDED', 'PARTIALLY_REFUNDED'].includes(booking.paymentStatus)) && (
+                  <section className="booking-info-card" aria-label="Wallet refund" style={{ padding: '16px', marginTop: '16px', background: '#FFF7ED', borderRadius: '12px' }}>
+                    <h3>Wallet refund</h3>
+                    {walletRefundAmount > 0 && (
+                      <p>Refund amount recorded: ₹{walletRefundAmount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</p>
+                    )}
+                    <p>Check your wallet transaction history for the credit. If it is missing, contact support with booking #{booking.bookingNumber || id}. An arrival date is currently unavailable.</p>
+                    <Link to="/profile?tab=wallet">View wallet transactions</Link>
+                  </section>
+                )}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', margin: '20px 0' }}>
                 {booking.status === 'PAYMENT_PENDING' && (
                   <button
                     onClick={handlePayNow}
                     disabled={paying}
                     className="btn-app"
-                    style={{ background: '#FF7A00', border: 'none', flexGrow: 1, justifyContent: 'center' }}
+                    style={{ background: 'var(--cd-action-orange)', border: 'none', flexGrow: 1, justifyContent: 'center' }}
                   >
                     <CreditCard size={16} />
                     <span>
@@ -650,7 +681,20 @@ export default function BookingDetailPage() {
 
               <div className="invoice-footer-note">
                 <ShieldCheck size={16} color="#10B981" />
-                <span>The 48-hour security deposit hold starts when the return is completed.</span>
+                {booking.securityDeposit ? (
+                  <div>
+                    <strong>Deposit status: {booking.securityDeposit.status?.replaceAll('_', ' ').toLowerCase() || 'unavailable'}</strong>
+                    {booking.securityDeposit.status === 'HELD' && booking.securityDeposit.holdUntil && (
+                      <div>Hold scheduled until {new Date(booking.securityDeposit.holdUntil).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST.</div>
+                    )}
+                    {Number(booking.securityDeposit.refundedAmount) > 0 && (
+                      <div>Recorded refund: ₹{Number(booking.securityDeposit.refundedAmount).toLocaleString('en-IN')}.</div>
+                    )}
+                    {Number(booking.securityDeposit.deductedAmount) > 0 && (
+                      <div>Recorded deductions: ₹{Number(booking.securityDeposit.deductedAmount).toLocaleString('en-IN')}.</div>
+                    )}
+                  </div>
+                ) : <span>Security deposit status is unavailable.</span>}
               </div>
 
               {/* Need Help Link */}
@@ -710,19 +754,19 @@ export default function BookingDetailPage() {
                 <div style={{ background: '#F9FAFB', borderRadius: '12px', padding: '16px', margin: '14px 0', fontSize: '13px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
                     <span style={{ color: '#6B7280' }}>Total Paid:</span>
-                    <strong style={{ color: '#111827' }}>₹{cancelQuote.totalPaid || booking.totalAmount}</strong>
+                    <strong style={{ color: '#111827' }}>₹{cancelQuote.pricing?.totalPaid ?? cancelQuote.totalPaid ?? '—'}</strong>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', color: '#DC2626' }}>
                     <span>Cancellation Fee:</span>
-                    <strong>-₹{cancelQuote.cancellationFee || 0}</strong>
+                    <strong>-₹{cancelQuote.pricing?.cancellationFee ?? cancelQuote.cancellationFee ?? '—'}</strong>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', color: '#10B981', fontWeight: '700' }}>
                     <span>Refundable Amount:</span>
-                    <strong>₹{cancelQuote.refundableAmount || booking.totalAmount}</strong>
+                    <strong>₹{cancelQuote.pricing?.totalRefundAmount ?? cancelQuote.refundableAmount ?? '—'}</strong>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#9CA3AF' }}>
                     <span>Security Deposit Refund:</span>
-                    <span>100% Refundable (₹{cancelQuote.securityDepositRefund || 3000})</span>
+                    <span>₹{cancelQuote.pricing?.refundableSecurityDeposit ?? cancelQuote.securityDepositRefund ?? '—'}</span>
                   </div>
                 </div>
               )}

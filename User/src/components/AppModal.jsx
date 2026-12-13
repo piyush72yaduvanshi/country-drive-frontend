@@ -227,7 +227,7 @@ export default function AppModal({ onClose }) {
                     padding: '8px 16px',
                     borderRadius: '10px',
                     border: 'none',
-                    background: '#FF7A00',
+                    background: 'var(--cd-action-orange)',
                     color: '#FFFFFF',
                     fontSize: '12px',
                     fontWeight: '700',

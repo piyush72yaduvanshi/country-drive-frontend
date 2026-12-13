@@ -86,7 +86,15 @@ export const BookingDetailsModal = ({
   const taxAmount = Number(details?.taxAmount || details?.pricingSnapshot?.taxAmount || (subtotal > 0 ? Math.round((subtotal - discountAmount + platformFee) * 0.18) : 0));
   const securityDeposit = Number(details?.securityDepositAmount || details?.pricingSnapshot?.securityDepositAmount || details?.securityDeposit || 0);
 
-  const paidPayment = Array.isArray(details?.payments) ? details.payments.find((p) => p.status === 'SUCCESS') : null;
+  const depositRecord = details?.securityDeposit;
+  const capturedPayments = (details?.payments ?? []).filter((payment) =>
+    ['SUCCESS', 'PARTIALLY_REFUNDED'].includes(payment.status));
+  const paidPayment = capturedPayments[0];
+  const directRefundBlock = refundType === 'SECURITY_DEPOSIT'
+    ? 'Direct refunds do not settle the security deposit. Check the deposit status and scheduled hold.'
+    : capturedPayments.length !== 1 || paidPayment?.gateway !== 'WALLET'
+      ? 'Direct payout is currently supported here only for a booking with one captured wallet payment.'
+      : '';
   const customerPaid = paidPayment?.amount != null
     ? Number(paidPayment.amount)
     : Number(details?.customerPaidAmount || (totalAmount + securityDeposit));
@@ -144,15 +152,20 @@ export const BookingDetailsModal = ({
   };
 
   const handleProcessRefund = async () => {
+    const amount = Number(refundAmount);
+    if (directRefundBlock || !Number.isFinite(amount) || amount <= 0) {
+      setErrorMsg(directRefundBlock || 'Enter a valid refund amount.');
+      return;
+    }
     setActionLoading(true);
     setErrorMsg(null);
     try {
       await bookingsApi.processRefund(details.id, {
-        amount: refundAmount ? Number(refundAmount) : totalAmount,
+        amount,
         refundType,
         notes: refundNotes,
       });
-      setSuccessMsg('Refund request dispatched to payment gateway');
+      setSuccessMsg('Wallet refund recorded.');
       setShowRefundDialog(false);
       if (onBookingUpdated) onBookingUpdated();
     } catch (err) {
@@ -464,6 +477,15 @@ export const BookingDetailsModal = ({
                     <span>Refundable Security Deposit:</span>
                     <span className="font-mono">₹{securityDeposit.toLocaleString('en-IN')}</span>
                   </div>
+                  {depositRecord?.status && (
+                    <div className="text-xs text-[#8ba398]">
+                      Deposit status: {depositRecord.status.replaceAll('_', ' ')}
+                      {depositRecord.status === 'HELD' && depositRecord.holdUntil && (
+                        <span> · Scheduled hold until {new Date(depositRecord.holdUntil).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST</span>
+                      )}
+                      {Number(depositRecord.refundedAmount) > 0 && <span> · Recorded refund ₹{Number(depositRecord.refundedAmount).toLocaleString('en-IN')}</span>}
+                    </div>
+                  )}
                   <div className="flex justify-between border-t border-[#1c3229] pt-1.5 text-white font-bold text-sm">
                     <span>Total Amount Paid by Customer:</span>
                     <span className="text-[#00D26A] font-mono">₹{customerPaid.toLocaleString('en-IN')}</span>
@@ -870,16 +892,19 @@ export const BookingDetailsModal = ({
                     type="number"
                     value={refundAmount}
                     onChange={(e) => setRefundAmount(e.target.value)}
-                    placeholder={`Max ₹${totalAmount}`}
+                    min="0.01"
+                    step="0.01"
+                    placeholder="Enter refund amount"
                     className="w-full bg-[#0a110e] border border-[#1c3229] rounded-lg px-2.5 py-1.5 text-xs text-white"
                   />
                 </div>
               </div>
+              {directRefundBlock && <p className="text-xs text-amber-300">{directRefundBlock}</p>}
               <div className="flex justify-end gap-2">
                 <button onClick={() => setShowRefundDialog(false)} className="px-3 py-1 text-xs text-[#8ba398]">Cancel</button>
                 <button
                   onClick={handleProcessRefund}
-                  disabled={actionLoading}
+                  disabled={actionLoading || Boolean(directRefundBlock) || !(Number(refundAmount) > 0)}
                   className="px-4 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs flex items-center gap-1.5"
                 >
                   {actionLoading ? <Loader2 size={12} className="animate-spin" /> : <RotateCcw size={12} />}

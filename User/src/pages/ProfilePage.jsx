@@ -144,9 +144,6 @@ export default function ProfilePage() {
   const [addingMoney, setAddingMoney] = useState(false);
   const [pendingWalletPayment, setPendingWalletPayment] = useState(null);
   const [walletVerificationError, setWalletVerificationError] = useState('');
-  const [withdrawModal, setWithdrawModal] = useState(false);
-  const [withdrawAmount, setWithdrawAmount] = useState('');
-  const [withdrawing, setWithdrawing] = useState(false);
 
   const loadWalletData = useCallback(async () => {
     try {
@@ -250,31 +247,6 @@ export default function ProfilePage() {
       showToast(`Wallet checkout could not start. ${err.message || 'Please try again.'}`, 'error');
     } finally {
       if (!checkoutOpened) setAddingMoney(false);
-    }
-  };
-
-  const handleWithdraw = async (e) => {
-    e.preventDefault();
-    const amt = Number(withdrawAmount);
-    if (!amt || amt < 100) {
-      showToast('Minimum withdrawal amount is ₹100', 'error');
-      return;
-    }
-    if (amt > Number(wallet?.balance || 0)) {
-      showToast('Withdrawal amount cannot exceed available balance', 'error');
-      return;
-    }
-    try {
-      setWithdrawing(true);
-      await walletService.requestWithdrawal({ amount: amt });
-      showToast('Withdrawal request submitted! Processing time: 2-3 business days.', 'success');
-      setWithdrawModal(false);
-      setWithdrawAmount('');
-      loadWalletData();
-    } catch (err) {
-      showToast(err.message || 'Withdrawal request failed', 'error');
-    } finally {
-      setWithdrawing(false);
     }
   };
 
@@ -607,7 +579,7 @@ export default function ProfilePage() {
             <div>
               <h2 className="account-section-title">My Wallet &amp; Credits</h2>
               <p className="account-section-subtitle">
-                Manage your prepaid rental credits, automated deposit refunds, and cash withdrawals.
+                Manage prepaid rental credits and review deposit refunds and past withdrawals.
               </p>
             </div>
             <button
@@ -623,7 +595,7 @@ export default function ProfilePage() {
           </div>
 
           {/* Balance Hero Card */}
-          <div style={{
+          <div className="cd-wallet-card" style={{
             background: 'linear-gradient(135deg, #0F172A 0%, #1E293B 100%)',
             borderRadius: '16px',
             padding: '24px 28px',
@@ -634,9 +606,9 @@ export default function ProfilePage() {
             position: 'relative',
             overflow: 'hidden',
           }}>
-            <div style={{ position: 'relative', zIndex: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '20px' }}>
+            <div className="cd-wallet-overview">
               <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
                   <span style={{ fontSize: '12px', fontWeight: '700', letterSpacing: '0.05em', color: '#94A3B8', textTransform: 'uppercase' }}>
                     Available Wallet Balance
                   </span>
@@ -664,7 +636,8 @@ export default function ProfilePage() {
                 </div>
               </div>
 
-              <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+              <img className="cd-wallet-art" src="/countrydrive-art/wallet.webp" alt="" loading="lazy" />
+              <div className="cd-wallet-actions" style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
                 <button
                   type="button"
                   onClick={() => setAddMoneyModal(true)}
@@ -672,7 +645,7 @@ export default function ProfilePage() {
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '8px',
-                    background: 'var(--orange-primary)',
+                    background: 'var(--cd-action-orange)',
                     color: '#FFFFFF',
                     border: 'none',
                     padding: '12px 22px',
@@ -690,8 +663,8 @@ export default function ProfilePage() {
 
                 <button
                   type="button"
-                  onClick={() => setWithdrawModal(true)}
-                  disabled={!wallet?.balance || Number(wallet.balance) < 100}
+                  disabled
+                  aria-describedby="wallet-withdrawal-status"
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -703,21 +676,23 @@ export default function ProfilePage() {
                     borderRadius: '10px',
                     fontWeight: '700',
                     fontSize: '14px',
-                    cursor: (!wallet?.balance || Number(wallet.balance) < 100) ? 'not-allowed' : 'pointer',
-                    opacity: (!wallet?.balance || Number(wallet.balance) < 100) ? 0.6 : 1,
+                    cursor: 'not-allowed',
+                    opacity: 0.6,
                   }}
-                  title={(!wallet?.balance || Number(wallet.balance) < 100) ? 'Minimum ₹100 required to withdraw' : 'Withdraw funds to bank'}
                 >
                   <ArrowUpRight size={16} />
                   <span>Withdraw Funds</span>
                 </button>
+                <p id="wallet-withdrawal-status" style={{ flexBasis: '100%', color: '#CBD5E1', fontSize: '12px' }}>
+                  New withdrawals are temporarily unavailable. For an existing pending request, contact support.
+                </p>
               </div>
             </div>
 
             {/* Quick Stats Grid */}
             <div style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 145px), 1fr))',
               gap: '16px',
               borderTop: '1px solid rgba(255, 255, 255, 0.1)',
               marginTop: '20px',
@@ -867,106 +842,6 @@ export default function ProfilePage() {
             </div>
           )}
 
-          {/* Withdraw Modal */}
-          {withdrawModal && (
-            <div style={{
-              position: 'fixed',
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              background: 'rgba(0, 0, 0, 0.6)',
-              backdropFilter: 'blur(4px)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              zIndex: 9999,
-              padding: '16px',
-            }}>
-              <div style={{
-                background: '#FFFFFF',
-                borderRadius: '20px',
-                width: '100%',
-                maxWidth: '460px',
-                padding: '28px',
-                boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
-              }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: 'rgba(16, 185, 129, 0.1)', color: '#10B981', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <ArrowUpRight size={20} />
-                    </div>
-                    <div>
-                      <h3 style={{ fontSize: '18px', fontWeight: '800', margin: 0, color: '#0F172A' }}>Withdraw Funds</h3>
-                      <span style={{ fontSize: '12px', color: '#64748B' }}>Direct transfer to your linked bank account</span>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setWithdrawModal(false)}
-                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94A3B8' }}
-                  >
-                    <X size={20} />
-                  </button>
-                </div>
-
-                <form onSubmit={handleWithdraw}>
-                  <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '10px', padding: '12px 16px', marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: '13px', color: '#64748B' }}>Max Withdrawable Balance:</span>
-                    <strong style={{ fontSize: '15px', color: '#0F172A' }}>₹{Number(wallet?.balance || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong>
-                  </div>
-
-                  <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', color: '#334155', marginBottom: '8px' }}>
-                    Withdrawal Amount (₹)
-                  </label>
-                  <div style={{ position: 'relative', marginBottom: '16px' }}>
-                    <span style={{ position: 'absolute', left: '16px', top: '12px', fontSize: '18px', fontWeight: '800', color: '#64748B' }}>₹</span>
-                    <input
-                      type="number"
-                      min="100"
-                      max={Number(wallet?.balance || 0)}
-                      value={withdrawAmount}
-                      onChange={(e) => setWithdrawAmount(e.target.value)}
-                      placeholder="e.g. 1500"
-                      required
-                      style={{
-                        width: '100%',
-                        padding: '12px 16px 12px 34px',
-                        fontSize: '18px',
-                        fontWeight: '800',
-                        borderRadius: '10px',
-                        border: '1.5px solid #CBD5E1',
-                        color: '#0F172A',
-                        boxSizing: 'border-box',
-                      }}
-                    />
-                  </div>
-
-                  <p style={{ fontSize: '12px', color: '#64748B', lineHeight: '1.5', marginBottom: '24px' }}>
-                    ℹ️ Payout requests are processed within 2-3 business days into your verified banking account. 0% processing fee.
-                  </p>
-
-                  <div style={{ display: 'flex', gap: '12px' }}>
-                    <button
-                      type="button"
-                      onClick={() => setWithdrawModal(false)}
-                      style={{ flex: 1, padding: '12px', borderRadius: '10px', border: '1px solid #CBD5E1', background: '#F8FAFC', fontWeight: '700', cursor: 'pointer' }}
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={withdrawing || !withdrawAmount}
-                      className="btn-app"
-                      style={{ flex: 2, padding: '12px', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                    >
-                      <span>{withdrawing ? 'Submitting...' : 'Request Payout'}</span>
-                    </button>
-                  </div>
-                </form>
-              </div>
-            </div>
-          )}
 
           {/* Transactions History Header & Filters */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>

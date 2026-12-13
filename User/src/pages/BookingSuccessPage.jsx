@@ -14,6 +14,7 @@ export default function BookingSuccessPage() {
   return (
     <div className="booking-success-page">
       <div className="section-inner success-card-container">
+        {isConfirmed && <img className="cd-confirmation-art" src="/countrydrive-art/confirmation.webp" alt="" />}
         <div className="success-badge-icon" style={{
           background: isConfirmed ? 'rgba(16, 185, 129, 0.12)' : 'rgba(245, 158, 11, 0.12)',
           color: isConfirmed ? '#10B981' : '#F59E0B',

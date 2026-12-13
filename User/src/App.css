@@ -72,7 +72,7 @@
 /* Match the navbar sign-in action with the site's primary orange buttons. */
 .btn-login {
   border: 1px solid rgba(217, 95, 0, 0.38) !important;
-  background: linear-gradient(180deg, #ff9838 0%, #d95f00 100%) !important;
+  background: var(--cd-action-orange) !important;
   color: #fff !important;
   font-weight: 700;
   box-shadow: 0 3px 10px rgba(217, 95, 0, 0.25);
@@ -80,7 +80,7 @@
 
 .btn-login:hover {
   border-color: rgba(230, 81, 0, 0.55) !important;
-  background: linear-gradient(180deg, #ff861f 0%, #c95000 100%) !important;
+  background: var(--cd-action-orange) !important;
   color: #fff !important;
   box-shadow: 0 5px 14px rgba(217, 95, 0, 0.32);
 }
@@ -200,7 +200,7 @@
 
 .mobile-nav-link.active {
   color: #FFFFFF !important;
-  background: linear-gradient(180deg, #FFA534 0%, #FF8C1A 50%, #FF7300 100%) !important;
+  background: var(--cd-action-orange) !important;
   border-radius: 12px;
   border: 1px solid rgba(255, 140, 26, 0.45);
   border-top: 1px solid rgba(255, 255, 255, 0.55);
@@ -413,7 +413,7 @@
 }
 
 .fuel-filter-btn.active {
-  background: linear-gradient(180deg, #D95F00 0%, #D95F00 52%, #D95F00 100%);
+  background: var(--cd-action-orange);
   border-color: rgba(255, 255, 255, 0.4);
   color: #FFFFFF;
   box-shadow: 
@@ -770,7 +770,7 @@
   position: relative;
   flex: 1;
   padding: 10px 18px;
-  background: linear-gradient(180deg, #FFA534 0%, #FF8C1A 50%, #FF7300 100%);
+  background: var(--cd-action-orange);
   color: #FFFFFF !important;
   border: 1px solid rgba(255, 140, 26, 0.45);
   border-top: 1px solid rgba(255, 255, 255, 0.55);
@@ -808,7 +808,7 @@
 }
 
 .vehicle-book-btn:hover {
-  background: linear-gradient(180deg, #FF6D00 0%, #F55B00 48%, #E65100 100%);
+  background: var(--cd-action-orange);
   border-color: rgba(230, 81, 0, 0.55);
   border-top-color: rgba(255, 255, 255, 0.75);
   color: #FFFFFF !important;
@@ -910,7 +910,7 @@
 }
 
 .btn-app-download:hover {
-  background: linear-gradient(180deg, #D95F00 0%, #D95F00 52%, #D95F00 100%);
+  background: var(--cd-action-orange);
   color: #FFFFFF;
   border-color: rgba(255, 255, 255, 0.5);
   transform: translateY(-2px);
@@ -1141,7 +1141,7 @@
 .modal-submit-btn {
   padding: 14px;
   border-radius: 12px;
-  background: var(--orange-primary);
+  background: var(--cd-action-orange);
   color: #FFFFFF;
   border: none;
   font-size: 16px;
@@ -1156,7 +1156,7 @@
 }
 
 .modal-submit-btn:hover {
-  background: var(--orange-dark);
+  background: var(--cd-action-orange);
   transform: translateY(-1px);
 }
 
@@ -1398,7 +1398,7 @@
   padding: 14px 20px;
   border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.4);
-  background: linear-gradient(180deg, #D95F00 0%, #D95F00 52%, #D95F00 100%);
+  background: var(--cd-action-orange);
   color: #FFFFFF;
   font-size: 15px;
   font-weight: 700;
@@ -1431,7 +1431,7 @@
 }
 
 .auth-btn:hover:not(:disabled) {
-  background: linear-gradient(180deg, #FFB259 0%, #FF850A 52%, #F06800 100%);
+  background: var(--cd-action-orange);
   transform: translateY(-1.5px);
   box-shadow: 
     inset 0 1px 1px 0 rgba(255, 255, 255, 0.9),
@@ -1587,7 +1587,7 @@
 }
 
 .store-badge-link:hover {
-  background: var(--orange-primary);
+  background: var(--cd-action-orange);
 }
 
 /* Toast alert notification */
@@ -1702,7 +1702,7 @@
 
 .user-chevron-trigger-btn:hover,
 .user-chevron-trigger-btn.active {
-  background: var(--orange-primary);
+  background: var(--cd-action-orange);
   border-color: var(--orange-primary);
   color: #FFFFFF;
 }
@@ -2074,7 +2074,7 @@
 }
 
 .nearby-gps-btn.active {
-  background: #D95F00;
+  background: var(--cd-action-orange);
   border-color: #D95F00;
   color: #FFFFFF;
   box-shadow: 0 4px 12px rgba(217, 95, 0, 0.35);
@@ -2136,7 +2136,7 @@
 }
 
 .quick-category-pill.active {
-  background: #D95F00;
+  background: var(--cd-action-orange);
   border-color: #D95F00;
   color: #FFFFFF;
   box-shadow: 0 4px 12px rgba(217, 95, 0, 0.28);
@@ -2470,7 +2470,7 @@
 }
 
 .sheet-chip.active {
-  background: #D95F00;
+  background: var(--cd-action-orange);
   border-color: #D95F00;
   color: #FFFFFF;
   font-weight: 700;
@@ -2561,7 +2561,7 @@
 
 .sheet-apply-btn {
   width: 100%;
-  background: linear-gradient(135deg, #D95F00 0%, #FF5500 100%);
+  background: var(--cd-action-orange);
   color: #FFFFFF;
   border: none;
   padding: 14px;
@@ -2682,7 +2682,7 @@
 }
 
 .filter-chip.active {
-  background: var(--orange-primary);
+  background: var(--cd-action-orange);
   color: #FFFFFF;
   border-color: var(--orange-primary);
 }
@@ -3636,7 +3636,7 @@
 }
 
 .cd-btn-hub-here {
-  background: #D95F00;
+  background: var(--cd-action-orange);
   color: #FFFFFF;
   border: none;
   border-radius: 6px;
@@ -4096,7 +4096,7 @@
 }
 
 .cd-drawer-tab-btn.active {
-  background: var(--orange-primary);
+  background: var(--cd-action-orange);
   color: #FFFFFF;
   border-color: var(--orange-primary);
   font-weight: 700;
@@ -4162,7 +4162,7 @@
 }
 
 .cd-quick-btns-row button:hover {
-  background: var(--orange-primary);
+  background: var(--cd-action-orange);
   color: #FFFFFF;
   border-color: var(--orange-primary);
 }
@@ -4181,7 +4181,7 @@
 .cd-btn-apply-drawer {
   padding: 6px 14px;
   border-radius: 8px;
-  background: var(--orange-primary);
+  background: var(--cd-action-orange);
   color: #FFFFFF;
   font-weight: 700;
   font-size: 12px;
@@ -4191,7 +4191,7 @@
 }
 
 .cd-btn-apply-drawer:hover {
-  background: var(--orange-dark);
+  background: var(--cd-action-orange);
 }
 
 /* ========================================================
@@ -4447,7 +4447,7 @@
   padding: 14px 24px;
   border-radius: 14px;
   border: 1px solid rgba(255, 255, 255, 0.45);
-  background: linear-gradient(180deg, #D95F00 0%, #D95F00 52%, #D95F00 100%);
+  background: var(--cd-action-orange);
   color: #FFFFFF;
   font-size: 15.5px;
   font-weight: 800;
@@ -4481,7 +4481,7 @@
 }
 
 .cd-primary-action-btn:hover {
-  background: linear-gradient(180deg, #FFB259 0%, #FF850A 52%, #F06800 100%);
+  background: var(--cd-action-orange);
   transform: translateY(-2px);
   box-shadow: 
     inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.9),
@@ -5032,7 +5032,7 @@
   padding: 15px 24px;
   border-radius: 14px;
   border: 1px solid rgba(255, 255, 255, 0.45);
-  background: linear-gradient(180deg, #D95F00 0%, #D95F00 52%, #D95F00 100%);
+  background: var(--cd-action-orange);
   color: #FFFFFF;
   font-size: 16px;
   font-weight: 800;
@@ -5066,7 +5066,7 @@
 }
 
 .btn-confirm-checkout:hover:not(:disabled) {
-  background: linear-gradient(180deg, #FFB259 0%, #FF850A 52%, #F06800 100%);
+  background: var(--cd-action-orange);
   transform: translateY(-2px);
   box-shadow: 
     inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.9),
@@ -5919,7 +5919,7 @@
   }
 
   .profile-mobile-tab-btn.active {
-    background: var(--orange-primary) !important;
+    background: var(--cd-action-orange) !important;
     border-color: var(--orange-primary) !important;
     color: #FFFFFF !important;
     box-shadow: 0 4px 14px rgba(217, 95, 0, 0.35) !important;
@@ -7109,7 +7109,7 @@ img, svg, video, canvas, audio, iframe, embed, object {
 .cd-app-banner-desc { color: #64748b !important; text-shadow: none !important; font-size: 13.5px !important; }
 .cd-app-banner-art { position: absolute; top: 0; right: 0; bottom: 0; width: 47%; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 0 22px 22px 0; }
 .cd-app-banner-art img { width: 100%; height: 100%; object-fit: contain; object-position: center; }
-.cd-app-banner .btn-app-download { display: inline-flex; width: auto; min-width: 170px; min-height: 46px; align-items: center; justify-content: center; gap: 9px; padding: 11px 18px; border: 0; border-radius: 12px; background: #ff7900; color: #fff; font-size: 14px; font-weight: 750; box-shadow: 0 5px 14px rgba(255,121,0,.2); }
+.cd-app-banner .btn-app-download { display: inline-flex; width: auto; min-width: 170px; min-height: 46px; align-items: center; justify-content: center; gap: 9px; padding: 11px 18px; border: 0; border-radius: 12px; background: var(--cd-action-orange); color: #fff; font-size: 14px; font-weight: 750; box-shadow: 0 5px 14px rgba(255,121,0,.2); }
 .app-store-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .store-badge { display: inline-flex; min-height: 52px; align-items: center; gap: 9px; padding: 7px 12px; border: 1px solid #dbe2ea; border-radius: 11px; background: #101827; color: #fff; cursor: pointer; text-align: left; text-decoration: none; box-shadow: 0 3px 8px rgba(16,24,39,.12); transition: transform .18s ease, box-shadow .18s ease; }
 .store-badge:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(16,24,39,.18); }
@@ -8144,7 +8144,7 @@ img, svg, video, canvas, audio, iframe, embed, object {
     font-weight: 700 !important;
     min-height: 38px !important;
     border-radius: 10px !important;
-    background: linear-gradient(135deg, #D95F00 0%, #FF9E3D 100%) !important;
+    background: var(--cd-action-orange) !important;
     color: #FFFFFF !important;
     border: none !important;
     box-shadow: 0 3px 10px rgba(217, 95, 0, 0.25) !important;
@@ -9849,7 +9849,7 @@ img, svg, video, canvas, audio, iframe, embed, object {
   gap: 7px;
   padding: 11px 22px;
   border-radius: 12px;
-  background: linear-gradient(135deg, #FF8A00 0%, #FF6000 60%, #D95F00 100%);
+  background: var(--cd-action-orange);
   border: 1px solid rgba(255, 255, 255, 0.2);
   color: #FFFFFF;
   font-size: 13.5px;
@@ -9893,7 +9893,7 @@ img, svg, video, canvas, audio, iframe, embed, object {
   gap: 5px;
   padding: 7px 12px;
   border-radius: 7px;
-  background: var(--orange-primary);
+  background: var(--cd-action-orange);
   color: #FFFFFF;
   font-size: 12.5px;
   font-weight: 700;
@@ -9903,7 +9903,7 @@ img, svg, video, canvas, audio, iframe, embed, object {
 }
 
 .account-btn-primary-small:hover {
-  background: #D95F00;
+  background: var(--cd-action-orange);
 }
 
 .account-primary-btn-small {
@@ -9912,7 +9912,7 @@ img, svg, video, canvas, audio, iframe, embed, object {
   gap: 4px;
   padding: 6px 12px;
   border-radius: 6px;
-  background: var(--orange-primary);
+  background: var(--cd-action-orange);
   color: #FFFFFF;
   font-size: 12px;
   font-weight: 700;
@@ -11270,7 +11270,7 @@ img, svg, video, canvas, audio, iframe, embed, object {
   }
 
   .account-mobile-tab-pill.active {
-    background: #D95F00;
+    background: var(--cd-action-orange);
     color: #FFFFFF;
     border-color: #D95F00;
   }
@@ -11657,7 +11657,7 @@ img, svg, video, canvas, audio, iframe, embed, object {
 
 .cookie-button-primary {
   border-color: #D95F00;
-  background: linear-gradient(135deg, #D95F00 0%, #FF9E3D 100%);
+  background: var(--cd-action-orange);
   color: #fff;
   box-shadow: 0 2px 8px rgba(217, 95, 0, 0.25);
 }
@@ -12489,7 +12489,7 @@ img, svg, video, canvas, audio, iframe, embed, object {
 }
 
 .cd-footer-social-btn:hover {
-  background: #D95F00;
+  background: var(--cd-action-orange);
   border-color: #D95F00;
   color: #FFFFFF;
   transform: translateY(-2px);

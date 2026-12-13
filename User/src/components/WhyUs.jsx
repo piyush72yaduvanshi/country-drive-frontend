@@ -1,14 +1,9 @@
 import React, { useRef } from 'react';
 import { whyFeatures } from '../data/mockData';
-import { Car, ShieldCheck, IndianRupee, CalendarCheck2, Headphones } from 'lucide-react';
 import { useAutoCarousel } from '../hooks/useAutoCarousel';
 
 const FEATURE_META = [
-  { icon: Car, colorClass: 'wc-icon-car' },
-  { icon: ShieldCheck, colorClass: 'wc-icon-shield' },
-  { icon: IndianRupee, colorClass: 'wc-icon-price' },
-  { icon: CalendarCheck2, colorClass: 'wc-icon-calendar' },
-  { icon: Headphones, colorClass: 'wc-icon-support' },
+  'car', 'shield', 'wallet', 'calendar', 'headset',
 ];
 
 export default function WhyUs() {
@@ -25,24 +20,19 @@ export default function WhyUs() {
         <div className="wc-right">
           <div className="wc-features" ref={featuresRef} {...autoCarouselHandlers}>
             {whyFeatures.map((f, index) => {
-              const meta = FEATURE_META[index] || {};
-              const IconComponent = meta.icon;
+              const icon = FEATURE_META[index];
               return (
                 <div className="wc-feature" key={index}>
-                  <div className={`wc-feature-icon-wrap ${meta.colorClass || ''}`}>
-                    {IconComponent ? (
-                      <IconComponent size={24} strokeWidth={1.8} className="wc-feature-svg" />
-                    ) : (
+                  <div className="wc-feature-icon-wrap">
                       <img
-                        src={f.icon}
-                        alt={f.title}
+                        src={icon ? `/countrydrive-art/${icon}.webp` : f.icon}
+                        alt=""
                         className="wc-feature-icon"
                         loading="lazy"
                         decoding="async"
                         width="44"
                         height="44"
                       />
-                    )}
                   </div>
                   <h3 className="wc-feature-title">{f.title}</h3>
                 </div>

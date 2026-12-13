@@ -5,7 +5,7 @@ import { useToast } from '../context/ToastContext';
 import { vehicleService } from '../services/vehicleService';
 import { bookingService } from '../services/bookingService';
 import { kycService } from '../services/kycService';
-import { paymentService } from '../services/paymentService';
+import { isConfirmedWalletPayment, paymentService } from '../services/paymentService';
 import { offerService } from '../services/offerService';
 import { walletService } from '../services/walletService';
 import ModernDateTimePicker from '../components/common/ModernDateTimePicker';
@@ -102,6 +102,8 @@ export default function BookingPage() {
     return d.toISOString().slice(0, 16);
   });
   const [endDateTime, setEndDateTime] = useState(() => {
+    const raw = searchParams.get('end');
+    if (raw) return raw;
     const d = new Date();
     d.setHours(d.getHours() + 2 + initialHours);
     d.setMinutes(0);
@@ -600,10 +602,6 @@ export default function BookingPage() {
       showToast('Please accept the rental terms and conditions', 'warning');
       return;
     }
-    if (walletOnlyPayment) {
-      showToast('Choose another payment option before reserving this vehicle.', 'warning');
-      return;
-    }
 
     try {
       setSubmittingBooking(true);
@@ -643,7 +641,7 @@ export default function BookingPage() {
       showToast('No active booking found to initiate payment.', 'error');
       return;
     }
-    if (walletOnlyPayment) return;
+    if (paymentStatus === 'PROCESSING') return;
 
     try {
       setPaymentStatus('PROCESSING');
@@ -652,6 +650,13 @@ export default function BookingPage() {
       const orderRes = await paymentService.createOrder(createdBooking.id);
       // Backend returns { orderId, keyId, amount, amountInPaise, currency, wallet, ... }
       const order = orderRes.data || orderRes;
+      if (isConfirmedWalletPayment(order, createdBooking.id)) {
+        setCreatedBooking((booking) => ({ ...booking, ...order.booking }));
+        setPaymentStatus('SUCCESS');
+        showToast('Paid with CountryDrive Wallet. Booking confirmed!', 'success');
+        setCurrentStep(7);
+        return;
+      }
       const razorpayOrderId = order.orderId || order.razorpayOrderId;
 
       const razorpayPayable = order.wallet && order.wallet.razorpayAmount !== undefined
@@ -846,7 +851,7 @@ export default function BookingPage() {
     3: 'Proceed to Price Breakdown',
     4: 'Continue to Review & Confirm',
     5: submittingBooking ? 'Submitting Reservation...' : 'Confirm & Pay',
-    6: walletOnlyPayment ? 'Wallet-only payment unavailable' : paymentStatus === 'PROCESSING' ? 'Processing Gateway...' : 'Pay with Razorpay / UPI / Card',
+    6: paymentStatus === 'PROCESSING' ? 'Processing payment...' : walletOnlyPayment ? 'Pay with Wallet' : 'Pay with Razorpay / UPI / Card',
   }[currentStep];
 
   return (
@@ -1594,7 +1599,7 @@ export default function BookingPage() {
                   <button
                     type="submit"
                     disabled={validatingCoupon}
-                    style={{ background: 'var(--orange-primary)', color: '#FFF', border: 'none', padding: '10px 20px', borderRadius: '10px', fontSize: '14px', fontWeight: 700, cursor: 'pointer' }}
+                    style={{ background: 'var(--cd-action-orange)', color: '#FFF', border: 'none', padding: '10px 20px', borderRadius: '10px', fontSize: '14px', fontWeight: 700, cursor: 'pointer' }}
                   >
                     {validatingCoupon ? 'Validating...' : 'Apply Coupon'}
                   </button>
@@ -1838,20 +1843,12 @@ export default function BookingPage() {
                   </strong>
                   <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '13px', color: '#475569', lineHeight: '1.6' }}>
                     <li>100% Free cancellation up to 2 hours before trip start time.</li>
-                    <li>Refundable security deposit (₹{quote.securityDeposit}) is credited back within 24 hours of inspection.</li>
+                    <li>Track your refundable security deposit (₹{quote.securityDeposit}) in Booking Details after return.</li>
                     <li>Digital key access activates 15 minutes before your booked pickup time.</li>
                   </ul>
                 </div>
 
                 {/* Terms Checkbox */}
-                {walletOnlyPayment && (
-                  <div role="status" style={{ marginBottom: '24px', padding: '14px', background: '#FFF7ED', borderRadius: '12px' }}>
-                    <p>Your wallet covers the full total, but wallet-only booking payments are currently unavailable.</p>
-                    <button type="button" className="btn-app" style={{ marginTop: '10px' }} onClick={() => setUseWalletBalance(false)}>
-                      Continue without wallet
-                    </button>
-                  </div>
-                )}
                 <label style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '24px', cursor: 'pointer' }}>
                   <input
                     type="checkbox"
@@ -1876,7 +1873,7 @@ export default function BookingPage() {
                     type="button"
                     className="btn-app booking-inline-primary"
                     onClick={handleCreateBooking}
-                    disabled={submittingBooking || !agreedToTerms || walletOnlyPayment}
+                    disabled={submittingBooking || !agreedToTerms}
                     style={{
                       display: 'inline-flex',
                       alignItems: 'center',
@@ -1910,16 +1907,14 @@ export default function BookingPage() {
                   <h3 style={{ fontSize: '22px', fontWeight: 800, color: '#0F172A', marginBottom: '6px' }}>
                     Total Payable: ₹{payableTotal}
                   </h3>
-                  <p hidden={walletOnlyPayment} style={{ color: '#64748B', fontSize: '14px', maxWidth: '440px', margin: '0 auto 24px' }}>
-                    Booking #{createdBooking?.bookingNumber || createdBooking?.id} is created. Complete payment via 256-bit encrypted gateway to confirm your vehicle.
+                  <p style={{ color: '#64748B', fontSize: '14px', maxWidth: '440px', margin: '0 auto 24px' }}>
+                    Booking #{createdBooking?.bookingNumber || createdBooking?.id} is created.{' '}
+                    {walletOnlyPayment
+                      ? 'Your wallet covers the full total. Pay with Wallet to confirm your booking.'
+                      : 'Complete payment through the gateway to confirm your booking.'}
                   </p>
-                  {walletOnlyPayment && (
-                    <p role="status" style={{ color: '#92400E', maxWidth: '440px', margin: '0 auto 24px' }}>
-                      Wallet-only payment is currently unavailable. This booking is still awaiting payment. Go to My Bookings to manage the existing reservation.
-                    </p>
-                  )}
 
-                  {paymentError && !walletOnlyPayment && (
+                  {paymentError && (
                     <div style={{ background: '#FEF2F2', border: '1px solid #FECACA', color: '#B91C1C', padding: '12px 16px', borderRadius: '10px', fontSize: '13px', marginBottom: '20px', maxWidth: '500px', margin: '0 auto 20px' }}>
                       {paymentError}
                     </div>
@@ -1929,9 +1924,9 @@ export default function BookingPage() {
                     type="button"
                     className="booking-inline-primary"
                     onClick={handleTriggerPayment}
-                    disabled={paymentStatus === 'PROCESSING' || walletOnlyPayment}
+                    disabled={paymentStatus === 'PROCESSING'}
                     style={{
-                      background: 'var(--orange-primary)',
+                      background: 'var(--cd-action-orange)',
                       color: '#FFF',
                       border: 'none',
                       padding: '14px 36px',
@@ -2136,8 +2131,8 @@ export default function BookingPage() {
             <button
               type="button"
               onClick={currentStep === 5 ? handleCreateBooking : currentStep === 6 ? handleTriggerPayment : nextStep}
-              disabled={(currentStep === 5 && (submittingBooking || !agreedToTerms || walletOnlyPayment)) ||
-                (currentStep === 6 && (paymentStatus === 'PROCESSING' || walletOnlyPayment))}
+              disabled={(currentStep === 5 && (submittingBooking || !agreedToTerms)) ||
+                (currentStep === 6 && paymentStatus === 'PROCESSING')}
               aria-label={mobileActionLabel}
               className="btn-app booking-mobile-primary"
             >
