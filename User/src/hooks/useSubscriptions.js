@@ -57,7 +57,7 @@ export function useSubscriptions({ isAuthenticated, openAuthModal, showToast }) 
 
       const payment = new window.Razorpay({
         key: order.keyId,
-        amount: Number(order.amount),
+        amount: order.amountInPaise || Math.round(Number(order.amount) * 100),
         currency: order.currency || 'INR',
         name: 'CountryDrive Membership',
         description: `Subscription: ${plan.name}`,

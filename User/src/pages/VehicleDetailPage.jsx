@@ -866,8 +866,7 @@ export default function VehicleDetailPage() {
                     <span className="cd-tag cd-tag-navy">Direct Bank / UPI Refund</span>
                   </div>
                   <p className="cd-policy-desc">
-                    A ₹{securityDeposit.toLocaleString('en-IN')} security deposit applies. Track its status in Booking Details after return.
-                    and safety handover check directly into your original payment source.
+                    A ₹{securityDeposit.toLocaleString('en-IN')} refundable security deposit applies. Track its status in Booking Details after vehicle return and safety handover check.
                   </p>
                 </div>
               </div>
@@ -1032,7 +1031,7 @@ export default function VehicleDetailPage() {
               )}
 
               {isAuthenticated && vehicle.availabilityType !== 'WITH_DRIVER_ONLY' && (
-                <RecurringBookingForm key={vehicle.id} vehicleId={vehicle.id} />
+                <RecurringBookingForm key={vehicle.id} vehicleId={vehicle.id} hourlyRate={Number(vehicle.hourlyRate || vehicle.pricePerHour || 0)} />
               )}
 
               {/* Trust Footer */}

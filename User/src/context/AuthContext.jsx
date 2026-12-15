@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { authService } from '../services/authService';
-import { getStoredToken, getStoredUser, normalizeUserData } from '../services/apiClient';
+import { getStoredToken, getStoredUser, normalizeUserData, clearStoredAuth } from '../services/apiClient';
 
 const AuthContext = createContext(null);
 
@@ -25,9 +25,9 @@ export function AuthProvider({ children }) {
       return normalized;
     } catch (err) {
       console.warn('Failed to refresh user profile from backend:', err.message);
-      // If 401 Unauthorized, clear stale session
+      // If 401 Unauthorized, clear stale session locally without redundant logout API call
       if (err.status === 401) {
-        authService.logout();
+        clearStoredAuth();
         setUser(null);
         setToken(null);
       }

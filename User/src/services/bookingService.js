@@ -311,4 +311,14 @@ export const bookingService = {
     const res = await apiClient.delete(`/recurring-bookings/${id}`);
     return res.data;
   },
+
+  async createRecurringPaymentOrder(id) {
+    const res = await apiClient.post(`/recurring-bookings/${id}/create-order`, {});
+    return res.data;
+  },
+
+  async verifyRecurringPayment(id, data) {
+    const res = await apiClient.post(`/recurring-bookings/${id}/verify-payment`, data);
+    return res.data;
+  },
 };

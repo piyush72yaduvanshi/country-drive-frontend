@@ -93,7 +93,8 @@ export default function BookingDetailPage() {
 
   // Review state
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
-  const [rating, setRating] = useState(5);
+  const [rating, setRating] = useState(0);
+  const [hoverRating, setHoverRating] = useState(0);
   const [reviewTitle, setReviewTitle] = useState('');
   const [reviewComment, setReviewComment] = useState('');
   const [existingReview, setExistingReview] = useState(null);
@@ -337,6 +338,10 @@ export default function BookingDetailPage() {
   // Review submission
   const handleSubmitReview = async (e) => {
     e.preventDefault();
+    if (!rating || rating < 1) {
+      showToast('Please select a star rating before submitting.', 'error');
+      return;
+    }
     try {
       setSubmittingReview(true);
       const res = await reviewService.submitReview(id, {
@@ -940,21 +945,32 @@ export default function BookingDetailPage() {
 
               <form onSubmit={handleSubmitReview}>
                 {/* Star Picker */}
-                <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', justifyContent: 'center' }}>
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <button
-                      key={star}
-                      type="button"
-                      onClick={() => setRating(star)}
-                      style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px' }}
-                    >
-                      <Star
-                        size={28}
-                        fill={star <= rating ? '#FF7A00' : 'none'}
-                        color="#FF7A00"
-                      />
-                    </button>
-                  ))}
+                <div style={{ textAlign: 'center', marginBottom: '16px' }}>
+                  <div style={{ display: 'flex', gap: '8px', justifyContent: 'center' }}>
+                    {[1, 2, 3, 4, 5].map((star) => {
+                      const isFilled = star <= (hoverRating || rating);
+                      return (
+                        <button
+                          key={star}
+                          type="button"
+                          aria-label={`Rate ${star} star${star > 1 ? 's' : ''}`}
+                          onClick={() => setRating(star)}
+                          onMouseEnter={() => setHoverRating(star)}
+                          onMouseLeave={() => setHoverRating(0)}
+                          style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px', transition: 'transform 0.15s ease' }}
+                        >
+                          <Star
+                            size={30}
+                            fill={isFilled ? '#FF7A00' : 'none'}
+                            color={isFilled ? '#FF7A00' : '#94A3B8'}
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p style={{ fontSize: '12px', color: '#64748B', margin: '6px 0 0 0', fontWeight: 600 }}>
+                    {rating > 0 ? `${rating} / 5 stars selected` : 'Select stars to rate your trip'}
+                  </p>
                 </div>
 
                 <div style={{ marginBottom: '14px' }}>
