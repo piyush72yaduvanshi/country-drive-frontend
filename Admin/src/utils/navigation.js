@@ -13,6 +13,7 @@ const VALID_TABS = [
   'owners',
   'vendors',
   'banners',
+  'video-guides',
   'offers',
   'coupons',
   'subscriptions',

@@ -63,12 +63,29 @@ textarea {
 .home-video-guides header { margin-bottom: 18px; }
 .home-video-guides header p { font-size: 13px; font-weight: 600; color: #b94f00; }
 .home-video-guides h2 { font-size: clamp(22px, 3vw, 30px); letter-spacing: -.025em; line-height: 1.3; }
-.video-guides-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; }
-.video-guide-card { min-width: 0; padding: 12px; border: 1px solid #e2e8f0; border-radius: 16px; }
+.video-guides-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.video-guides-navigation { display: flex; gap: 8px; }
+.video-guides-navigation button { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid #e2e8f0; border-radius: 50%; background: #fff; color: #334155; cursor: pointer; }
+.video-guides-navigation button:disabled { opacity: .4; cursor: default; }
+.video-guides-grid { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 32px) / 3); gap: 16px; width: 100%; min-width: 0; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: thin; padding-bottom: 8px; }
+.video-guide-card { min-width: 0; padding: 12px; border: 1px solid #e2e8f0; border-radius: 16px; scroll-snap-align: start; }
 .video-guide-card video { width: 100%; aspect-ratio: 16 / 9; background: #f1f5f9; border-radius: 10px; display: block; }
 .video-guide-card h3 { font-size: 15px; margin-top: 10px; }
 .video-guide-card p { font-size: 13px; color: #64748b; margin-top: 4px; }
 .video-guides-empty { display: flex; align-items: center; gap: 10px; border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px; color: #64748b; font-size: 14px; }
+@media (max-width: 767px) {
+  .home-video-guides { padding: 26px 0; }
+  .video-guides-header { margin-bottom: 12px; }
+  .home-video-guides h2 { font-size: 18px; }
+  .home-video-guides header p { font-size: 11px; }
+  .video-guides-grid { grid-auto-columns: min(70%, 224px); gap: 10px; padding-bottom: 6px; }
+  .video-guide-card { padding: 8px; border-radius: 12px; }
+  .video-guide-card video { border-radius: 8px; }
+  .video-guide-card h3 { font-size: 12px; margin-top: 7px; }
+  .video-guide-card p { font-size: 11px; line-height: 1.4; margin-top: 3px; }
+  .video-guides-navigation { gap: 5px; }
+  .video-guides-navigation button { width: 30px; height: 30px; }
+}
 
 .nav-become-host {
   display: inline-flex;

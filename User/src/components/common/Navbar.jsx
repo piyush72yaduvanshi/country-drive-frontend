@@ -8,6 +8,7 @@ import { useWishlist } from '../../context/WishlistContext';
 
 export default function Navbar({ onOpenSearch }) {
   const { user, isAuthenticated, isPendingVerification, openAuthModal } = useAuth();
+  const firstName = user?.name?.trim().split(/\s+/)[0] || 'Customer';
   const showBecomeHost = !isAuthenticated && !isPendingVerification;
   const hostUrl = import.meta.env.VITE_HOST_URL || 'http://localhost:5175/host';
   const { count: wishlistCount } = useWishlist();
@@ -342,7 +343,7 @@ export default function Navbar({ onOpenSearch }) {
                         <User size={18} color="#FFFFFF" />
                       )}
                     </div>
-                    <span className="user-name-snippet">{user?.name || user?.phone || 'Customer'}</span>
+                    <span className="user-name-snippet">{firstName}</span>
                   </Link>
                   <button
                     type="button"
@@ -368,7 +369,7 @@ export default function Navbar({ onOpenSearch }) {
                       title="Click to view & edit your profile"
                     >
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '2px' }}>
-                        <strong className="dropdown-user-name">{user?.name || 'Verified Customer'}</strong>
+                        <strong className="dropdown-user-name">{firstName}</strong>
                         <span className="dropdown-profile-tag">
                           Profile <ArrowRight size={11} />
                         </span>
@@ -495,7 +496,7 @@ export default function Navbar({ onOpenSearch }) {
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <strong style={{ fontSize: '15px', color: '#0F172A', display: 'block', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
-                    {user?.name || 'Customer Account'}
+                    {firstName}
                   </strong>
                   <span style={{ fontSize: '12px', color: '#64748B' }}>{user?.phone}</span>
                 </div>

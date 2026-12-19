@@ -681,7 +681,6 @@ export default function VehiclesPage() {
             </div>
           ) : filteredVehicles.length === 0 ? (
             <div className="empty-results-box">
-              <Car size={48} color="#94A3B8" />
               <h3>No vehicles match your selected filters</h3>
               <p>Try resetting filters or searching a different category/city.</p>
               <button className="btn-app" onClick={handleResetFilters} style={{ margin: '16px auto 0' }}>

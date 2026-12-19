@@ -21,6 +21,7 @@ import {
   Zap,
   Percent,
   ShieldCheck,
+  Film,
 } from 'lucide-react';
 import { kycApi } from '@/services/kycApi.js';
 import { offersApi } from '@/services/offersApi.js';
@@ -411,6 +412,11 @@ export const Sidebar = ({
             <span className="bg-sky-500/20 text-sky-400 text-[10px] font-bold px-1.5 py-0.2 rounded-full">
               Carousel
             </span>
+          </button>
+
+          <button onClick={() => handleTabClick('video-guides')} className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 ${activeTab === 'video-guides' ? 'btn-glossy btn-glossy-emerald' : 'text-[#8ba398] hover:text-white hover:bg-[#121e19]'}`}>
+            <Film size={18} />
+            <span>Video Guides</span>
           </button>
 
           {/* Subscriptions Hub (Matching backend 'subscriptions' module) */}

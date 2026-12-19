@@ -1,10 +1,41 @@
-import React, { useEffect, useState } from 'react';
-import { Film } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, Film } from 'lucide-react';
 import { apiClient } from '../../services/apiClient';
 
 export default function VideoGuidesSection() {
   const [guides, setGuides] = useState([]);
   const [loading, setLoading] = useState(true);
+  const carouselRef = useRef(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const updateScrollButtons = () => {
+    const carousel = carouselRef.current;
+    if (!carousel) return;
+    setCanScrollLeft(carousel.scrollLeft > 2);
+    setCanScrollRight(carousel.scrollLeft + carousel.clientWidth < carousel.scrollWidth - 2);
+  };
+
+  useEffect(() => {
+    const carousel = carouselRef.current;
+    if (!carousel) return;
+    updateScrollButtons();
+    const observer = new ResizeObserver(updateScrollButtons);
+    observer.observe(carousel);
+    return () => observer.disconnect();
+  }, [guides.length, loading]);
+
+  const slide = (direction) => {
+    const carousel = carouselRef.current;
+    const firstCard = carousel?.firstElementChild;
+    if (!firstCard) return;
+    const gap = parseFloat(getComputedStyle(carousel).columnGap) || 0;
+    const step = firstCard.getBoundingClientRect().width + gap;
+    carousel.scrollBy({
+      left: step * direction,
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    });
+  };
 
   useEffect(() => {
     let active = true;
@@ -25,14 +56,22 @@ export default function VideoGuidesSection() {
   return (
     <section className="home-video-guides" aria-labelledby="video-guides-title">
       <div className="section-inner">
-        <header>
-          <p>Watch &amp; Explore</p>
-          <h2 id="video-guides-title">Quick Video Guides</h2>
+        <header className="video-guides-header">
+          <div>
+            <p>Watch &amp; Explore</p>
+            <h2 id="video-guides-title">Quick Video Guides</h2>
+          </div>
+          {(canScrollLeft || canScrollRight) && (
+            <div className="video-guides-navigation">
+              <button type="button" aria-label="Previous video guides" disabled={!canScrollLeft} onClick={() => slide(-1)}><ChevronLeft size={18} /></button>
+              <button type="button" aria-label="Next video guides" disabled={!canScrollRight} onClick={() => slide(1)}><ChevronRight size={18} /></button>
+            </div>
+          )}
         </header>
         {loading ? (
           <p className="video-guides-empty" role="status">Loading video guides…</p>
         ) : guides.length ? (
-          <div className="video-guides-grid">
+          <div className="video-guides-grid" ref={carouselRef} onScroll={updateScrollButtons} tabIndex={0} aria-label="Video guides carousel">
             {guides.map((guide) => (
               <article key={guide.id} className="video-guide-card">
                 <video controls playsInline preload="none" poster={guide.thumbnailUrl || undefined} src={guide.videoUrl} aria-label={guide.title}>
