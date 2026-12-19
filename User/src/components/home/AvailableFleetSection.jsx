@@ -34,7 +34,6 @@ export default function AvailableFleetSection({
         <div className="catalog-header">
           <div className="catalog-header-text">
             <span className="catalog-eyebrow">
-              <Sparkles size={14} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '6px' }} />
               Verified Rentals Near You
             </span>
             <h2 className="catalog-title">{title}</h2>

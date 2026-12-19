@@ -121,14 +121,11 @@ export const vendorApi = {
   /**
    * Real Vendor Login: POST /api/v1/auth/login
    */
-  async login(phone: string, password: string) {
-    if (!phone || !password) {
-      throw new Error('Phone number and password are required.');
-    }
+  async login(email: string, password: string) {
 
     const data = await request('/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ phone: normalizePhone(phone), password }),
+      body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
     });
 
     if (data?.token) {

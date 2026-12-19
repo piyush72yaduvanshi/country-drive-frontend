@@ -39,6 +39,7 @@ import {
   X
 } from 'lucide-react';
 import { walletService } from '../services/walletService';
+import { uploadService } from '../services/uploadService';
 
 const VALID_TABS = ['personal', 'wallet', 'subscription', 'bookings', 'saved', 'kyc', 'emergency', 'security', 'preferences', 'activity'];
 
@@ -50,6 +51,33 @@ export default function ProfilePage() {
   const savedVehicleDetails = savedVehicleData.key === wishlistKey ? savedVehicleData.vehicles : [];
   const savedVehiclesLoading = wishlist.length > 0 && savedVehicleData.key !== wishlistKey;
   const { showToast } = useToast();
+  const [avatarUploading, setAvatarUploading] = useState(false);
+  const handleAvatarChange = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      showToast('Choose a JPG, PNG or WebP image up to 5 MB.', 'error');
+      return;
+    }
+    setAvatarUploading(true);
+    try {
+      const { uploadUrl, fileUrl } = await uploadService.getPresignedUrl({
+        fileName: file.name, contentType: file.type, category: 'AVATAR',
+      });
+      if (!uploadUrl || !fileUrl) throw new Error('Photo upload link is unavailable.');
+      const response = await fetch(uploadUrl, {
+        method: 'PUT', headers: { 'Content-Type': file.type }, body: file,
+      });
+      if (!response.ok) throw new Error('Could not upload photo.');
+      await updateProfile({ avatarUrl: fileUrl });
+      showToast('Profile photo updated.', 'success');
+    } catch (error) {
+      showToast(error.message || 'Could not update photo.', 'error');
+    } finally {
+      setAvatarUploading(false);
+    }
+  };
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -477,6 +505,19 @@ export default function ProfilePage() {
             </div>
           </div>
 
+          <div className="account-photo-editor">
+            <div className="account-user-avatar">
+              {user?.avatarUrl ? <img src={user.avatarUrl} alt="Profile photo" /> : <User size={30} />}
+            </div>
+            <div>
+              <strong>Profile photo</strong>
+              <p>JPG, PNG or WebP, up to 5 MB</p>
+              <label className="account-photo-action">
+                {avatarUploading ? 'Uploading…' : user?.avatarUrl ? 'Change photo' : 'Add photo'}
+                <input type="file" accept="image/jpeg,image/png,image/webp" disabled={avatarUploading} onChange={handleAvatarChange} />
+              </label>
+            </div>
+          </div>
           <form onSubmit={handleSavePersonal} className="account-form">
             <div className="account-form-grid">
               <div className="account-form-field">

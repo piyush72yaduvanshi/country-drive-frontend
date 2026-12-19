@@ -1,11 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Star, Users, Fuel, Settings, ArrowRight, ChevronLeft, ChevronRight, Heart, MapPin } from 'lucide-react';
+import { Star, UserRound, Fuel, Zap, Settings, ArrowRight, ChevronLeft, ChevronRight, Heart, MapPin } from 'lucide-react';
 import { useWishlist } from '../../context/WishlistContext';
 import VehicleImage from './VehicleImage';
 import { getVehicleImage, normalizeMediaUrl } from '../../services/vehicleService';
 
-function VehicleCardGallery({ vehicle, hovered, detailUrl }) {
+function VehicleCardGallery({ vehicle, detailUrl }) {
   const photos = [...new Set([
     getVehicleImage(vehicle),
     ...[vehicle.media, vehicle.allMedia, vehicle.images, vehicle.photos]
@@ -18,12 +18,6 @@ function VehicleCardGallery({ vehicle, hovered, detailUrl }) {
   const swiped = useRef(false);
   const count = photos.length;
   const active = index % (count || 1);
-
-  useEffect(() => {
-    if (!hovered || count < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const timer = window.setInterval(() => setIndex((previous) => (previous + 1) % count), 2400);
-    return () => window.clearInterval(timer);
-  }, [hovered, count]);
 
   return (
     <div className="vehicle-card-gallery">
@@ -90,29 +84,25 @@ export default function VehicleCard({ vehicle, onBookNow, tripQuery = '' }) {
   const detailUrl = `/vehicles/${vehicle.id}${tripQuery}`;
   const { isInWishlist, toggleWishlist } = useWishlist();
   const isFavorite = isInWishlist(vehicle.id);
-  const [hovered, setHovered] = useState(false);
+  const FuelIcon = vehicle.fuel?.toUpperCase() === 'EV' ? Zap : Fuel;
 
   return (
-    <article
-      className="vehicle-card-v2"
-      onPointerEnter={(event) => setHovered(event.pointerType === 'mouse')}
-      onPointerLeave={() => setHovered(false)}
-    >
-      <div className="vehicle-card-badge-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
-          <span className="vehicle-fuel-badge">{vehicle.fuel}</span>
+    <article className="vehicle-card-v2 vehicle-card-listing">
+      <div className="vehicle-card-badge-row">
+        <div className="vehicle-card-meta">
+          <span className="vehicle-fuel-badge"><FuelIcon size={14} />{vehicle.fuel}</span>
           {vehicle.city && (
-            <span style={{ fontSize: '0.72rem', background: '#f1f5f9', color: '#475569', padding: '2px 8px', borderRadius: '12px', fontWeight: 600 }}>
+            <span className="vehicle-city-badge">
               <MapPin size={11} /> {vehicle.city}
             </span>
           )}
           {vehicle.distanceKm && (
-            <span style={{ fontSize: '0.72rem', background: '#dcfce7', color: '#166534', padding: '2px 8px', borderRadius: '12px', fontWeight: 700 }}>
+            <span className="vehicle-distance-badge">
               {vehicle.distanceKm} km
             </span>
           )}
         </div>
-        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+        <div className="vehicle-card-feedback">
           {vehicle.rating ? (
             <div className="vehicle-rating-pill">
               <Star size={13} fill="#FFB800" color="#FFB800" />
@@ -122,9 +112,9 @@ export default function VehicleCard({ vehicle, onBookNow, tripQuery = '' }) {
               )}
             </div>
           ) : (
-            <div className="vehicle-rating-pill" style={{ background: '#F8FAFC', color: '#94A3B8' }}>
-              <Star size={13} fill="none" color="#CBD5E1" />
-              <span style={{ fontSize: '0.72rem' }}>No reviews yet</span>
+            <div className="vehicle-rating-pill vehicle-rating-empty">
+              <Star size={13} />
+              <span>No reviews</span>
             </div>
           )}
           <button
@@ -136,55 +126,42 @@ export default function VehicleCard({ vehicle, onBookNow, tripQuery = '' }) {
               toggleWishlist(vehicle);
             }}
             title={isFavorite ? 'Remove from Saved' : 'Save to Wishlist'}
-            aria-label="Wishlist"
-            style={{
-              background: isFavorite ? '#fee2e2' : '#ffffff',
-              border: isFavorite ? '1px solid #fca5a5' : '1px solid #e2e8f0',
-              borderRadius: '50%',
-              width: '32px',
-              height: '32px',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-              boxShadow: '0 2px 6px rgba(0,0,0,0.06)',
-              transition: 'all 0.2s ease',
-            }}
+            aria-label={isFavorite ? 'Remove from wishlist' : 'Save to wishlist'}
+            aria-pressed={isFavorite}
           >
             <Heart size={16} fill={isFavorite ? '#ef4444' : 'none'} color={isFavorite ? '#ef4444' : '#64748b'} />
           </button>
         </div>
       </div>
 
-      <VehicleCardGallery key={vehicle.id} vehicle={vehicle} hovered={hovered} detailUrl={detailUrl} />
+      <VehicleCardGallery key={vehicle.id} vehicle={vehicle} detailUrl={detailUrl} />
 
       <div className="vehicle-card-content">
         <div className="vehicle-card-type-row">
-          <span className="vehicle-type-label">{vehicle.type || vehicle.category}</span>
+          <div className="vehicle-card-identity">
+            <span className="vehicle-type-label">{vehicle.type || vehicle.category}</span>
+            <h3 className="vehicle-card-title">
+              <Link to={detailUrl} className="hover-orange">{vehicle.name}</Link>
+            </h3>
+          </div>
           <div className="vehicle-price-tag">
-            <span className="price-symbol">₹</span>
+            <span className="price-symbol">{'\u20B9'}</span>
             <span className="price-amount">{vehicle.price}</span>
             <span className="price-unit">/{vehicle.priceUnit || 'hour'}</span>
           </div>
         </div>
 
-        <h3 className="vehicle-card-title">
-          <Link to={detailUrl} className="hover-orange">
-            {vehicle.name}
-          </Link>
-        </h3>
-
         <div className="vehicle-specs-row">
           <div className="vehicle-spec-chip" title="Seating Capacity">
-            <Users size={14} />
+            <UserRound size={17} />
             <span>{vehicle.seats ?? '—'} Seats</span>
           </div>
           <div className="vehicle-spec-chip" title="Transmission">
-            <Settings size={14} />
+            <Settings size={17} />
             <span>{vehicle.transmission}</span>
           </div>
           <div className="vehicle-spec-chip" title="Fuel Type">
-            <Fuel size={14} />
+            <FuelIcon size={17} />
             <span>{vehicle.fuel}</span>
           </div>
         </div>

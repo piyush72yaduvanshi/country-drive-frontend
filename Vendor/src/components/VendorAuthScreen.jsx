@@ -40,6 +40,7 @@ export default function VendorAuthScreen({ onAuthSuccess, sessionError = '', ini
   const [success, setSuccess] = useState('');
   const [visiblePasswordField, setVisiblePasswordField] = useState(null);
   const [phone, setPhone] = useState('');
+  const [loginIdentifier, setLoginIdentifier] = useState('');
   const [otp, setOtp] = useState('');
   const [countdown, setCountdown] = useState(0);
   const [resetOtpSent, setResetOtpSent] = useState(false);
@@ -98,7 +99,11 @@ export default function VendorAuthScreen({ onAuthSuccess, sessionError = '', ini
   const handleLoginSubmit = async (event) => {
     event.preventDefault();
     clearAlerts();
-    if (!validatePhone(phone)) return;
+    const identifier = loginIdentifier.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)) {
+      setError('Enter a valid email address.');
+      return;
+    }
     if (!password) {
       setError('Enter your password.');
       return;
@@ -106,7 +111,7 @@ export default function VendorAuthScreen({ onAuthSuccess, sessionError = '', ini
 
     try {
       setLoading(true);
-      const result = await vendorApi.login(phone.trim(), password);
+      const result = await vendorApi.login(identifier, password);
       if (!result?.token || !result.user) {
         throw new Error('Login failed. Please verify your credentials.');
       }
@@ -115,7 +120,11 @@ export default function VendorAuthScreen({ onAuthSuccess, sessionError = '', ini
         throw new Error('This account is not authorized to access the Vendor Panel.');
       }
       if (!result.user.isPhoneVerified) {
-        await sendVerificationCode(phone);
+        const registeredPhone = result.user.phone;
+        if (!registeredPhone) {
+          throw new Error('Your registered mobile number is required to verify this account.');
+        }
+        await sendVerificationCode(registeredPhone);
         return;
       }
       setSuccess('Authentication successful. Loading your vendor workspace...');
@@ -403,7 +412,13 @@ export default function VendorAuthScreen({ onAuthSuccess, sessionError = '', ini
 
         {mode === 'login' && (
           <form onSubmit={handleLoginSubmit} className="space-y-4">
-            {renderPhoneField('Registered mobile number')}
+            <div>
+              <label className={labelClass} htmlFor="vendor-login-identifier">Registered email address</label>
+              <div className="relative">
+                <Mail aria-hidden="true" className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+                <input id="vendor-login-identifier" name="username" type="email" autoComplete="username" maxLength={320} required value={loginIdentifier} onChange={(event) => setLoginIdentifier(event.target.value)} placeholder="you@example.com" className={fieldClass} />
+              </div>
+            </div>
             {renderPasswordField('Password', password, setPassword, 'current-password')}
             <div className="flex justify-end">
               <button type="button" onClick={() => changeMode('forgot')} className="text-sm font-semibold text-orange-700 hover:text-orange-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500">
@@ -427,10 +442,10 @@ export default function VendorAuthScreen({ onAuthSuccess, sessionError = '', ini
             </div>
             {renderPhoneField()}
             <div>
-              <label className={labelClass} htmlFor="vendor-email">Email address <span className="font-normal text-slate-400">(optional)</span></label>
+              <label className={labelClass} htmlFor="vendor-email">Email address</label>
               <div className="relative">
                 <Mail aria-hidden="true" className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
-                <input id="vendor-email" type="email" autoComplete="email" maxLength={320} value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" className={fieldClass} />
+                <input id="vendor-email" type="email" required autoComplete="email" maxLength={320} value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" className={fieldClass} />
               </div>
             </div>
             <div>

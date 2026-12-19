@@ -97,14 +97,14 @@ export default function AuthModal({ onClose }) {
     setErrorMessage('');
 
     const identifier = loginIdentifier.trim();
-    const emailLogin = mode === 'login' && /[^\d+()\s-]/.test(identifier);
+    const emailLogin = mode === 'login';
     if (emailLogin && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)) {
       setErrorMessage('Please enter a valid email address');
       return;
     }
-    const fullPhone = emailLogin ? null : getCleanedPhone(mode === 'login' ? identifier : phone);
+    const fullPhone = emailLogin ? null : getCleanedPhone();
     if (!emailLogin && !fullPhone) {
-      setErrorMessage(mode === 'login' ? 'Enter a valid email address or mobile number' : 'Please enter a valid 10-digit mobile number');
+      setErrorMessage('Please enter a valid 10-digit mobile number');
       return;
     }
 
@@ -112,12 +112,12 @@ export default function AuthModal({ onClose }) {
       setSubmitting(true);
 
       if (mode === 'login') {
-        const loginRes = await login(emailLogin ? { email: identifier, password } : { phone: fullPhone, password });
+        const loginRes = await login({ email: identifier.toLowerCase(), password });
         const loggedInUser = loginRes.user || loginRes;
 
         // Strict verification enforcement: Check if user requires OTP verification
         if (!loggedInUser.isPhoneVerified) {
-          const verificationPhone = loggedInUser.phone || fullPhone;
+          const verificationPhone = loggedInUser.phone;
           if (!verificationPhone) {
             setErrorMessage('A mobile number is required to verify this account.');
             return;
@@ -278,18 +278,18 @@ export default function AuthModal({ onClose }) {
 
           {mode === 'login' && (
             <div className="auth-input-group">
-              <label htmlFor="auth-login-identifier">Email or mobile number</label>
+              <label htmlFor="auth-login-identifier">Email address</label>
               <div className="phone-input-wrap">
-                <input id="auth-login-identifier" autoComplete="username" autoCapitalize="none" value={loginIdentifier} onChange={(e) => setLoginIdentifier(e.target.value)} required />
+                <input id="auth-login-identifier" type="email" autoComplete="username" maxLength={320} value={loginIdentifier} onChange={(e) => setLoginIdentifier(e.target.value)} required />
               </div>
             </div>
           )}
 
           {mode === 'register' && (
             <div className="auth-input-group">
-              <label htmlFor="auth-register-email">Email (optional)</label>
+              <label htmlFor="auth-register-email">Email address</label>
               <div className="phone-input-wrap">
-                <input id="auth-register-email" type="email" autoComplete="email" maxLength={320} value={email} onChange={(e) => setEmail(e.target.value)} />
+                <input id="auth-register-email" type="email" required autoComplete="email" maxLength={320} value={email} onChange={(e) => setEmail(e.target.value)} />
               </div>
             </div>
           )}

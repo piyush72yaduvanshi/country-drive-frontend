@@ -503,8 +503,9 @@ export default function VehicleDetailPage() {
 
                 {/* Photo Count Indicator (e.g. 1/4) */}
                 <div className="cd-photo-counter-pill">
-                  <span>📷 {activeImageIdx + 1} / {images.length || 1}</span>
+                  <span>{activeImageIdx + 1} / {images.length || 1}</span>
                 </div>
+              </div>
 
                 {/* Top Actions: Heart Wishlist & Share */}
                 <div className="cd-gallery-top-actions">
@@ -512,6 +513,7 @@ export default function VehicleDetailPage() {
                     type="button"
                     className={`cd-action-circle-btn ${isSaved ? 'active' : ''}`}
                     onClick={() => setIsSaved(!isSaved)}
+                    aria-pressed={isSaved}
                     title={isSaved ? 'Saved in Wishlist' : 'Save to Wishlist'}
                   >
                     <Heart size={16} fill={isSaved ? '#DC2626' : 'none'} color={isSaved ? '#DC2626' : '#1E293B'} />
@@ -547,8 +549,6 @@ export default function VehicleDetailPage() {
                     </span>
                   )}
                 </div>
-              </div>
-
               {/* Thumbnails Row if multiple photos exist */}
               {images.length > 1 && (
                 <div className="cd-gallery-thumbs-strip">
@@ -557,6 +557,8 @@ export default function VehicleDetailPage() {
                       key={idx}
                       type="button"
                       className={`cd-thumb-tile ${activeImageIdx === idx ? 'is-active' : ''}`}
+                      aria-label={`Show photo ${idx + 1}`}
+                      aria-pressed={activeImageIdx === idx}
                       onClick={() => setActiveImageIdx(idx)}
                     >
                       <VehicleImage vehicle={vehicle} src={imgUrl} alt={`Thumbnail ${idx + 1}`} />

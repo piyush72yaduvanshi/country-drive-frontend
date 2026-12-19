@@ -4,29 +4,14 @@ export const authApi = {
   /**
    * Admin Login: POST /api/v1/auth/login
    */
-  async login({ phone, password }) {
-    let normalizedPhone = phone?.trim();
-    if (!normalizedPhone || !password) {
-      throw new Error('Admin phone number and password are required.');
-    }
-
-    // Auto-add +91 if not present
-    if (normalizedPhone && !normalizedPhone.startsWith('+')) {
-      // Remove leading 0 if present
-      if (normalizedPhone.startsWith('0')) {
-        normalizedPhone = normalizedPhone.substring(1);
-      }
-      // Remove 91 prefix if already there without +
-      if (normalizedPhone.startsWith('91') && normalizedPhone.length === 12) {
-        normalizedPhone = '+' + normalizedPhone;
-      } else if (normalizedPhone.length === 10) {
-        // Standard 10-digit number
-        normalizedPhone = '+91' + normalizedPhone;
-      }
+  async login({ email, password }) {
+    const normalizedEmail = email?.trim().toLowerCase();
+    if (!normalizedEmail || !password) {
+      throw new Error('Admin email and password are required.');
     }
 
     const res = await apiClient.post('/auth/login', {
-      phone: normalizedPhone,
+      email: normalizedEmail,
       password,
     });
     if (res?.data?.token) {

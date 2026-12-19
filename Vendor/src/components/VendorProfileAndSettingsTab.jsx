@@ -16,7 +16,7 @@ import {
   HelpCircle
 } from 'lucide-react';
 
-export default function VendorProfileAndSettingsTab({ ownerData, payoutAccounts = [], onUpdateProfile, onLogout }) {
+export default function VendorProfileAndSettingsTab({ ownerData, payoutAccounts = [], onUpdateProfile, onUpdateAvatar, onLogout }) {
   const [profile, setProfile] = useState({
     name: ownerData?.name || '',
     phone: ownerData?.phone || '',
@@ -57,6 +57,27 @@ export default function VendorProfileAndSettingsTab({ ownerData, payoutAccounts 
   const [successMessage, setSuccessMessage] = useState('');
   const [saveError, setSaveError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [avatarUploading, setAvatarUploading] = useState(false);
+  const handleAvatarChange = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setSaveError('');
+    setSuccessMessage('');
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      setSaveError('Choose a JPG, PNG or WebP image up to 5 MB.');
+      return;
+    }
+    setAvatarUploading(true);
+    try {
+      await onUpdateAvatar(file);
+      setSuccessMessage('Profile photo updated.');
+    } catch (error) {
+      setSaveError(error.message || 'Could not update photo.');
+    } finally {
+      setAvatarUploading(false);
+    }
+  };
   const payoutAccount = payoutAccounts.find((account) => account.isDefault || account.isPrimary) || payoutAccounts[0] || null;
 
   const handleSaveProfile = async (e) => {
@@ -115,6 +136,19 @@ export default function VendorProfileAndSettingsTab({ ownerData, payoutAccounts 
           </button>
         </div>
 
+        <div className="flex items-center gap-4 px-6 pt-5">
+          <div className="w-[76px] h-[76px] rounded-full overflow-hidden bg-slate-100 text-slate-500 flex items-center justify-center shrink-0">
+            {ownerData?.avatarUrl ? <img src={ownerData.avatarUrl} alt="Profile photo" className="w-full h-full object-cover" /> : <User size={30} />}
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-slate-900">Profile photo</p>
+            <p className="text-xs text-slate-500 mb-2">JPG, PNG or WebP, up to 5 MB</p>
+            <label className="relative inline-flex px-3 py-2 border border-slate-200 rounded-lg text-xs font-semibold cursor-pointer focus-within:ring-2 focus-within:ring-orange-500">
+              {avatarUploading ? 'Uploading…' : ownerData?.avatarUrl ? 'Change photo' : 'Add photo'}
+              <input className="absolute inset-0 opacity-0 w-full cursor-pointer" type="file" accept="image/jpeg,image/png,image/webp" disabled={avatarUploading} onChange={handleAvatarChange} />
+            </label>
+          </div>
+        </div>
         <form onSubmit={handleSaveProfile} className="p-6 space-y-4 text-xs">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>

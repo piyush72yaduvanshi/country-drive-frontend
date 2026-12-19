@@ -38,26 +38,11 @@ export const authService = {
   /**
    * Login with email or phone and password
    */
-  async login({ phone, email, password }) {
-    let normalizedPhone = phone?.trim();
-    
-    // Auto-add +91 if not present
-    if (normalizedPhone && !normalizedPhone.startsWith('+')) {
-      // Remove leading 0 if present
-      if (normalizedPhone.startsWith('0')) {
-        normalizedPhone = normalizedPhone.substring(1);
-      }
-      // Remove 91 prefix if already there without +
-      if (normalizedPhone.startsWith('91') && normalizedPhone.length === 12) {
-        normalizedPhone = '+' + normalizedPhone;
-      } else if (normalizedPhone.length === 10) {
-        // Standard 10-digit number
-        normalizedPhone = '+91' + normalizedPhone;
-      }
-    }
-    
-    const identifier = email ? { email: email.trim() } : { phone: normalizedPhone };
-    const res = await apiClient.post('/auth/login', { ...identifier, password });
+  async login({ email, password }) {
+    const res = await apiClient.post('/auth/login', {
+      email: email.trim().toLowerCase(),
+      password,
+    });
     if (res.data?.token && res.data?.user) {
       setStoredAuth(res.data.token, res.data.user, res.data.csrfToken);
     }

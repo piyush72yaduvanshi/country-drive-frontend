@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Shield, Lock, Phone, ArrowRight, AlertCircle } from 'lucide-react';
+import { Shield, Lock, Mail, ArrowRight, AlertCircle } from 'lucide-react';
 import { authApi } from '../services/authApi.js';
 
 export const LoginView = ({ onLoginSuccess }) => {
-  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
@@ -15,7 +15,7 @@ export const LoginView = ({ onLoginSuccess }) => {
 
     try {
       const res = await authApi.login({
-        phone,
+        email,
         password,
       });
 
@@ -66,17 +66,17 @@ export const LoginView = ({ onLoginSuccess }) => {
 
             <div>
               <label className="block text-xs font-semibold text-[#8ba398] uppercase tracking-wider mb-1.5">
-                Admin Mobile Number
+                Admin Email Address
               </label>
               <div className="relative">
-                <Phone size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8ba398]" />
+                <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8ba398]" />
                 <input
-                  type="tel"
+                  type="email"
                   required
                   autoComplete="username"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="Enter the admin phone number"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Enter the admin email address"
                   className="w-full bg-[#121e19] border border-[#1c3229] focus:border-[#00D26A] rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-[#8ba398] focus:outline-none transition-colors"
                 />
               </div>

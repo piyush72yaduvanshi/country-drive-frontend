@@ -1001,6 +1001,14 @@ export default function VendorDashboard() {
     setCurrentHost((prev: any) => ({ ...prev, ...updatedUser }));
   };
 
+  const handleUpdateAvatar = async (file: File) => {
+    const { fileUrl } = await vendorApi.uploadFile(file, { category: 'AVATAR' });
+    if (!fileUrl) throw new Error('Photo upload link is unavailable.');
+    const saved = await vendorApi.updateProfile({ avatarUrl: fileUrl });
+    const updatedUser = saved?.user || saved?.data || saved;
+    setCurrentHost((prev: any) => ({ ...prev, ...updatedUser }));
+  };
+
   const handleLogout = async () => {
     await vendorApi.logout();
     setIsAuthenticated(false);
@@ -1340,6 +1348,7 @@ export default function VendorDashboard() {
                     ownerData={currentHost}
                     payoutAccounts={payoutAccounts}
                     onUpdateProfile={handleUpdateProfile}
+                    onUpdateAvatar={handleUpdateAvatar}
                     onLogout={handleLogout}
                   />
                 )}
@@ -1353,6 +1362,7 @@ export default function VendorDashboard() {
                     ownerData={currentHost}
                     payoutAccounts={payoutAccounts}
                     onUpdateProfile={handleUpdateProfile}
+                    onUpdateAvatar={handleUpdateAvatar}
                     onLogout={handleLogout}
                   />
                 )}

@@ -9,6 +9,7 @@ import TopPicks from '../components/TopPicks';
 import VehicleCategories from '../components/VehicleCategories';
 import WhyUs from '../components/WhyUs';
 import AvailableFleetSection from '../components/home/AvailableFleetSection';
+import VideoGuidesSection from '../components/home/VideoGuidesSection';
 import { useHomeVehicles } from '../hooks/useHomeVehicles';
 
 export default function HomePage({ onOpenAppModal }) {
@@ -64,6 +65,7 @@ export default function HomePage({ onOpenAppModal }) {
       />
 
       <WhyUs />
+      <VideoGuidesSection />
       <TopPicks
         vehicles={vehicles}
         onBookVehicle={(vehicle) => navigate(vehicle.id ? `/booking/${vehicle.id}` : '/vehicles')}
