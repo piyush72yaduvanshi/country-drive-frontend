@@ -7,7 +7,9 @@ import { notificationService } from '../../services/notificationService';
 import { useWishlist } from '../../context/WishlistContext';
 
 export default function Navbar({ onOpenSearch }) {
-  const { user, isAuthenticated, openAuthModal } = useAuth();
+  const { user, isAuthenticated, isPendingVerification, openAuthModal } = useAuth();
+  const showBecomeHost = !isAuthenticated && !isPendingVerification;
+  const hostUrl = import.meta.env.VITE_HOST_URL || 'http://localhost:5175/host';
   const { count: wishlistCount } = useWishlist();
   const [scrolled, setScrolled] = useState(false);
   const [navVisible, setNavVisible] = useState(true);
@@ -184,6 +186,9 @@ export default function Navbar({ onOpenSearch }) {
               {link.label}
             </Link>
           ))}
+          {showBecomeHost && (
+            <a href={hostUrl} className="nav-become-host">Become a Host</a>
+          )}
         </nav>
 
         {/* Actions */}
@@ -454,6 +459,12 @@ export default function Navbar({ onOpenSearch }) {
               {link.label}
             </Link>
           ))}
+
+          {showBecomeHost && (
+            <a href={hostUrl} className="nav-become-host mobile-become-host" onClick={() => setMobileMenuOpen(false)}>
+              Become a Host
+            </a>
+          )}
 
           <div className="dropdown-divider"></div>
 

@@ -70,6 +70,22 @@ textarea {
 .video-guide-card p { font-size: 13px; color: #64748b; margin-top: 4px; }
 .video-guides-empty { display: flex; align-items: center; gap: 10px; border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px; color: #64748b; font-size: 14px; }
 
+.nav-become-host {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 13px;
+  border: 1px solid #d95f00;
+  border-radius: 999px;
+  color: #b94f00;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+  transition: background-color .2s ease;
+}
+.nav-become-host:hover { background: #fff3e9; }
+.mobile-become-host { margin: 10px 0; width: 100%; min-height: 42px; border-radius: 12px; font-size: 14px; }
+
 /* Custom Sleek Glass Scrollbars */
 ::-webkit-scrollbar {
   width: 8px;
