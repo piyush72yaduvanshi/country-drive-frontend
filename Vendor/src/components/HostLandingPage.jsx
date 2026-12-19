@@ -358,17 +358,6 @@ export default function HostLandingPage({
             Host Login
           </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              setMobileMenuOpen(false);
-              onStartHosting?.();
-            }}
-            className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-[#FF7900] px-3 py-3 text-xs font-extrabold text-white shadow-md shadow-orange-500/20 transition hover:bg-[#E86B00] active:scale-95 xl:gap-2 xl:px-4 xl:text-sm"
-          >
-            Become a Host
-            <ArrowRight className="h-4 w-4" />
-          </button>
         </>
       )}
 
@@ -457,17 +446,6 @@ export default function HostLandingPage({
                 Host Login
               </button>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  onStartHosting?.();
-                }}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#FF7900] px-5 py-4 text-base font-extrabold text-white shadow-lg shadow-orange-500/20 hover:bg-[#E86B00]"
-              >
-                Become a Host
-                <ArrowRight className="h-5 w-5" />
-              </button>
             </>
           )}
 
