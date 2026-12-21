@@ -1066,7 +1066,7 @@ export default function AddVehicleModal({ onClose, onAddVehicle }) {
                 </div>
                 <div>
                   <span className="text-slate-400 text-[10px] block uppercase font-bold">Security Deposit</span>
-                  <span className="font-bold text-slate-800">{formData.securityDeposit ? `₹${formData.securityDeposit}` : 'Not set (backend default applies)'}</span>
+                  <span className="font-bold text-slate-800">{formData.securityDeposit ? `₹${formData.securityDeposit}` : 'Default deposit applies'}</span>
                 </div>
                 <div>
                   <span className="text-slate-400 text-[10px] block uppercase font-bold">Chassis / VIN</span>
@@ -1077,7 +1077,7 @@ export default function AddVehicleModal({ onClose, onAddVehicle }) {
               <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 text-[11px] flex items-start gap-2">
                 <CheckCircle2 size={16} className="shrink-0 text-emerald-600 mt-0.5" />
                 <div>
-                  <span className="font-bold block">Ready for backend submission</span>
+                  <span className="font-bold block">Ready to submit</span>
                   <span>
                     Your vehicle listing will be created with status DRAFT / PENDING_VERIFICATION. Once photos and documents are uploaded, Admin will inspect compliance before listing goes live.
                   </span>

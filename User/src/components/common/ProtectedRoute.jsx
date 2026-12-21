@@ -1,27 +1,13 @@
 import React from 'react';
+import PageLoader from './PageLoader';
 import { useAuth } from '../../context/AuthContext';
-import { Lock, ShieldAlert, ArrowRight, Smartphone } from 'lucide-react';
+import { Lock, ShieldAlert, ArrowRight, Mail } from 'lucide-react';
 
 export default function ProtectedRoute({ children, requiredRole = 'CUSTOMER' }) {
   const { isAuthenticated, isPendingVerification, user, loading, openAuthModal } = useAuth();
 
   if (loading) {
-    return (
-      <div style={{
-        minHeight: '60vh',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: '16px',
-        padding: '80px 20px',
-      }}>
-        <div className="spinner"></div>
-        <p style={{ color: '#64748B', fontSize: '15px', fontWeight: 500 }}>
-          Verifying account credentials &amp; security session...
-        </p>
-      </div>
-    );
+    return <PageLoader message="Checking your session..." inline />;
   }
 
   // Case 1: Completely unauthenticated (no user or token)
@@ -79,8 +65,8 @@ export default function ProtectedRoute({ children, requiredRole = 'CUSTOMER' }) 
     );
   }
 
-  // Case 2: Logged in but phone is not verified (OTP bypass prevention)
-  if (isPendingVerification || !user.isPhoneVerified) {
+  // Case 2: Logged in but email is not verified (OTP bypass prevention)
+  if (isPendingVerification || !user.emailVerifiedAt) {
     return (
       <div style={{
         minHeight: '70vh',
@@ -114,11 +100,11 @@ export default function ProtectedRoute({ children, requiredRole = 'CUSTOMER' }) 
           </div>
 
           <h2 style={{ fontSize: '22px', fontWeight: 800, color: '#0F172A', marginBottom: '8px' }}>
-            Mobile Verification Required
+            Email Verification Required
           </h2>
           <p style={{ color: '#64748B', fontSize: '14px', lineHeight: 1.6, marginBottom: '16px' }}>
-            Your account ({user.phone || 'registered phone'}) has not completed OTP verification.
-            As per Government Motor Vehicles Act regulations and rental insurance policies, unverified accounts cannot book or access vehicle controls.
+            Your account ({user.email || 'registered email'}) has not completed OTP verification.
+            Verify your email to access your rentals and account.
           </p>
 
           <div style={{
@@ -132,9 +118,9 @@ export default function ProtectedRoute({ children, requiredRole = 'CUSTOMER' }) 
             gap: '12px',
             textAlign: 'left',
           }}>
-            <Smartphone size={24} color="#EA580C" style={{ flexShrink: 0 }} />
+            <Mail size={24} color="#EA580C" style={{ flexShrink: 0 }} />
             <span style={{ fontSize: '13px', color: '#9A3412', fontWeight: 500 }}>
-              A 6-digit OTP code will be sent to <strong>{user.phone}</strong> to activate your verified customer status.
+              A 6-digit OTP code will be sent to <strong>{user.email}</strong> to activate your verified customer status.
             </span>
           </div>
 
@@ -144,7 +130,7 @@ export default function ProtectedRoute({ children, requiredRole = 'CUSTOMER' }) 
             onClick={() => openAuthModal('verify-otp')}
             style={{ width: '100%', justifyContent: 'center', fontSize: '15px', padding: '14px' }}
           >
-            <span>Verify Mobile with OTP</span>
+            <span>Verify Email with OTP</span>
             <ArrowRight size={18} />
           </button>
         </div>
@@ -152,6 +138,6 @@ export default function ProtectedRoute({ children, requiredRole = 'CUSTOMER' }) 
     );
   }
 
-  // Case 3: Fully authenticated and phone-verified
+  // Case 3: Fully authenticated and email-verified
   return children;
 }

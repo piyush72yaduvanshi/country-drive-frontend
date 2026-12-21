@@ -219,7 +219,7 @@ export default function CheckoutPage() {
       const razorpayOrderId = order.orderId || order.razorpayOrderId;
 
       if (!razorpayOrderId) {
-        throw new Error('Could not initialize payment gateway. Missing order reference from server. Please try again.');
+        throw new Error('Could not start payment. Please try again.');
       }
 
       const options = {

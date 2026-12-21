@@ -28,9 +28,9 @@ function cleanBadge(badge) {
   return b;
 }
 
-export default function TopPicks({ vehicles = [], onBookVehicle, onViewAll }) {
+export default function TopPicks({ vehicles = [], loading = false, onBookVehicle, onViewAll }) {
   const carouselRef = useRef(null);
-  const autoCarouselHandlers = useAutoCarousel(carouselRef, { speed: 0.42 });
+  const autoCarouselHandlers = useAutoCarousel(carouselRef, { speed: loading ? 0 : 0.42 });
 
   const scroll = (direction) => {
     if (carouselRef.current) {
@@ -52,7 +52,7 @@ export default function TopPicks({ vehicles = [], onBookVehicle, onViewAll }) {
   const fallbackVehicles = topPicks.filter((p) => !seenNames.has(p.name.toLowerCase().trim()));
   const displayList = [...cleanLiveVehicles, ...fallbackVehicles].slice(0, 6);
 
-  if (!displayList || displayList.length === 0) {
+  if (!loading && (!displayList || displayList.length === 0)) {
     return null;
   }
 
@@ -100,8 +100,18 @@ export default function TopPicks({ vehicles = [], onBookVehicle, onViewAll }) {
           aria-label="Top picks vehicle carousel"
           {...autoCarouselHandlers}
         >
-          <div className="top-picks-track">
-            {displayList.map((vehicle) => {
+          <div className="top-picks-track" aria-busy={loading} aria-label={loading ? 'Loading top picks' : undefined}>
+            {loading ? Array.from({ length: 4 }, (_, index) => (
+              <article className="top-picks-card" key={index} aria-hidden="true">
+                <div className="top-picks-card-media cd-skeleton" />
+                <div className="top-picks-card-body">
+                  <div className="cd-skeleton" style={{ width: '75%', height: 20 }} />
+                  <div className="cd-skeleton" style={{ width: '45%', height: 22, marginTop: 12 }} />
+                  <div className="cd-skeleton" style={{ width: '100%', height: 16, marginTop: 12 }} />
+                  <div className="cd-skeleton" style={{ width: '100%', height: 38, marginTop: 12 }} />
+                </div>
+              </article>
+            )) : displayList.map((vehicle) => {
               const priceText = typeof vehicle.price === 'number' ? `₹${vehicle.price}/hour` : vehicle.price;
               const specs = Array.isArray(vehicle.specs)
                 ? vehicle.specs

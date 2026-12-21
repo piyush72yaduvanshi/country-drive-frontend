@@ -167,7 +167,7 @@ export const SettingsView = () => {
             Marketplace Settings & Rules
           </h1>
           <p className="text-xs text-[#8ba398] mt-0.5">
-            Full Prisma spec: global 80/20 commercial split, tax parameters, category commission overrides, and feature toggles.
+            Manage commissions, taxes and platform settings.
           </p>
         </div>
 
@@ -176,14 +176,14 @@ export const SettingsView = () => {
           className="px-3.5 py-2.5 rounded-xl bg-[#121e19] hover:bg-[#172721] border border-[#1c3229] text-xs font-semibold text-[#8ba398] hover:text-white flex items-center gap-2 transition-colors self-start sm:self-auto"
         >
           <RefreshCw size={14} className={isLoading ? 'animate-spin text-[#00D26A]' : ''} />
-          <span>Sync Settings</span>
+          <span>Refresh settings</span>
         </button>
       </div>
 
       {saved && (
         <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs rounded-xl flex items-center gap-2">
           <CheckCircle2 size={16} />
-          <span>Platform configuration updated and synchronized across backend microservices.</span>
+          <span>Settings saved successfully.</span>
         </div>
       )}
 
@@ -393,7 +393,7 @@ export const SettingsView = () => {
         <div className="bg-[#121e19] border border-[#1c3229] rounded-2xl p-5 space-y-4 shadow-xl">
           <div>
             <h3 className="text-sm font-bold text-white">Dynamic Operational Feature Flags</h3>
-            <p className="text-xs text-[#8ba398]">Safely enable or toggle backend microservice behaviors in real-time</p>
+            <p className="text-xs text-[#8ba398]">Manage available platform features.</p>
           </div>
 
           <div className="divide-y divide-[#1c3229]/60">

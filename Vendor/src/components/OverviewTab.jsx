@@ -98,7 +98,7 @@ export default function OverviewTab({ stats, bookings, bookingsError = '', onOpe
               Active & Pending Rentals
             </h2>
             <p className="mt-1 text-xs text-slate-500">
-              Review active rentals and submit a backend-verified return inspection.
+              Review active rentals and submit return inspections.
             </p>
           </div>
           <span className="ml-auto rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600">

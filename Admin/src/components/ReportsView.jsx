@@ -107,7 +107,7 @@ export const ReportsView = () => {
             Marketplace Analytics & Reports
           </h1>
           <p className="text-xs text-[#8ba398] mt-0.5">
-            Full Prisma report parity: gross revenue, trip logs, vehicle fleet utilization, user verification, and payouts.
+            Review revenue, trips, fleet utilisation and payouts.
           </p>
         </div>
 
@@ -209,7 +209,7 @@ export const ReportsView = () => {
               {activeReport === 'users' && 'New User Acquisition & KYC Pass Rate'}
               {activeReport === 'payouts' && 'Fleet Host Weekly Settlement Trajectory'}
             </h2>
-            <p className="text-xs text-[#8ba398]">Daily telemetry and accounting trends from PostgreSQL database</p>
+            <p className="text-xs text-[#8ba398]">Daily revenue and rental trends</p>
           </div>
           <span className="text-[11px] font-mono font-bold text-[#00D26A] px-2.5 py-1 rounded bg-[#0a110e] border border-[#1c3229]">
             Past 30 Days

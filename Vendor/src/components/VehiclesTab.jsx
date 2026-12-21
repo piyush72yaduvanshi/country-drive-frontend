@@ -141,7 +141,7 @@ export default function VehiclesTab({
     } catch (error) {
       const message = error?.message || '';
       setStatusError(message.includes('Route PATCH:') && message.includes('/status')
-        ? 'Status update needs the host status API enabled by the backend.'
+        ? 'Vehicle status updates are currently unavailable.'
         : message || 'Could not update vehicle availability.');
     } finally {
       setUpdatingStatusId(null);
@@ -366,7 +366,7 @@ export default function VehiclesTab({
 
     if (!photo.id || !galleryVehicle) {
       alert(
-        'Photo ID is missing. Backend must return the media ID to delete this photo.'
+        'This photo could not be removed. Please try again.'
       );
       return;
     }
@@ -610,9 +610,9 @@ export default function VehiclesTab({
 
       {/* HEADER */}
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="host-fleet-heading flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
 
-        <div>
+        <div className="min-w-0 flex-1">
           <h2 className="text-xl font-bold text-gray-950">
             Vehicle Fleet & Document Management
           </h2>
@@ -622,7 +622,7 @@ export default function VehiclesTab({
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="host-fleet-actions flex flex-wrap items-center gap-2 shrink-0">
 
           {onRefresh && (
             <button
@@ -638,10 +638,10 @@ export default function VehiclesTab({
           <button
             type="button"
             onClick={onOpenAddModal}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-lg cd-vendor-brand-gradient px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:opacity-95 sm:w-auto"
+            className="inline-flex items-center justify-center gap-1.5 rounded-full cd-vendor-brand-gradient px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:opacity-95 whitespace-nowrap"
           >
             <Plus className="h-4 w-4" />
-            Add New Vehicle
+            Add Vehicle
           </button>
 
         </div>
@@ -651,9 +651,9 @@ export default function VehiclesTab({
 
       {/* SEARCH AND FILTER */}
 
-      <div className="flex flex-col sm:flex-row gap-3 items-center justify-between bg-white p-3 rounded-xl border border-gray-200 shadow-sm">
+      <div className="host-fleet-filters bg-white p-3 rounded-xl border border-gray-200 shadow-sm">
 
-        <div className="relative w-full sm:w-72">
+        <div className="relative w-full min-w-0">
 
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
 
@@ -670,7 +670,7 @@ export default function VehiclesTab({
 
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto overflow-x-auto pb-1">
+        <div className="host-fleet-status flex items-center gap-1.5 min-w-0">
 
           <Filter className="h-3.5 w-3.5 text-gray-400 shrink-0 hidden sm:block" />
 
@@ -690,13 +690,13 @@ export default function VehiclesTab({
                 setStatusFilter(status);
                 setCurrentPage(1);
               }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap ${
+              className={`host-filter-chip px-2.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap ${
                 statusFilter === status
                   ? 'cd-vendor-brand-gradient text-white'
                   : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
               }`}
             >
-              {status.replace(/_/g, ' ')}
+              {status.toLowerCase().replace(/_/g, ' ')}
             </button>
 
           ))}
@@ -708,9 +708,9 @@ export default function VehiclesTab({
 
       {filteredVehicles.length === 0 ? (
 
-        <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-12 text-center">
+        <div className="rounded-2xl border border-dashed border-gray-300 bg-white px-5 py-10 sm:py-12 text-center">
 
-          <Car className="mx-auto h-12 w-12 text-gray-300" />
+          <Car className="mx-auto h-9 w-9 text-gray-300" />
 
           <h3 className="mt-4 text-base font-bold text-gray-900">
             No vehicles found
@@ -723,7 +723,7 @@ export default function VehiclesTab({
           <button
             type="button"
             onClick={onOpenAddModal}
-            className="mt-5 inline-flex items-center gap-2 rounded-lg cd-vendor-brand-gradient px-4 py-2 text-xs font-semibold text-white"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-full cd-vendor-brand-gradient px-3.5 py-2 text-xs font-semibold text-white"
           >
             <Plus className="h-4 w-4" />
             Add Vehicle
@@ -1759,7 +1759,7 @@ export default function VehiclesTab({
               </div>
 
               <p className="text-[10px] text-gray-400">
-                Uploading documents stores them through the existing backend document APIs.
+                Upload your vehicle documents for verification.
               </p>
 
               <div className="flex justify-end gap-2.5 pt-2">

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import {
   Car,
   Bike,
@@ -28,6 +28,8 @@ export default function HostLandingPage({
   currentHost = null
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const headerRef = useRef(null);
+  const [heroReady, setHeroReady] = useState(false);
 
   // Active Category in Category Section
   const [categoryFilter, setCategoryFilter] = useState('ALL');
@@ -42,7 +44,7 @@ export default function HostLandingPage({
     setMobileMenuOpen(false);
     const el = document.getElementById(id);
     if (el) {
-      const offset = 80;
+      const offset = (headerRef.current?.getBoundingClientRect().height ?? 64) + 8;
       const bodyRect = document.body.getBoundingClientRect().top;
       const elementRect = el.getBoundingClientRect().top;
       const elementPosition = elementRect - bodyRect;
@@ -69,7 +71,7 @@ export default function HostLandingPage({
     },
     {
       q: 'How do I register as a Host?',
-      a: 'Click "Become a Host", enter your mobile number, verify with an instant one-time password (OTP), and enter your basic contact details. From there, you will gain access to the Host Partner Central where you can submit your vehicle specifications and documents.',
+      a: 'Click "Become a Host", enter your email address, verify with an instant one-time password (OTP), and enter your basic contact details. From there, you will gain access to the Host Partner Central where you can submit your vehicle specifications and documents.',
       cat: 'Getting Started'
     },
     {
@@ -242,12 +244,12 @@ export default function HostLandingPage({
     COUNTRYDRIVE PROFESSIONAL NAVBAR - OVERLAP FIXED
 ============================================================ */}
 
-<header className="sticky top-0 z-50 w-full border-b border-slate-200 bg-white shadow-md">
+<header ref={headerRef} className="sticky top-0 z-50 w-full border-b border-slate-200 bg-white shadow-sm">
 
-  <div className="mx-auto flex min-h-[86px] w-full max-w-[1600px] items-center px-4 sm:px-6 xl:px-8">
+  <div className="mx-auto flex min-h-[60px] sm:min-h-[64px] w-full max-w-[1600px] items-center px-4 sm:px-6 xl:px-8">
 
     {/* LEFT: LOGO */}
-    <div className="flex w-auto shrink-0 items-center lg:w-[245px] xl:w-[270px]">
+    <div className="flex w-auto shrink-0 items-center lg:w-[220px] xl:w-[240px]">
       <a
         href="#hero"
         onClick={(e) => {
@@ -255,23 +257,23 @@ export default function HostLandingPage({
           setMobileMenuOpen(false);
           window.scrollTo({ top: 0, behavior: "smooth" });
         }}
-        className="flex items-center gap-2.5"
+        className="flex items-center gap-2"
         aria-label="CountryDrive Home"
       >
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-orange-200 bg-orange-50 p-1.5 shadow-sm sm:h-14 sm:w-14">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white p-1 sm:h-11 sm:w-11">
           <img
-            src="/uploads/icons/Bright Orange Front-Facing Car Icon.png"
+            src="/uploads/logo/Glossy Orange, White, and Teal Swoosh.png"
             alt="CountryDrive"
-            className="h-10 w-10 object-contain sm:h-11 sm:w-11"
+            className="h-9 w-9 object-contain sm:h-10 sm:w-10"
           />
         </div>
 
         <div className="flex flex-col">
-          <span className="whitespace-nowrap font-oswald text-xl font-bold uppercase tracking-wide text-[#102A43] sm:text-2xl">
+          <span className="whitespace-nowrap font-oswald text-lg font-bold uppercase tracking-wide text-[#102A43] sm:text-xl">
             Country<span className="text-[#FF7900]">Drive</span>
           </span>
 
-          <span className="whitespace-nowrap text-[10px] font-medium text-slate-500 sm:text-[11px]">
+          <span className="whitespace-nowrap text-[10px] font-medium text-slate-500">
             Fleet &amp; Vehicle Monetization
           </span>
         </div>
@@ -284,7 +286,7 @@ export default function HostLandingPage({
       <button
         type="button"
         onClick={() => scrollToSection("why-host")}
-        className="whitespace-nowrap rounded-lg px-2 py-3 text-xs font-bold text-[#102A43] transition hover:bg-orange-50 hover:text-[#FF7900] xl:px-2.5 xl:text-sm 2xl:text-[15px]"
+        className="whitespace-nowrap rounded-lg px-2 py-2 text-xs font-bold text-[#102A43] transition hover:bg-orange-50 hover:text-[#FF7900] xl:px-2.5 xl:text-sm 2xl:text-[15px]"
       >
         Why Host With Us
       </button>
@@ -292,7 +294,7 @@ export default function HostLandingPage({
       <button
         type="button"
         onClick={() => scrollToSection("how-it-works")}
-        className="whitespace-nowrap rounded-lg px-2 py-3 text-xs font-bold text-[#102A43] transition hover:bg-orange-50 hover:text-[#FF7900] xl:px-2.5 xl:text-sm 2xl:text-[15px]"
+        className="whitespace-nowrap rounded-lg px-2 py-2 text-xs font-bold text-[#102A43] transition hover:bg-orange-50 hover:text-[#FF7900] xl:px-2.5 xl:text-sm 2xl:text-[15px]"
       >
         How It Works
       </button>
@@ -300,7 +302,7 @@ export default function HostLandingPage({
       <button
         type="button"
         onClick={() => scrollToSection("categories")}
-        className="whitespace-nowrap rounded-lg px-2 py-3 text-xs font-bold text-[#102A43] transition hover:bg-orange-50 hover:text-[#FF7900] xl:px-2.5 xl:text-sm 2xl:text-[15px]"
+        className="whitespace-nowrap rounded-lg px-2 py-2 text-xs font-bold text-[#102A43] transition hover:bg-orange-50 hover:text-[#FF7900] xl:px-2.5 xl:text-sm 2xl:text-[15px]"
       >
         Vehicle Types
       </button>
@@ -308,7 +310,7 @@ export default function HostLandingPage({
       <button
         type="button"
         onClick={() => scrollToSection("requirements")}
-        className="whitespace-nowrap rounded-lg px-2 py-3 text-xs font-bold text-[#102A43] transition hover:bg-orange-50 hover:text-[#FF7900] xl:px-2.5 xl:text-sm 2xl:text-[15px]"
+        className="whitespace-nowrap rounded-lg px-2 py-2 text-xs font-bold text-[#102A43] transition hover:bg-orange-50 hover:text-[#FF7900] xl:px-2.5 xl:text-sm 2xl:text-[15px]"
       >
         Requirements
       </button>
@@ -316,7 +318,7 @@ export default function HostLandingPage({
       <button
         type="button"
         onClick={() => scrollToSection("faqs")}
-        className="whitespace-nowrap rounded-lg px-2 py-3 text-xs font-bold text-[#102A43] transition hover:bg-orange-50 hover:text-[#FF7900] xl:px-2.5 xl:text-sm 2xl:text-[15px]"
+        className="whitespace-nowrap rounded-lg px-2 py-2 text-xs font-bold text-[#102A43] transition hover:bg-orange-50 hover:text-[#FF7900] xl:px-2.5 xl:text-sm 2xl:text-[15px]"
       >
         FAQs
       </button>
@@ -324,11 +326,11 @@ export default function HostLandingPage({
     </nav>
 
     {/* RIGHT: DESKTOP ACTIONS */}
-    <div className="hidden w-auto shrink-0 items-center justify-end gap-2 lg:flex lg:w-[245px] xl:w-[280px] xl:gap-3">
+    <div className="hidden w-auto shrink-0 items-center justify-end gap-2 lg:flex lg:w-[205px] xl:w-[240px] xl:gap-3">
 
       <a
         href="/legal/contact"
-        className="hidden whitespace-nowrap rounded-lg px-2 py-3 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-[#102A43] 2xl:inline-flex"
+        className="hidden whitespace-nowrap rounded-lg px-2 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-[#102A43] 2xl:inline-flex"
       >
         Help &amp; Support
       </a>
@@ -340,7 +342,7 @@ export default function HostLandingPage({
             setMobileMenuOpen(false);
             onGoToDashboard?.();
           }}
-          className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-[#102A43] px-3 py-3 text-xs font-bold text-white shadow-md transition hover:bg-[#1f3f60] active:scale-95 xl:px-4 xl:text-sm"
+          className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-[#102A43] px-3 py-2 text-xs font-bold text-white shadow-md transition hover:bg-[#1f3f60] active:scale-95 xl:px-4 xl:text-sm"
         >
           Dashboard
           <ChevronRight className="h-4 w-4 text-[#FF7900]" />
@@ -353,7 +355,7 @@ export default function HostLandingPage({
               setMobileMenuOpen(false);
               onHostLogin?.();
             }}
-            className="whitespace-nowrap rounded-xl border-2 border-[#102A43] bg-white px-3 py-3 text-xs font-bold text-[#102A43] transition hover:bg-[#102A43] hover:text-white active:scale-95 xl:px-4 xl:text-sm"
+            className="host-login-button whitespace-nowrap rounded-full border border-[#102A43] bg-white px-3 py-2 text-xs font-bold text-[#102A43] transition active:scale-95 xl:px-4 xl:text-sm"
           >
             Host Login
           </button>
@@ -367,7 +369,7 @@ export default function HostLandingPage({
     <button
       type="button"
       onClick={() => setMobileMenuOpen((prev) => !prev)}
-      className="ml-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-[#102A43] transition hover:border-orange-300 hover:bg-orange-50 lg:hidden"
+      className="ml-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-[#102A43] transition hover:border-orange-300 hover:bg-orange-50 lg:hidden"
       aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
       aria-expanded={mobileMenuOpen}
     >
@@ -384,7 +386,7 @@ export default function HostLandingPage({
   {mobileMenuOpen && (
     <div className="absolute left-0 top-full z-50 w-full border-t border-slate-200 bg-white shadow-xl lg:hidden">
 
-      <div className="max-h-[calc(100vh-86px)] overflow-y-auto px-5 py-5 sm:px-8">
+      <div className="max-h-[calc(100dvh-60px)] sm:max-h-[calc(100dvh-64px)] overflow-y-auto px-5 py-5 sm:px-8">
 
         <nav className="flex flex-col">
 
@@ -428,7 +430,7 @@ export default function HostLandingPage({
                 setMobileMenuOpen(false);
                 onGoToDashboard?.();
               }}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#102A43] px-5 py-4 text-base font-bold text-white shadow-md"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#102A43] px-4 py-2.5 text-sm font-bold text-white shadow-md"
             >
               Open Host Dashboard
               <ChevronRight className="h-5 w-5 text-[#FF7900]" />
@@ -441,7 +443,7 @@ export default function HostLandingPage({
                   setMobileMenuOpen(false);
                   onHostLogin?.();
                 }}
-                className="w-full rounded-xl border-2 border-[#102A43] bg-white px-5 py-4 text-base font-bold text-[#102A43] hover:bg-[#102A43] hover:text-white"
+                className="host-login-button w-full rounded-full border border-[#102A43] bg-white px-4 py-2.5 text-sm font-bold text-[#102A43] transition"
               >
                 Host Login
               </button>
@@ -467,7 +469,7 @@ export default function HostLandingPage({
           {/* Top Hero Pitch & Action Buttons */}
           <div className="mx-auto max-w-4xl text-center space-y-5">
             <div className="inline-flex items-center gap-2 rounded-full bg-[#FFF3E8] px-4 py-1.5 text-xs font-bold text-[#FF7900] border border-orange-200 shadow-2xs">
-              <Sparkles className="h-4 w-4" />
+
               <span>Official CountryDrive Host Partner Program</span>
             </div>
 
@@ -487,7 +489,7 @@ export default function HostLandingPage({
               <button
                 type="button"
                 onClick={onStartHosting}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-xl bg-[#FF7900] px-8 py-3.5 text-sm font-black text-white shadow-md shadow-orange-500/25 hover:bg-[#E86B00] transition active:scale-[0.98]"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-xl bg-[#FF7900] px-5 py-2.5 text-sm font-black text-white shadow-md shadow-orange-500/25 hover:bg-[#E86B00] transition active:scale-[0.98]"
               >
                 <span>Start Hosting</span>
                 <ArrowRight className="h-4 w-4" />
@@ -495,7 +497,7 @@ export default function HostLandingPage({
               <button
                 type="button"
                 onClick={() => scrollToSection('how-it-works')}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#102A43] px-7 py-3.5 text-sm font-bold text-white shadow-md hover:bg-[#1a365d] transition active:scale-[0.98]"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#102A43] px-5 py-2.5 text-sm font-bold text-white shadow-md hover:bg-[#1a365d] transition active:scale-[0.98]"
               >
                 <span>Explore How It Works</span>
                 <ChevronDown className="h-4 w-4 text-[#FF7900]" />
@@ -524,8 +526,12 @@ export default function HostLandingPage({
             <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-xl shadow-slate-900/5">
               <img
                 src="/uploads/vendor/vendor-hero.png"
+                width="1774"
+                height="486"
+                onLoad={() => setHeroReady(true)}
+                onError={() => setHeroReady(true)}
                 alt="CountryDrive Host Partner Program with Cars and Two-Wheelers"
-                className="w-full h-auto object-cover object-center max-h-[440px] select-none"
+                className={`w-full h-auto object-cover object-center max-h-[440px] select-none ${heroReady ? "cd-loading-image" : "cd-skeleton"}`}
               />
             </div>
           </div>
@@ -761,7 +767,7 @@ export default function HostLandingPage({
                   Create Host Account
                 </h3>
                 <p className="mt-2 text-xs leading-relaxed text-[#64748B]">
-                  Register using your mobile number and verify via instant OTP to access the Host Dashboard.
+                  Register using your email and verify via email OTP to access the Host Dashboard.
                 </p>
               </div>
               <div className="mt-5 pt-3 border-t border-slate-200/60 text-[11px] font-semibold text-emerald-600 flex items-center gap-1">
@@ -1048,7 +1054,7 @@ export default function HostLandingPage({
                 </li>
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="h-4 w-4 text-[#059669] shrink-0 mt-0.5" />
-                  <span><strong>Verified Mobile:</strong> OTP-authenticated access</span>
+                  <span><strong>Verified Email:</strong> OTP-authenticated access</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="h-4 w-4 text-[#059669] shrink-0 mt-0.5" />
@@ -1168,14 +1174,14 @@ export default function HostLandingPage({
                 <button
                   type="button"
                   onClick={onStartHosting}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#FF7900] px-8 py-3.5 text-sm font-black text-white shadow-lg shadow-orange-500/30 hover:bg-[#E86B00] transition active:scale-[0.98]"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#FF7900] px-5 py-2.5 text-sm font-black text-white shadow-lg shadow-orange-500/30 hover:bg-[#E86B00] transition active:scale-[0.98]"
                 >
                   <span>Become a Host</span>
                   <ArrowRight className="h-4 w-4" />
                 </button>
                 <a
                   href="/legal/contact"
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-white/10 px-7 py-3.5 text-sm font-bold text-white hover:bg-white/20 transition active:scale-[0.98]"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-white/10 px-5 py-2.5 text-sm font-bold text-white hover:bg-white/20 transition active:scale-[0.98]"
                 >
                   <span>Talk to Our Team</span>
                   <ExternalLink className="h-4 w-4 text-slate-300" />
@@ -1211,9 +1217,9 @@ export default function HostLandingPage({
       <div className="lg:col-span-2 space-y-4">
 
         <div className="flex items-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFF3E8] border border-orange-200/80 p-1">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white p-1">
             <img
-              src="/uploads/icons/Bright Orange Front-Facing Car Icon.png"
+              src="/uploads/logo/Glossy Orange, White, and Teal Swoosh.png"
               alt="CountryDrive"
               className="h-7 w-7 object-contain"
             />

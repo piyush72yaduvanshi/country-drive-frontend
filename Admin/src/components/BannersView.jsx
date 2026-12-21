@@ -281,7 +281,7 @@ export const BannersView = () => {
             <span>Marketing Banners & Hero Carousels</span>
           </h1>
           <p className="text-xs text-[#8ba398] mt-0.5">
-            Full backend schema parity: multi-slot placements, priority ordering, deep linking, scheduling & media upload.
+            Manage banner placements, scheduling and images.
           </p>
         </div>
 
@@ -291,7 +291,7 @@ export const BannersView = () => {
             className="px-3.5 py-2.5 rounded-xl bg-[#121e19] hover:bg-[#172721] border border-[#1c3229] text-xs font-semibold text-[#8ba398] hover:text-white flex items-center gap-2 transition-colors"
           >
             <RefreshCw size={14} className={isLoading ? 'animate-spin text-[#00D26A]' : ''} />
-            <span>Sync</span>
+            <span>Refresh</span>
           </button>
           <button
             onClick={openCreateModal}
@@ -634,7 +634,7 @@ export const BannersView = () => {
                 {isUploading && (
                   <div className="flex items-center gap-2 mt-1.5 text-[11px] text-[#00D26A]">
                     <Loader2 size={12} className="animate-spin" />
-                    <span>Uploading image to server storage...</span>
+                    <span>Uploading image...</span>
                   </div>
                 )}
                 {/* Live Preview of Image */}

@@ -207,7 +207,7 @@ export const PricingSubscriptionsView = () => {
             Pricing Models & Subscriptions
           </h1>
           <p className="text-xs text-[#8ba398] mt-0.5">
-            Real live commission rules (Host 80% split / 20% platform) and active subscription tiers from PostgreSQL.
+            Manage commission rates and membership plans.
           </p>
         </div>
 
@@ -268,7 +268,7 @@ export const PricingSubscriptionsView = () => {
       {isLoading && pricingRules.length === 0 && subscriptions.length === 0 ? (
         <div className="py-16 flex flex-col items-center justify-center gap-2 text-[#8ba398]">
           <Loader2 size={24} className="animate-spin text-[#00D26A]" />
-          <p className="text-xs font-mono">Loading real pricing models from database...</p>
+          <p className="text-xs font-mono">Loading pricing plans...</p>
         </div>
       ) : subTab === 'pricing' ? (
         /* Pricing / Commission Rules Grid */

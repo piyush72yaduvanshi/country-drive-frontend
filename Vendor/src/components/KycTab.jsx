@@ -180,7 +180,7 @@ export default function KycTab({ currentHost }) {
       if (!upload?.fileUrl || !upload?.storageKey) throw new Error('Storage upload did not return a valid selfie reference.');
       await vendorApi.uploadKycSelfie({ selfieUrl: upload.fileUrl, storageKey: upload.storageKey });
       setSelfieFile(null);
-      setFeedback({ type: 'success', message: 'Selfie submitted for backend verification.' });
+      setFeedback({ type: 'success', message: 'Selfie submitted for verification.' });
       await fetchKycData();
     } catch (error) {
       setFeedback({ type: 'error', message: error?.message || 'Selfie upload failed.' });
@@ -282,7 +282,7 @@ export default function KycTab({ currentHost }) {
             {!selfieLoaded ? 'Status unavailable' : selfie?.status === 'VERIFIED' ? 'Facial Match Verified' : selfie?.status === 'REJECTED' ? 'Selfie Rejected' : selfie ? 'Under Review' : 'Not Submitted'}
           </p>
           <p className="text-xs text-slate-500 mt-1">
-            Submit a selfie image for the backend verification workflow.
+            Submit a clear selfie for verification.
           </p>
           <div className="mt-3 flex items-center gap-2 flex-wrap">
             <button
@@ -377,7 +377,7 @@ export default function KycTab({ currentHost }) {
             >
               {uploading ? (
                 <>
-                  <RefreshCw className="h-3.5 w-3.5 animate-spin" /> Uploading to MinIO...
+                  <RefreshCw className="h-3.5 w-3.5 animate-spin" /> Uploading...
                 </>
               ) : (
                 <>

@@ -139,7 +139,7 @@ export default function AccountShell({ activeTab, onSelectTab, children }) {
             </div>
             <h2>Sign In to Access Your Account</h2>
             <p>
-              Please sign in with your verified mobile number to view personal details, subscriptions, bookings, and KYC status.
+              Please sign in with your verified email address to view personal details, subscriptions, bookings, and KYC status.
             </p>
             <button
               type="button"
@@ -188,13 +188,14 @@ export default function AccountShell({ activeTab, onSelectTab, children }) {
                   <span className="account-contact-item">
                     <Phone size={13} />
                     <span>{user.phone}</span>
-                    <CheckCircle2 size={12} color="#16A34A" title="Phone verified via OTP" />
+                    {user.isPhoneVerified && <CheckCircle2 size={12} color="#16A34A" title="Phone verified" />}
                   </span>
                 )}
                 {user?.email && (
                   <span className="account-contact-item">
                     <Mail size={13} />
                     <span>{user.email}</span>
+                    {user.emailVerifiedAt && <CheckCircle2 size={12} color="#16A34A" title="Email verified" />}
                   </span>
                 )}
               </div>

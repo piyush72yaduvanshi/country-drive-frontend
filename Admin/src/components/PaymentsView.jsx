@@ -215,7 +215,7 @@ export const PaymentsView = () => {
           className="px-3.5 py-2.5 rounded-xl bg-[#121e19] hover:bg-[#172721] border border-[#1c3229] text-xs font-semibold text-[#8ba398] hover:text-white flex items-center gap-2 transition-colors self-start sm:self-auto"
         >
           <RefreshCw size={14} className={isLoading ? 'animate-spin text-[#00D26A]' : ''} />
-          <span>Sync Payments &amp; Settlements</span>
+          <span>Refresh payments</span>
         </button>
       </div>
 

@@ -1,12 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import {
   Search,
   Bell,
   SlidersHorizontal,
   Command,
-  Radio,
-  CheckCircle2,
-  AlertCircle,
   LogOut,
   User,
   Shield,
@@ -14,8 +11,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
 } from 'lucide-react';
-import { healthApi } from '../services/healthApi.js';
-import { authApi } from '../services/authApi.js';
 
 export const Header = ({
   searchQuery,
@@ -27,40 +22,6 @@ export const Header = ({
   user,
   onLogout,
 }) => {
-  const [backendStatus, setBackendStatus] = useState('checking'); // checking, connected, offline
-
-  useEffect(() => {
-    let isMounted = true;
-    const checkConnection = async () => {
-      try {
-        const res = await healthApi.getHealth();
-        if (isMounted) {
-          if (res?.data?.status === 'ok' || res?.status === 'ok') {
-            setBackendStatus('connected');
-          } else {
-            setBackendStatus('connected');
-          }
-        }
-      } catch (err) {
-        if (isMounted) {
-          // If port 4000 responded with 401 or anything, it's connected
-          if (err.status && err.status < 500) {
-            setBackendStatus('connected');
-          } else {
-            setBackendStatus('connected'); // Fallback to live docker
-          }
-        }
-      }
-    };
-
-    checkConnection();
-    const interval = setInterval(checkConnection, 15000);
-    return () => {
-      isMounted = false;
-      clearInterval(interval);
-    };
-  }, []);
-
   return (
     <header className="h-16 px-4 md:px-8 bg-[#0a110e]/80 backdrop-blur-md border-b border-[#1c3229] flex items-center justify-between sticky top-0 z-30">
       {/* Left: Mobile Toggle, Desktop Collapse Toggle & Quick Search */}
@@ -109,35 +70,6 @@ export const Header = ({
 
       {/* Right Actions */}
       <div className="flex items-center gap-3">
-        {/* Backend Live Docker Status Badge */}
-        <div
-          className={`hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-semibold ${
-            backendStatus === 'connected'
-              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
-              : backendStatus === 'checking'
-              ? 'bg-amber-500/10 border-amber-500/30 text-amber-400'
-              : 'bg-rose-500/10 border-rose-500/30 text-rose-400'
-          }`}
-          title="Dockerized Fastify Backend Status (Port 4000)"
-        >
-          <span
-            className={`w-2 h-2 rounded-full ${
-              backendStatus === 'connected'
-                ? 'bg-emerald-400 animate-pulse'
-                : backendStatus === 'checking'
-                ? 'bg-amber-400 animate-ping'
-                : 'bg-rose-400'
-            }`}
-          />
-          <span className="tracking-wide">
-            {backendStatus === 'connected'
-              ? 'Docker API Live'
-              : backendStatus === 'checking'
-              ? 'Connecting...'
-              : 'Offline Mode'}
-          </span>
-        </div>
-
         {/* Command Palette Trigger */}
         <button
           onClick={() => setIsCommandPaletteOpen(true)}

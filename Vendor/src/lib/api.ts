@@ -180,35 +180,31 @@ export const vendorApi = {
     return regData;
   },
 
-  async sendOtp(phone: string) {
-    return request('/auth/send-otp', {
+  async sendEmailVerification(email: string) {
+    return request('/auth/send-email-verification', {
       method: 'POST',
-      body: JSON.stringify({ phone: normalizePhone(phone) }),
+      body: JSON.stringify({ email }),
     });
   },
 
-  async verifyOtp(phone: string, otp: string) {
-    return request('/auth/verify-otp', {
+  async verifyEmail(email: string, otp: string) {
+    return request('/auth/verify-email', {
       method: 'POST',
-      body: JSON.stringify({ phone: normalizePhone(phone), otp }),
+      body: JSON.stringify({ email, otp }),
     });
   },
 
-  async forgotPassword(phone: string) {
+  async forgotPassword(email: string) {
     return request('/auth/forgot-password', {
       method: 'POST',
-      body: JSON.stringify({ phone: normalizePhone(phone) }),
+      body: JSON.stringify({ email }),
     });
   },
 
-  async resetPassword(phone: string, otp: string, newPassword: string) {
+  async resetPassword(email: string, otp: string, newPassword: string) {
     return request('/auth/reset-password', {
       method: 'POST',
-      body: JSON.stringify({
-        phone: normalizePhone(phone),
-        otp,
-        newPassword,
-      }),
+      body: JSON.stringify({ email, otp, newPassword }),
     });
   },
 

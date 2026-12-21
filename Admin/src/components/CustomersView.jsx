@@ -121,7 +121,7 @@ export const CustomersView = ({ customers: initialCustomers }) => {
             Registered Customers & Drivers
           </h1>
           <p className="text-xs text-[#8ba398] mt-0.5">
-            Full Prisma profile parity: verified driving licenses, Digilocker status, booking history, and driver accounts.
+            Manage customer profiles, driving licences and booking history.
           </p>
         </div>
 

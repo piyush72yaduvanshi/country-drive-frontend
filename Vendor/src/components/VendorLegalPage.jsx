@@ -23,7 +23,7 @@ export default function VendorLegalPage({ slug }) {
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
-          <a href="/legal/vendor-terms" className="text-sm font-extrabold tracking-tight text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#FF7900]">CountryDrive <span className="text-[#FF7A00]">Vendor</span></a>
+          <a href="/legal/vendor-terms" className="inline-flex items-center gap-1.5 text-sm font-extrabold tracking-tight text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#FF7900]"><img src="/uploads/logo/Glossy Orange, White, and Teal Swoosh.png" alt="" className="h-8 w-12 object-contain" />CountryDrive <span className="text-[#FF7A00]">Vendor</span></a>
           <a href="/" className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#FF7900]">Vendor portal</a>
         </div>
       </header>

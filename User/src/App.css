@@ -52,9 +52,9 @@
 
   .explore-view-all {
     justify-content: center;
-    min-width: 146px;
-    min-height: 48px;
-    padding: 11px 22px;
+    min-width: 0;
+    min-height: 36px;
+    padding: 7px 14px;
     border: 1px solid #e2e8f0;
     border-radius: 999px;
     background: #fff;
@@ -312,12 +312,12 @@
   border: 1px solid #E2E8F0;
   color: var(--orange-primary);
   font-weight: 700;
-  font-size: 14px;
+  font-size: 12px;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 5px;
   cursor: pointer;
-  padding: 8px 18px;
+  padding: 6px 12px;
   border-radius: 999px;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);

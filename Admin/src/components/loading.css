@@ -1,0 +1,68 @@
+.cd-loading-screen {
+  --loader-accent: #f97316;
+  --loader-track: #ffe5cc;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+  padding: 24px;
+  background: radial-gradient(ellipse at center, #fff 0%, #fff7ed 85%);
+  color: #526174;
+  text-align: center;
+  font-family: system-ui, sans-serif;
+}
+.cd-loading-screen.overlay { position: fixed; inset: 0; z-index: 9999; }
+.cd-loading-screen.inline { min-height: 45vh; background: transparent; }
+.cd-loading-screen.admin {
+  --loader-accent: #00d26a;
+  --loader-track: #1c3229;
+  background: radial-gradient(ellipse at center, #14251d 0%, #070b09 78%);
+  color: #a4b8ad;
+}
+.cd-loading-logo {
+  display: grid;
+  place-items: center;
+  width: 112px;
+  height: 76px;
+  padding: 10px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 8px 28px rgb(40 25 10 / 8%);
+  animation: cd-loader-enter 200ms ease-out;
+}
+.cd-loading-logo img { width: 100%; height: 100%; object-fit: contain; }
+.cd-loading-brand { color: #172033; font-size: 19px; font-weight: 800; letter-spacing: -.03em; }
+.cd-loading-screen.admin .cd-loading-brand { color: #fff; }
+.cd-loading-brand span { color: var(--loader-accent); }
+.cd-loading-track { width: 136px; height: 5px; border-radius: 999px; background: var(--loader-track); overflow: hidden; }
+.cd-loading-track::after {
+  content: '';
+  display: block;
+  width: 48%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--loader-accent);
+  animation: cd-loading-slide 1.15s ease-in-out infinite alternate;
+}
+.cd-loading-screen p { margin: 0; font-size: 13px; font-weight: 600; }
+@keyframes cd-loading-slide { from { transform: translateX(-45%); } to { transform: translateX(155%); } }
+@keyframes cd-loader-enter { from { opacity: 0; } to { opacity: 1; } }
+.cd-skeleton {
+  background: linear-gradient(105deg, #f0eae4 25%, #fff7ed 50%, #f0eae4 75%);
+  background-size: 220% 100%;
+  animation: cd-shimmer 1.65s ease-in-out infinite;
+  border-radius: 8px;
+}
+.cd-dashboard-skeleton.admin .cd-skeleton,
+.admin .cd-skeleton {
+  background-image: linear-gradient(105deg, #1b3026 25%, #2b4437 50%, #1b3026 75%);
+}
+@keyframes cd-shimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+.cd-loading-image { animation: cd-loader-enter 220ms ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .cd-loading-logo, .cd-loading-track::after, .cd-skeleton, .cd-loading-image { animation: none; }
+  .cd-loading-track::after { transform: translateX(55%); }
+}

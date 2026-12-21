@@ -213,7 +213,7 @@ export default function ProfilePage() {
       showToast('Payment verified and wallet updated.', 'success');
       await loadWalletData();
     } catch (err) {
-      setWalletVerificationError(err.message || 'The wallet server could not verify this payment.');
+      setWalletVerificationError(err.message || 'Could not verify this payment. Please try again.');
     } finally {
       setAddingMoney(false);
     }
@@ -1322,7 +1322,7 @@ export default function ProfilePage() {
             <div>
               <h2 className="account-section-title">Account Security</h2>
               <p className="account-section-subtitle">
-                Manage your login password, phone verification, and session credentials.
+                Manage your login password, email verification, and session credentials.
               </p>
             </div>
           </div>

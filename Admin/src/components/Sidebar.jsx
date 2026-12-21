@@ -119,20 +119,8 @@ export const Sidebar = ({
             className="flex items-center gap-3 cursor-pointer select-none group"
             title="Go to Dashboard Overview"
           >
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#00D26A] to-[#059669] flex items-center justify-center text-black font-bold shadow-lg shadow-[#00D26A]/20 group-hover:scale-105 transition-transform">
-              <svg
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
-                <line x1="4" x2="4" y1="22" y2="15" />
-              </svg>
+            <div className="w-12 h-10 shrink-0 rounded-lg bg-white flex items-center justify-center p-1.5 group-hover:scale-105 transition-transform">
+              <img src="/uploads/logo/Glossy Orange, White, and Teal Swoosh.png" alt="" className="w-full h-full object-contain" />
             </div>
             <div>
               <h1 className="font-bold text-white text-xl leading-tight tracking-wide flex items-center gap-1 group-hover:text-[#00D26A] transition-colors font-oswald uppercase">

@@ -68,6 +68,7 @@ export default function HomePage({ onOpenAppModal }) {
       <VideoGuidesSection />
       <TopPicks
         vehicles={vehicles}
+        loading={loading}
         onBookVehicle={(vehicle) => navigate(vehicle.id ? `/booking/${vehicle.id}` : '/vehicles')}
         onViewAll={handleViewAllVehicles}
       />

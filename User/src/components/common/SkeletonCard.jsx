@@ -1,33 +1,7 @@
 import React from 'react';
 
-/**
- * Reusable skeleton shimmer style injected once via a style tag.
- * Uses CSS animation - no external dependency needed.
- */
-const SKELETON_STYLE = `
-@keyframes cd-shimmer {
-  0%   { background-position: -600px 0; }
-  100% { background-position: 600px 0; }
-}
-.cd-skeleton {
-  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
-  background-size: 600px 100%;
-  animation: cd-shimmer 1.4s infinite linear;
-  border-radius: 8px;
-}
-`;
+import './loading.css';
 
-function injectStyle() {
-  if (typeof document !== 'undefined' && !document.getElementById('cd-skeleton-style')) {
-    const el = document.createElement('style');
-    el.id = 'cd-skeleton-style';
-    el.textContent = SKELETON_STYLE;
-    document.head.appendChild(el);
-  }
-}
-injectStyle();
-
-/* ─── Vehicle Card Skeleton ─────────────────────────────────────────────── */
 export function VehicleCardSkeleton() {
   return (
     <article className="vehicle-card-v2" aria-hidden="true" style={{ overflow: 'hidden' }}>
@@ -107,7 +81,7 @@ export function VehicleDetailSkeleton() {
       {/* Back link */}
       <div className="cd-skeleton" style={{ width: '120px', height: '18px', marginBottom: '24px' }} />
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 380px', gap: '32px' }}>
+      <div className="cd-vehicle-detail-skeleton" style={{ display: 'grid', gap: '24px' }}>
         <div>
           {/* Hero image */}
           <div className="cd-skeleton" style={{ width: '100%', height: '340px', borderRadius: '20px', marginBottom: '24px' }} />

@@ -140,7 +140,7 @@ export const AddVehicleModal = ({
       };
 
       // 3. Create Draft Listing on Backend
-      setUploadProgress('Registering vehicle in database...');
+      setUploadProgress('Saving vehicle...');
       const res = await vehiclesApi.create(payload);
       const createdVehicle = res?.data || res;
       const vehicleId = createdVehicle?.id;
@@ -148,7 +148,7 @@ export const AddVehicleModal = ({
       // 4. Handle Photo Upload via S3 / MinIO Presigned Workflow
       let finalImageUrl = imageUrl;
       if (imageMode === 'file' && selectedFile && vehicleId) {
-        setUploadProgress('Uploading photo to MinIO / S3 storage...');
+        setUploadProgress('Uploading photo...');
         try {
           const uploadRes = await uploadApi.uploadFile(selectedFile, {
             category: 'VEHICLE_PHOTO',
@@ -217,7 +217,7 @@ export const AddVehicleModal = ({
       const msg =
         err?.details?.[0]?.message ||
         err?.message ||
-        'Failed to add vehicle. Please verify input fields or server connectivity.';
+        'Could not add the vehicle. Check the details and try again.';
       setError(msg);
       setIsSubmitting(false);
       setUploadProgress('');
@@ -235,7 +235,7 @@ export const AddVehicleModal = ({
             </div>
             <div>
               <h2 className="font-bold text-white text-base">Add New Vehicle to Marketplace Fleet</h2>
-              <p className="text-[11px] text-[#8ba398]">Directly integrated with PostgreSQL, Prisma & MinIO Storage</p>
+
             </div>
           </div>
           <button
@@ -312,7 +312,7 @@ export const AddVehicleModal = ({
                     <div className="flex-1 min-w-0">
                       <p className="text-white font-medium text-xs truncate">{selectedFile?.name}</p>
                       <p className="text-[#8ba398] text-[10px] mt-0.5">
-                        {(selectedFile?.size / 1024).toFixed(1)} KB • Image ready for MinIO upload
+                        {(selectedFile?.size / 1024).toFixed(1)} KB • Ready to upload
                       </p>
                       <span className="inline-flex items-center gap-1 text-[10px] text-emerald-400 font-semibold mt-1">
                         <FileCheck size={12} />

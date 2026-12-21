@@ -437,7 +437,7 @@ export default function BookingPage() {
         setAuthoritativeQuote(q);
       }
     }).catch((error) => {
-      if (active) setPriceQuoteError(error.message || 'Could not refresh the server price quote.');
+      if (active) setPriceQuoteError(error.message || 'Could not update the price. Please try again.');
     });
 
     return () => { active = false; };
@@ -704,7 +704,7 @@ export default function BookingPage() {
             } catch (vErr) {
               setPaymentStatus('FAILED');
               setPaymentError(vErr.message || 'Payment signature verification failed.');
-              showToast('Payment verification failed on server.', 'error');
+              showToast('Payment verification failed.', 'error');
             }
           },
           modal: {
@@ -721,7 +721,7 @@ export default function BookingPage() {
       } else {
         // Razorpay order ID missing in response
         setPaymentStatus('FAILED');
-        setPaymentError('Could not initialize payment gateway. Missing order reference from server. Please try again.');
+        setPaymentError('Could not start payment. Please try again.');
         showToast('Payment initialization failed. Please try again.', 'error');
       }
     } catch (err) {
@@ -1576,7 +1576,7 @@ export default function BookingPage() {
                 )}
                 {!authoritativeQuote && !priceQuoteError && (
                   <p aria-live="polite" style={{ color: '#64748B', fontSize: '12px', margin: '0 0 14px' }}>
-                    Refreshing price from the server…
+                    Updating price…
                   </p>
                 )}
 

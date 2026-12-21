@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { Shield, Lock, Mail, ArrowRight, AlertCircle } from 'lucide-react';
+import { Lock, Mail, ArrowRight, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { authApi } from '../services/authApi.js';
 
 export const LoginView = ({ onLoginSuccess }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -41,17 +42,13 @@ export const LoginView = ({ onLoginSuccess }) => {
       <div className="w-full max-w-md relative z-10">
         {/* Brand Header */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-tr from-[#00D26A] to-emerald-600 text-black shadow-lg shadow-[#00D26A]/20 mb-4">
-            <Shield size={28} />
+          <div className="inline-flex items-center justify-center w-24 h-16 rounded-2xl bg-white shadow-lg mb-4 px-2">
+            <img src="/uploads/logo/Glossy Orange, White, and Teal Swoosh.png" alt="CountryDrive logo" className="w-full h-full object-contain" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-white">CountryDrive Admin</h1>
           <p className="text-sm text-[#8ba398] mt-1">
             Self-Drive Vehicle Marketplace Administration
           </p>
-          <div className="mt-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#121e19] border border-[#1c3229] text-xs text-emerald-400">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span>Sign in with your backend admin credentials</span>
-          </div>
         </div>
 
         {/* Card */}
@@ -83,20 +80,30 @@ export const LoginView = ({ onLoginSuccess }) => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#8ba398] uppercase tracking-wider mb-1.5">
+              <label htmlFor="admin-password" className="block text-xs font-semibold text-[#8ba398] uppercase tracking-wider mb-1.5">
                 Password
               </label>
               <div className="relative">
                 <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8ba398]" />
                 <input
-                  type="password"
+                  id="admin-password"
+                  type={showPassword ? 'text' : 'password'}
                   required
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••••••"
-                  className="w-full bg-[#121e19] border border-[#1c3229] focus:border-[#00D26A] rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-[#8ba398] focus:outline-none transition-colors"
+                  className="w-full bg-[#121e19] border border-[#1c3229] focus:border-[#00D26A] rounded-xl pl-10 pr-12 py-2.5 text-sm text-white placeholder-[#8ba398] focus:outline-none transition-colors"
                 />
+                <button
+                  type="button"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-controls="admin-password"
+                  onClick={() => setShowPassword((visible) => !visible)}
+                  className="absolute right-1 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-lg text-[#8ba398] hover:text-emerald-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400"
+                >
+                  {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+                </button>
               </div>
             </div>
 

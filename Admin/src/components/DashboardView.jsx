@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { dashboardApi } from '../services/dashboardApi.js';
 import { adaptBooking } from '../utils/adapters.js';
+import DashboardSkeleton from './DashboardSkeleton.jsx';
 import { MetricCard } from './MetricCard.jsx';
 import { WaveAreaChart } from './WaveAreaChart.jsx';
 import { BookingDetailsModal } from './BookingDetailsModal.jsx';
@@ -49,6 +50,8 @@ export const DashboardView = ({ setActiveTab, openAddVehicleModal }) => {
     loadMetrics();
   };
 
+  if (isLoading) return <DashboardSkeleton />;
+
   const overview = metrics?.overview || {
     totalVehicles: 0,
     activeBookings: 0,
@@ -74,14 +77,11 @@ export const DashboardView = ({ setActiveTab, openAddVehicleModal }) => {
         <div>
           <div className="flex items-center gap-2 text-xs font-semibold text-[#00D26A] uppercase tracking-wider mb-1">
             <span className="w-2 h-2 rounded-full bg-[#00D26A] animate-pulse" />
-            <span>Marketplace Live Overview</span>
+            <span>Marketplace Overview</span>
           </div>
           <h1 className="text-2xl font-bold text-white tracking-tight">
             Self-Drive Fleet Command Center
           </h1>
-          <p className="text-xs text-[#8ba398] mt-1">
-            Directly synced with PostgreSQL & Fastify Docker Container
-          </p>
         </div>
 
         <div className="flex items-center gap-2.5">
@@ -91,7 +91,7 @@ export const DashboardView = ({ setActiveTab, openAddVehicleModal }) => {
             className="px-3.5 py-2 rounded-xl bg-[#121e19] hover:bg-[#172721] border border-[#1c3229] text-xs font-semibold text-[#8ba398] hover:text-white flex items-center gap-2 transition-colors disabled:opacity-50"
           >
             <RefreshCw size={14} className={isRefreshing ? 'animate-spin text-[#00D26A]' : ''} />
-            <span>Sync Live</span>
+            <span>Refresh</span>
           </button>
 
           <button
@@ -163,9 +163,6 @@ export const DashboardView = ({ setActiveTab, openAddVehicleModal }) => {
               <h2 className="text-base font-bold text-white">Revenue & Booking Velocity</h2>
               <p className="text-xs text-[#8ba398]">Weekly performance and 80/20 host settlement breakdown</p>
             </div>
-            <span className="text-xs bg-[#121e19] text-[#00D26A] border border-[#1c3229] px-2.5 py-1 rounded-lg font-semibold">
-              Real-time Feed
-            </span>
           </div>
           <div className="h-64">
             <WaveAreaChart />
@@ -214,7 +211,7 @@ export const DashboardView = ({ setActiveTab, openAddVehicleModal }) => {
         <div className="flex items-center justify-between mb-4">
           <div>
             <h2 className="text-base font-bold text-white">Recent Marketplace Bookings</h2>
-            <p className="text-xs text-[#8ba398]">Direct transactions registered in PostgreSQL database</p>
+            <p className="text-xs text-[#8ba398]">Recent reservation activity</p>
           </div>
           <button
             onClick={() => setActiveTab('bookings')}

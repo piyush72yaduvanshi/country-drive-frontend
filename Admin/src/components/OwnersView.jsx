@@ -102,7 +102,7 @@ export const OwnersView = ({ searchQuery = '' }) => {
           </div>
           <h1 className="text-2xl font-bold text-white tracking-tight">Vehicle Hosts & Fleet Partners</h1>
           <p className="text-xs text-[#8ba398] mt-0.5">
-            Full Prisma profile parity: business tax IDs, GSTIN registration, bank account verification, and fleet allocations.
+            Manage host profiles, business details and fleet listings.
           </p>
         </div>
 
@@ -213,7 +213,7 @@ export const OwnersView = ({ searchQuery = '' }) => {
           ))
         ) : (
           <div className="col-span-full py-12 text-center text-[#8ba398] bg-[#121e19] rounded-2xl border border-[#1c3229]">
-            No fleet host partners registered in database.
+            No fleet hosts found.
           </div>
         )}
       </div>

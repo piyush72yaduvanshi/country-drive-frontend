@@ -53,7 +53,7 @@ export const VehiclesView = ({
     const data = response?.data ?? response;
     if (Array.isArray(data)) return data;
     if (Array.isArray(data?.vehicles)) return data.vehicles;
-    throw new Error('The server returned an unexpected vehicle list response.');
+    throw new Error('Could not load the vehicle list. Please try again.');
   };
 
   const loadVehicles = async () => {
@@ -251,7 +251,7 @@ export const VehiclesView = ({
             Vehicle Fleet Inventory
           </h1>
           <p className="text-xs text-[#8ba398] mt-0.5">
-            Full Prisma spec parity: telemetry, regulatory compliance, daily/hourly rates, and verification queue.
+            Manage vehicles, pricing, compliance and verification.
           </p>
         </div>
 
@@ -261,7 +261,7 @@ export const VehiclesView = ({
             className="px-3.5 py-2.5 rounded-xl bg-[#121e19] hover:bg-[#172721] border border-[#1c3229] text-xs font-semibold text-[#8ba398] hover:text-white flex items-center gap-2 transition-colors"
           >
             <RefreshCw size={14} className={isLoading ? 'animate-spin text-[#00D26A]' : ''} />
-            <span>Sync Fleet</span>
+            <span>Refresh</span>
           </button>
           <button
             onClick={onOpenAddVehicle || openAddVehicleModal}
@@ -283,7 +283,7 @@ export const VehiclesView = ({
             onClick={loadVehicles}
             className="shrink-0 rounded-lg border border-amber-400/30 px-3 py-1.5 font-semibold hover:bg-amber-500/10"
           >
-            Retry sync
+            Try again
           </button>
         </div>
       )}

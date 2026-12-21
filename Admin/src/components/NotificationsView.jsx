@@ -118,7 +118,7 @@ export const NotificationsView = () => {
             )}
           </div>
           <p className="text-xs text-[#8ba398] mt-0.5">
-            Real-time automated alerts (KYC submissions, Host listings, Booking status, Payout settlements) from PostgreSQL database.
+            Notifications for KYC, vehicle listings, bookings and payouts.
           </p>
         </div>
 
@@ -162,7 +162,7 @@ export const NotificationsView = () => {
       {/* Notifications History List */}
       <div className="bg-[#121e19] border border-[#1c3229] rounded-2xl p-4 space-y-3">
         <div className="flex items-center justify-between border-b border-[#1c3229] pb-3 mb-2">
-          <h3 className="font-semibold text-white text-base">Live Database Trigger Stream</h3>
+          <h3 className="font-semibold text-white text-base">Recent notifications</h3>
           <span className="text-xs font-mono text-[#8ba398]">{notifications.length} Total Alerts</span>
         </div>
 
@@ -173,7 +173,7 @@ export const NotificationsView = () => {
           </div>
         ) : notifications.length === 0 ? (
           <div className="py-12 text-center text-[#8ba398] text-xs">
-            No notifications found in the database.
+            No notifications yet.
           </div>
         ) : (
           <div className="space-y-2">

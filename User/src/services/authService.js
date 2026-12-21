@@ -1,4 +1,40 @@
-import { apiClient, setStoredAuth, clearStoredAuth, getStoredUser } from './apiClient';
+import { apiClient, setStoredAuth, clearStoredAuth, getStoredUser, ApiError } from './apiClient';
+
+const customerAccountError = () => new ApiError(
+  'This account cannot sign in to the Customer panel. Hosts should use the Vendor panel.',
+  403,
+  'CUSTOMER_ROLE_REQUIRED'
+);
+
+async function acceptCustomerSession(data) {
+  if (data?.user?.role !== 'CUSTOMER') {
+    if (data?.token) {
+      try {
+        await apiClient.post('/auth/logout', undefined, {
+          headers: {
+            Authorization: `Bearer ${data.token}`,
+            ...(data.csrfToken ? { 'X-CSRF-Token': data.csrfToken } : {}),
+          },
+        });
+      } catch {
+        // The rejected session must never be retained locally.
+      }
+    }
+    clearStoredAuth();
+    throw customerAccountError();
+  }
+
+  if (data.token) setStoredAuth(data.token, data.user, data.csrfToken);
+  return data;
+}
+
+function requireCustomer(user) {
+  if (user?.role !== 'CUSTOMER') {
+    clearStoredAuth();
+    throw customerAccountError();
+  }
+  return user;
+}
 
 export const authService = {
   /**
@@ -29,24 +65,18 @@ export const authService = {
       email: email || undefined,
       role,
     });
-    if (res.data?.token && res.data?.user) {
-      setStoredAuth(res.data.token, res.data.user, res.data.csrfToken);
-    }
-    return res.data;
+    return acceptCustomerSession(res.data);
   },
 
   /**
    * Login with email or phone and password
    */
   async login({ email, password }) {
-    const res = await apiClient.post('/auth/login', {
+    const res = await apiClient.post('/auth/login/customer', {
       email: email.trim().toLowerCase(),
       password,
     });
-    if (res.data?.token && res.data?.user) {
-      setStoredAuth(res.data.token, res.data.user, res.data.csrfToken);
-    }
-    return res.data;
+    return acceptCustomerSession(res.data);
   },
 
   /**
@@ -61,10 +91,7 @@ export const authService = {
       avatarUrl,
       role,
     });
-    if (res.data?.token && res.data?.user) {
-      setStoredAuth(res.data.token, res.data.user, res.data.csrfToken);
-    }
-    return res.data;
+    return acceptCustomerSession(res.data);
   },
 
   /**
@@ -73,6 +100,7 @@ export const authService = {
   async getMe() {
     const res = await apiClient.get('/auth/me');
     if (res.data) {
+      requireCustomer(res.data);
       // Update local storage user profile with latest data
       const token = localStorage.getItem('cd_user_token');
       setStoredAuth(token, res.data);
@@ -86,6 +114,7 @@ export const authService = {
   async updateProfile(profileData) {
     const res = await apiClient.patch('/auth/me', profileData);
     if (res.data) {
+      requireCustomer(res.data);
       const token = localStorage.getItem('cd_user_token');
       setStoredAuth(token, res.data);
     }
@@ -103,95 +132,23 @@ export const authService = {
     return res.data;
   },
 
-  /**
-   * Send OTP to phone
-   */
-  async sendOtp(phone) {
-    let normalizedPhone = phone?.trim();
-    
-    // Auto-add +91 if not present
-    if (normalizedPhone && !normalizedPhone.startsWith('+')) {
-      if (normalizedPhone.startsWith('0')) {
-        normalizedPhone = normalizedPhone.substring(1);
-      }
-      if (normalizedPhone.startsWith('91') && normalizedPhone.length === 12) {
-        normalizedPhone = '+' + normalizedPhone;
-      } else if (normalizedPhone.length === 10) {
-        normalizedPhone = '+91' + normalizedPhone;
-      }
-    }
-    
-    const res = await apiClient.post('/auth/send-otp', { phone: normalizedPhone });
+  async sendEmailVerification(email) {
+    const res = await apiClient.post('/auth/send-email-verification', { email });
     return res.data;
   },
 
-  /**
-   * Verify OTP
-   */
-  async verifyOtp(phone, otp) {
-    let normalizedPhone = phone?.trim();
-    
-    // Auto-add +91 if not present
-    if (normalizedPhone && !normalizedPhone.startsWith('+')) {
-      if (normalizedPhone.startsWith('0')) {
-        normalizedPhone = normalizedPhone.substring(1);
-      }
-      if (normalizedPhone.startsWith('91') && normalizedPhone.length === 12) {
-        normalizedPhone = '+' + normalizedPhone;
-      } else if (normalizedPhone.length === 10) {
-        normalizedPhone = '+91' + normalizedPhone;
-      }
-    }
-    
-    const res = await apiClient.post('/auth/verify-otp', { phone: normalizedPhone, otp });
+  async verifyEmail(email, otp) {
+    const res = await apiClient.post('/auth/verify-email', { email, otp });
     return res.data;
   },
 
-  /**
-   * Forgot password request
-   */
-  async forgotPassword(phone) {
-    let normalizedPhone = phone?.trim();
-    
-    // Auto-add +91 if not present
-    if (normalizedPhone && !normalizedPhone.startsWith('+')) {
-      if (normalizedPhone.startsWith('0')) {
-        normalizedPhone = normalizedPhone.substring(1);
-      }
-      if (normalizedPhone.startsWith('91') && normalizedPhone.length === 12) {
-        normalizedPhone = '+' + normalizedPhone;
-      } else if (normalizedPhone.length === 10) {
-        normalizedPhone = '+91' + normalizedPhone;
-      }
-    }
-    
-    const res = await apiClient.post('/auth/forgot-password', { phone: normalizedPhone });
+  async forgotPassword(email) {
+    const res = await apiClient.post('/auth/forgot-password', { email });
     return res.data;
   },
 
-  /**
-   * Reset password with OTP
-   */
-  async resetPassword({ phone, otp, newPassword }) {
-    let normalizedPhone = phone?.trim();
-    
-    // Auto-add +91 if not present
-    if (normalizedPhone && !normalizedPhone.startsWith('+')) {
-      if (normalizedPhone.startsWith('0')) {
-        normalizedPhone = normalizedPhone.substring(1);
-      }
-      if (normalizedPhone.startsWith('91') && normalizedPhone.length === 12) {
-        normalizedPhone = '+' + normalizedPhone;
-      } else if (normalizedPhone.length === 10) {
-        normalizedPhone = '+91' + normalizedPhone;
-      }
-    }
-    
-    const res = await apiClient.post('/auth/reset-password', {
-      phone: normalizedPhone,
-      otp,
-      newPassword,
-    });
+  async resetPassword({ email, otp, newPassword }) {
+    const res = await apiClient.post('/auth/reset-password', { email, otp, newPassword });
     return res.data;
   },
 
@@ -213,6 +170,6 @@ export const authService = {
   },
 
   isAuthenticated() {
-    return !!localStorage.getItem('cd_user_token');
+    return Boolean(localStorage.getItem('cd_user_token') && getStoredUser()?.role === 'CUSTOMER');
   },
 };

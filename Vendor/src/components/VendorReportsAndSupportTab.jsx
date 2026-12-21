@@ -67,7 +67,7 @@ export default function VendorReportsAndSupportTab({
           date: t.createdAt ? t.createdAt.split('T')[0] : 'Unavailable',
         })));
       } else {
-        throw new Error('The server returned an unexpected support tickets response.');
+        throw new Error('Could not load support requests. Please try again.');
       }
     } catch (error) {
       setTicketsError(error?.message || 'Could not load support tickets.');
@@ -81,7 +81,7 @@ export default function VendorReportsAndSupportTab({
       setLoadingDisputes(true);
       setDisputesError('');
       const response = await vendorApi.getDisputes();
-      if (!Array.isArray(response)) throw new Error('The server returned an unexpected disputes response.');
+      if (!Array.isArray(response)) throw new Error('Could not load disputes. Please try again.');
       setDisputes(response);
     } catch (error) {
       setDisputesError(error?.message || 'Could not load disputes.');
@@ -210,7 +210,7 @@ export default function VendorReportsAndSupportTab({
               Analytics, Notifications & Support Center
             </h2>
             <p className="mt-1 text-xs text-slate-500">
-              Review backend records, customer history, platform notifications, and support tickets or disputes.
+              Review customer history, notifications and support requests.
             </p>
           </div>
         </div>
@@ -248,13 +248,13 @@ export default function VendorReportsAndSupportTab({
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
               <span className="text-xs font-semibold text-slate-500">Vendor bookings</span>
               <p className="mt-2 text-2xl font-bold text-slate-900">{bookings.length}</p>
-              <p className="mt-1 text-[11px] text-slate-500 font-semibold">Records loaded across backend pages</p>
+              <p className="mt-1 text-[11px] text-slate-500 font-semibold">Total records</p>
             </div>
 
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
               <span className="text-xs font-semibold text-slate-500">Fleet Utilization Rate</span>
               <p className="mt-2 text-2xl font-bold text-slate-900">Unavailable</p>
-              <p className="mt-1 text-[11px] text-slate-500 font-semibold">No vendor analytics endpoint</p>
+              <p className="mt-1 text-[11px] text-slate-500 font-semibold">Analytics currently unavailable</p>
             </div>
 
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -324,7 +324,7 @@ export default function VendorReportsAndSupportTab({
                     <td className="p-4 font-semibold text-slate-800">{customer.bookings}</td>
                   </tr>
                 ))}
-                {customerRows.length === 0 && <tr><td colSpan={4} className="p-8 text-center text-slate-500">No customer history returned by the booking API.</td></tr>}
+                {customerRows.length === 0 && <tr><td colSpan={4} className="p-8 text-center text-slate-500">No customer history found.</td></tr>}
               </tbody>
             </table>
           </div>
@@ -349,7 +349,7 @@ export default function VendorReportsAndSupportTab({
           {notificationActionError && <p role="alert" className="border-t border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700">{notificationActionError}</p>}
 
           <div className="divide-y">
-            {notifications.length === 0 && <p className="p-8 text-center text-xs text-slate-500">No notifications returned by the backend.</p>}
+            {notifications.length === 0 && <p className="p-8 text-center text-xs text-slate-500">No notifications yet.</p>}
             {notifications.map((n) => (
               <div key={n.id} className={`p-4 flex items-start gap-3 transition ${(n.unread ?? !n.isRead) ? 'bg-orange-50/40' : 'bg-white'}`}>
                 <div className={`mt-0.5 p-2 rounded-xl ${(n.unread ?? !n.isRead) ? 'cd-vendor-brand-gradient text-white' : 'bg-slate-100 text-slate-500'}`}>
@@ -374,7 +374,7 @@ export default function VendorReportsAndSupportTab({
           <div className="flex justify-between items-center bg-white p-4 rounded-xl border shadow-sm">
             <div>
               <h3 className="text-sm font-bold text-slate-900">{supportSection === 'TICKETS' ? 'Vendor Support Tickets' : 'Booking Disputes'}</h3>
-              <p className="text-xs text-slate-500">Authenticated vendor records from the support API</p>
+              <p className="text-xs text-slate-500">Your support requests</p>
             </div>
             <button
               onClick={() => supportSection === 'TICKETS' ? setShowNewTicketModal(true) : setShowNewDisputeModal(true)}

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { getStoredToken, getStoredUser, clearStoredAuth } from './services/client.js';
+import PageLoader from './components/PageLoader.jsx';
 import { LoginView } from './components/LoginView.jsx';
 import { Sidebar } from './components/Sidebar.jsx';
 import { Header } from './components/Header.jsx';
@@ -142,14 +143,7 @@ export default function App() {
   };
 
   if (isAuthChecking) {
-    return (
-      <div className="min-h-screen bg-[#070b09] flex items-center justify-center text-white">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 border-2 border-[#00D26A] border-t-transparent rounded-full animate-spin" />
-          <span className="text-xs text-[#8ba398] font-mono">Initializing Marketplace Console...</span>
-        </div>
-      </div>
-    );
+    return <PageLoader variant="admin" message="Opening Admin Console..." />;
   }
 
   if (!currentUser) {

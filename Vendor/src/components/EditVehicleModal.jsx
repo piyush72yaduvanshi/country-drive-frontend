@@ -232,7 +232,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
                 </span>
               </h3>
               <p className="text-[11px] text-slate-500">
-                Update technical specs, regulatory compliance dates, and rental rates synced to Admin & Users.
+                Update vehicle specifications, compliance details and rental rates.
               </p>
             </div>
           </div>
@@ -467,7 +467,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
               <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 text-[11px] flex items-start gap-2">
                 <Info size={16} className="shrink-0 text-amber-600 mt-0.5" />
                 <p>
-                  Regulatory numbers & compliance dates entered here are synchronized directly to your vehicle record and Admin verification dashboard for RTO and insurance checks.
+                  Enter accurate registration and insurance details for verification.
                 </p>
               </div>
 
@@ -831,7 +831,7 @@ export default function EditVehicleModal({ vehicle, onClose, onSave }) {
           {/* Footer Actions */}
           <div className="pt-4 border-t border-slate-200 flex items-center justify-between">
             <span className="text-[11px] text-slate-400">
-              * Required fields enforced by backend schema
+              * Required fields
             </span>
 
             <div className="flex items-center gap-2.5">

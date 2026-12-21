@@ -284,7 +284,7 @@ export default function VendorProfileAndSettingsTab({ ownerData, payoutAccounts 
       <div className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
         <div className="p-5 border-b bg-slate-50">
           <h3 className="text-sm font-bold text-slate-900">Portal Settings & Preferences</h3>
-          <p className="text-xs text-slate-500">Notification preference saving is not available in the backend.</p>
+          <p className="text-xs text-slate-500">Notification preferences are currently unavailable.</p>
         </div>
 
         <div className="p-6 divide-y text-xs">

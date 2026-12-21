@@ -32,7 +32,7 @@ export default function EarningsTab({ ledger = [], stats, bankDetails }) {
             </div>
           </div>
           <p className="mt-3 text-xl font-bold text-slate-900">₹{formatCurrency(stats?.totalRevenue)}</p>
-          <p className="mt-1 text-[11px] text-slate-400">Vendor-scoped payment totals are not exposed by the backend</p>
+          <p className="mt-1 text-[11px] text-slate-400">Payment totals unavailable</p>
         </div>
 
         <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-5 shadow-sm">
@@ -66,13 +66,13 @@ export default function EarningsTab({ ledger = [], stats, bankDetails }) {
               Earnings & Settlement Ledger
             </h2>
             <p className="mt-1 text-xs text-slate-500">
-              Financial records returned by the backend. Booking totals are not used as payout records.
+              Review your payment records.
             </p>
           </div>
 
           <div className="flex items-center gap-2">
             <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600">
-              Vendor API unavailable
+              Payment records unavailable
             </span>
           </div>
         </div>
@@ -206,7 +206,7 @@ export default function EarningsTab({ ledger = [], stats, bankDetails }) {
               <div>
                 <p className="font-bold">Settlement data unavailable</p>
                 <p className="mt-0.5">
-                  The backend has no vendor-scoped settlement-list endpoint. No balance or payout status is estimated here.
+                  Settlement details are currently unavailable.
                 </p>
               </div>
             </div>
@@ -217,7 +217,7 @@ export default function EarningsTab({ ledger = [], stats, bankDetails }) {
                 <span className="text-base font-bold text-amber-700">Unavailable</span>
               </div>
               <div className="text-xs text-slate-600 space-y-1">
-                <p>Related bookings and payout status are not available through the current vendor API.</p>
+                <p>Related bookings and payout status are currently unavailable.</p>
               </div>
             </div>
           </div>
@@ -240,15 +240,15 @@ export default function EarningsTab({ ledger = [], stats, bankDetails }) {
               <div className="grid grid-cols-2 gap-3 text-xs pt-2">
                 <div>
                   <span className="text-slate-400 block">Bank Name</span>
-                  <span className="font-semibold text-slate-800 mt-0.5 block">{bankDetails?.bankName || 'Not provided by backend'}</span>
+                  <span className="font-semibold text-slate-800 mt-0.5 block">{bankDetails?.bankName || 'Not provided'}</span>
                 </div>
                 <div>
                   <span className="text-slate-400 block">Account Number</span>
-                  <span className="font-mono font-semibold text-slate-800 mt-0.5 block">{bankDetails?.accountNo || 'Not provided by backend'}</span>
+                  <span className="font-mono font-semibold text-slate-800 mt-0.5 block">{bankDetails?.accountNo || 'Not provided'}</span>
                 </div>
                 <div>
                   <span className="text-slate-400 block">IFSC Code</span>
-                  <span className="font-mono font-semibold text-slate-800 mt-0.5 block">{bankDetails?.ifsc || 'Not provided by backend'}</span>
+                  <span className="font-mono font-semibold text-slate-800 mt-0.5 block">{bankDetails?.ifsc || 'Not provided'}</span>
                 </div>
               </div>
             </div>

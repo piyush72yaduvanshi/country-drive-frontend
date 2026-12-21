@@ -5,7 +5,10 @@ import { getStoredToken, getStoredUser, normalizeUserData, clearStoredAuth } fro
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => getStoredUser());
+  const [user, setUser] = useState(() => {
+    const storedUser = getStoredUser();
+    return storedUser?.role === 'CUSTOMER' ? storedUser : null;
+  });
   const [token, setToken] = useState(() => getStoredToken());
   const [loading, setLoading] = useState(true);
   const [authModalOpen, setAuthModalOpen] = useState(false);
@@ -26,7 +29,7 @@ export function AuthProvider({ children }) {
     } catch (err) {
       console.warn('Failed to refresh user profile from backend:', err.message);
       // If 401 Unauthorized, clear stale session locally without redundant logout API call
-      if (err.status === 401) {
+      if (err.status === 401 || err.code === 'CUSTOMER_ROLE_REQUIRED') {
         clearStoredAuth();
         setUser(null);
         setToken(null);
@@ -42,11 +45,20 @@ export function AuthProvider({ children }) {
   }, [refreshUser]);
 
   const login = async (credentials) => {
-    const data = await authService.login(credentials);
-    const normalized = normalizeUserData(data.user);
-    setUser(normalized);
-    setToken(data.token);
-    return data;
+    try {
+      const data = await authService.login(credentials);
+      const normalized = normalizeUserData(data.user);
+      setUser(normalized);
+      setToken(data.token);
+      return data;
+    } catch (error) {
+      if (error.code === 'CUSTOMER_ROLE_REQUIRED') {
+        clearStoredAuth();
+        setUser(null);
+        setToken(null);
+      }
+      throw error;
+    }
   };
 
   const register = async (userData) => {
@@ -73,8 +85,9 @@ export function AuthProvider({ children }) {
   };
 
   const isPhoneVerified = Boolean(user?.isPhoneVerified);
-  const isAuthenticated = Boolean(token && user && isPhoneVerified);
-  const isPendingVerification = Boolean(token && user && !isPhoneVerified);
+  const isEmailVerified = Boolean(user?.emailVerifiedAt);
+  const isAuthenticated = Boolean(token && user?.role === 'CUSTOMER' && isEmailVerified);
+  const isPendingVerification = Boolean(token && user?.role === 'CUSTOMER' && !isEmailVerified);
 
   return (
     <AuthContext.Provider
@@ -83,6 +96,7 @@ export function AuthProvider({ children }) {
         token,
         isAuthenticated,
         isPhoneVerified,
+        isEmailVerified,
         isPendingVerification,
         loading,
         login,

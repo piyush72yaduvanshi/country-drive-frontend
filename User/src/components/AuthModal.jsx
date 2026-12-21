@@ -25,7 +25,8 @@ export default function AuthModal({ onClose }) {
   });
   const [password, setPassword] = useState('');
   const [loginIdentifier, setLoginIdentifier] = useState('');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(user?.email || '');
+  const [resetOtpSent, setResetOtpSent] = useState(false);
   const [visiblePasswordMode, setVisiblePasswordMode] = useState(null);
   const showPassword = visiblePasswordMode === mode;
 
@@ -36,15 +37,14 @@ export default function AuthModal({ onClose }) {
   const [otp, setOtp] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-  const [debugOtp, setDebugOtp] = useState(null);
   const [resendTimer, setResendTimer] = useState(0);
 
   // Sync mode if authModalMode or isPendingVerification changes
   useEffect(() => {
     const valid = sanitizeMode(authModalMode);
     setMode(valid);
-    if ((valid === 'verify-otp' || isPendingVerification) && user?.phone) {
-      setPhone(user.phone.replace('+91', ''));
+    if (valid === 'verify-otp' && user?.email) {
+      setEmail(user.email);
     }
   }, [authModalMode, isPendingVerification, user]);
 
@@ -65,31 +65,30 @@ export default function AuthModal({ onClose }) {
       : `+91${raw.slice(-10)}`;
   };
 
-  const handleSendOtp = async (phoneToVerify) => {
+  const handleSendOtp = async (targetEmail) => {
+    setSubmitting(true);
+    setErrorMessage('');
     try {
-      setSubmitting(true);
-      const res = await authService.sendOtp(phoneToVerify);
-      if (res?.debugOtp) {
-        setDebugOtp(res.debugOtp);
+      const result = mode === 'forgot'
+        ? await authService.forgotPassword(targetEmail)
+        : await authService.sendEmailVerification(targetEmail);
+      if (result?.deliveryMode === 'console') {
+        throw new Error('Email delivery is unavailable. Please contact support.');
       }
       setResendTimer(60);
-      showToast(`Verification OTP sent to ${phoneToVerify}`, 'info');
-    } catch (err) {
-      setErrorMessage(err.message || 'Failed to dispatch verification OTP');
-      showToast(err.message || 'Failed to send OTP', 'error');
+      setOtp('');
+      if (mode === 'forgot') setResetOtpSent(true);
+      showToast('Check your email for the verification code.', 'info');
+    } catch {
+      setErrorMessage('Could not send the email code. Please try again or contact support.');
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleResendOtp = async () => {
-    if (resendTimer > 0) return;
-    const fullPhone = getCleanedPhone();
-    if (!fullPhone) {
-      setErrorMessage('Please enter a valid 10-digit mobile number');
-      return;
-    }
-    await handleSendOtp(fullPhone);
+    if (resendTimer > 0 || submitting) return;
+    await handleSendOtp(mode === 'verify-otp' ? user?.email || email : email.trim());
   };
 
   const handleSubmit = async (e) => {
@@ -97,13 +96,13 @@ export default function AuthModal({ onClose }) {
     setErrorMessage('');
 
     const identifier = loginIdentifier.trim();
-    const emailLogin = mode === 'login';
-    if (emailLogin && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)) {
+    const targetEmail = mode === 'login' ? identifier : mode === 'verify-otp' ? user?.email || email : email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetEmail)) {
       setErrorMessage('Please enter a valid email address');
       return;
     }
-    const fullPhone = emailLogin ? null : getCleanedPhone();
-    if (!emailLogin && !fullPhone) {
+    const fullPhone = getCleanedPhone();
+    if (mode === 'register' && !fullPhone) {
       setErrorMessage('Please enter a valid 10-digit mobile number');
       return;
     }
@@ -115,59 +114,48 @@ export default function AuthModal({ onClose }) {
         const loginRes = await login({ email: identifier.toLowerCase(), password });
         const loggedInUser = loginRes.user || loginRes;
 
-        // Strict verification enforcement: Check if user requires OTP verification
-        if (!loggedInUser.isPhoneVerified) {
-          const verificationPhone = loggedInUser.phone;
-          if (!verificationPhone) {
-            setErrorMessage('A mobile number is required to verify this account.');
-            return;
-          }
-          setPhone(verificationPhone.replace(/^\+91/, ''));
-          showToast('Account phone number is not yet verified. Please enter the OTP to activate your account.', 'warning');
+        if (!loggedInUser.emailVerifiedAt) {
+          setEmail(loggedInUser.email || targetEmail);
+          setOtp('');
           setMode('verify-otp');
-          await handleSendOtp(verificationPhone);
+          setResendTimer(60);
           return;
         }
 
         showToast('Welcome back to Country Drive!', 'success');
         onClose();
       } else if (mode === 'register') {
-        // Register customer account in backend
-        await register({ phone: fullPhone, email: email.trim(), password, name, role: 'CUSTOMER' });
-        
-        // Immediately trigger OTP generation and enforce verification before session activation
+        const result = await register({ phone: fullPhone, email: targetEmail, password, name, role: 'CUSTOMER' });
+        const registeredEmail = result.user?.email || targetEmail;
+        setEmail(registeredEmail);
         setMode('verify-otp');
-        await handleSendOtp(fullPhone);
-        showToast('Account created! Please enter the 6-digit OTP sent to your phone to activate.', 'info');
+        await handleSendOtp(registeredEmail);
       } else if (mode === 'verify-otp') {
-        // Verify phone number using 6-digit OTP
-        if (!otp || otp.length !== 6) {
+        if (!/^\d{6}$/.test(otp)) {
           setErrorMessage('Please enter the complete 6-digit verification code');
           return;
         }
-
-        const verifyRes = await authService.verifyOtp(fullPhone, otp);
-        await refreshUser();
-        showToast(verifyRes.message || 'Mobile number verified successfully! Welcome aboard.', 'success');
+        await authService.verifyEmail(targetEmail, otp);
+        const verifiedUser = await refreshUser();
+        if (!verifiedUser?.emailVerifiedAt) throw new Error('Email verification is not complete.');
+        showToast('Email verified successfully! Welcome aboard.', 'success');
         onClose();
       } else if (mode === 'forgot') {
-        if (!resendTimer) {
-          const res = await authService.forgotPassword(fullPhone);
-          if (res?.debugOtp) setDebugOtp(res.debugOtp);
-          setResendTimer(60);
-          showToast(`6-digit Password Reset OTP sent to ${fullPhone}`, 'info');
+        if (!resetOtpSent) {
+          await handleSendOtp(targetEmail);
         } else {
           if (!otp || otp.length !== 6) {
             setErrorMessage('Please enter the complete 6-digit OTP code');
             return;
           }
           await authService.resetPassword({
-            phone: fullPhone,
+            email: targetEmail,
             otp,
             newPassword: password,
           });
           showToast('Password reset successfully! You can now log in.', 'success');
           setMode('login');
+          setResetOtpSent(false);
           setResendTimer(0);
           setPassword('');
           setOtp('');
@@ -199,7 +187,7 @@ export default function AuthModal({ onClose }) {
               : mode === 'register'
               ? 'Create Your Account'
               : mode === 'verify-otp'
-              ? 'Verify Your Mobile Number'
+              ? 'Verify Your Email Address'
               : mode === 'forgot'
               ? 'Reset Your Password'
               : 'Sign in to Country Drive'}
@@ -210,9 +198,9 @@ export default function AuthModal({ onClose }) {
               : mode === 'register'
               ? 'Join thousands of riders enjoying self-drive freedom'
               : mode === 'verify-otp'
-              ? 'Enter the 6-digit OTP sent to your phone for account verification'
+              ? 'Enter the 6-digit OTP sent to your email for account verification'
               : mode === 'forgot'
-              ? 'Enter your phone number to receive a one-time reset code'
+              ? 'Enter your email address to receive a one-time reset code'
               : 'Access your active rentals, reservations & digital vehicle keys'}
           </p>
         </div>
@@ -221,39 +209,6 @@ export default function AuthModal({ onClose }) {
           <div className="auth-error-banner">
             <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: '2px' }} />
             <span>{errorMessage}</span>
-          </div>
-        )}
-
-        {debugOtp && (
-          <div style={{
-            background: '#EFF6FF',
-            border: '1px solid #BFDBFE',
-            color: '#1D4ED8',
-            borderRadius: '8px',
-            padding: '8px 12px',
-            fontSize: '12px',
-            marginBottom: '16px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}>
-            <span><strong>Verification Code:</strong> {debugOtp}</span>
-            <button
-              type="button"
-              onClick={() => setOtp(debugOtp)}
-              style={{
-                background: '#DBEAFE',
-                border: 'none',
-                color: '#1E40AF',
-                padding: '4px 8px',
-                borderRadius: '4px',
-                cursor: 'pointer',
-                fontSize: '11px',
-                fontWeight: 600,
-              }}
-            >
-              Auto-Fill
-            </button>
           </div>
         )}
 
@@ -285,16 +240,16 @@ export default function AuthModal({ onClose }) {
             </div>
           )}
 
-          {mode === 'register' && (
+          {(mode === 'register' || mode === 'forgot') && (
             <div className="auth-input-group">
               <label htmlFor="auth-register-email">Email address</label>
               <div className="phone-input-wrap">
-                <input id="auth-register-email" type="email" required autoComplete="email" maxLength={320} value={email} onChange={(e) => setEmail(e.target.value)} />
+                <input id="auth-register-email" type="email" required autoComplete="email" maxLength={320} value={email} readOnly={mode === 'forgot' && resetOtpSent} onChange={(e) => setEmail(e.target.value)} />
               </div>
             </div>
           )}
 
-          {(mode === 'register' || mode === 'forgot') && (
+          {mode === 'register' && (
             <div className="auth-input-group">
               <label>
                 <Smartphone size={14} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '4px' }} />
@@ -328,10 +283,10 @@ export default function AuthModal({ onClose }) {
               }}>
                 <div>
                   <span style={{ fontSize: '11px', color: '#64748B', display: 'block', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                    Verifying Phone
+                    Verifying Email
                   </span>
                   <strong style={{ fontSize: '15px', color: '#0F172A' }}>
-                    {getCleanedPhone() || phone || 'Your Mobile Number'}
+                    {user?.email || email}
                   </strong>
                 </div>
                 <button
@@ -359,7 +314,7 @@ export default function AuthModal({ onClose }) {
                   <input
                     type="text"
                     maxLength={6}
-                    placeholder="123456"
+                    inputMode="numeric" autoComplete="one-time-code"
                     value={otp}
                     onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
                     style={{ letterSpacing: '0.25em', fontSize: '18px', fontWeight: '700' }}
@@ -371,7 +326,7 @@ export default function AuthModal({ onClose }) {
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px', marginBottom: '14px' }}>
                 <span style={{ fontSize: '12px', color: '#64748B' }}>
-                  Didn't receive the SMS code?
+                  Didn't receive the email?
                 </span>
                 <button
                   type="button"
@@ -396,7 +351,7 @@ export default function AuthModal({ onClose }) {
             </>
           )}
 
-          {mode === 'forgot' && resendTimer > 0 && (
+          {mode === 'forgot' && resetOtpSent && (
             <div className="auth-input-group">
               <label>
                 <CheckCircle2 size={14} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '4px' }} />
@@ -406,7 +361,7 @@ export default function AuthModal({ onClose }) {
                 <input
                   type="text"
                   maxLength={6}
-                  placeholder="123456"
+                  inputMode="numeric" autoComplete="one-time-code"
                   value={otp}
                   onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
                   required
@@ -415,7 +370,13 @@ export default function AuthModal({ onClose }) {
             </div>
           )}
 
-          {((mode === 'login' || mode === 'register') || (mode === 'forgot' && resendTimer > 0)) && (
+          {mode === 'forgot' && resetOtpSent && (
+            <button type="button" className="auth-switch-link" onClick={handleResendOtp} disabled={submitting || resendTimer > 0}>
+              {resendTimer > 0 ? `Resend in ${resendTimer}s` : 'Resend reset code'}
+            </button>
+          )}
+
+          {((mode === 'login' || mode === 'register') || (mode === 'forgot' && resetOtpSent)) && (
             <div className="auth-input-group">
               <label>
                 <Lock size={14} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '4px' }} />
@@ -452,7 +413,7 @@ export default function AuthModal({ onClose }) {
                 : mode === 'verify-otp'
                 ? 'Verify & Complete Activation'
                 : mode === 'forgot'
-                ? (!resendTimer ? 'Send Reset OTP' : 'Reset Password & Continue')
+                ? (!resetOtpSent ? 'Send Reset OTP' : 'Reset Password & Continue')
                 : 'Sign In'}
             </span>
             <ArrowRight size={18} />
@@ -464,7 +425,7 @@ export default function AuthModal({ onClose }) {
                 type="button"
                 className="auth-switch-link"
                 style={{ fontSize: '12px', color: '#6B7280' }}
-                onClick={() => { setMode('forgot'); setErrorMessage(''); }}
+                onClick={() => { setMode('forgot'); setEmail(loginIdentifier); setOtp(''); setResendTimer(0); setResetOtpSent(false); setErrorMessage(''); }}
               >
                 Forgot your password?
               </button>

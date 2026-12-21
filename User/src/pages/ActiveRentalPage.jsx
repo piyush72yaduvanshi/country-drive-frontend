@@ -258,7 +258,7 @@ export default function ActiveRentalPage() {
           <div className="active-left-col">
             <div className="telemetry-card">
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-                <h3 style={{ margin: 0 }}>Vehicle Telemetry &amp; GPS</h3>
+                <h3 style={{ margin: 0 }}>Vehicle location &amp; status</h3>
                 {isTripActive && (
                   <span style={{
                     display: 'flex',
@@ -269,7 +269,7 @@ export default function ActiveRentalPage() {
                     color: wsConnected ? '#10B981' : '#FF7A00',
                   }}>
                     <Activity size={13} />
-                    {wsConnected ? 'Live WebSocket Active' : 'GPS Tracking Ready'}
+                    {wsConnected ? 'Live location' : 'Awaiting location updates'}
                   </span>
                 )}
               </div>
@@ -713,7 +713,7 @@ export default function ActiveRentalPage() {
                   <p style={{ color: '#4B5563', fontSize: '13px', margin: '0 0 20px 0' }}>
                     No active inspection or trip actions are available for this reservation status.
                   </p>
-                  <Link to="/my-bookings" className="btn-app" style={{ display: 'inline-flex' }}>
+                  <Link to="/my-bookings" className="btn-app" style={{ display: 'inline-flex', fontSize: '12px', padding: '7px 14px' }}>
                     View All Bookings
                   </Link>
                 </div>

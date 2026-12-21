@@ -179,7 +179,7 @@ export const SubscriptionsView = () => {
             Commuter Pass & Subscriptions
           </h1>
           <p className="text-xs text-[#8ba398] mt-0.5">
-            Full Prisma spec parity: recurring plans, included hours/km, subscriber quotas, and billing intervals.
+            Manage membership plans, allowances and billing intervals.
           </p>
         </div>
 
@@ -189,7 +189,7 @@ export const SubscriptionsView = () => {
             className="px-3.5 py-2.5 rounded-xl bg-[#121e19] hover:bg-[#172721] border border-[#1c3229] text-xs font-semibold text-[#8ba398] hover:text-white flex items-center gap-2 transition-colors"
           >
             <RefreshCw size={14} className={isLoading ? 'animate-spin text-[#00D26A]' : ''} />
-            <span>Sync</span>
+            <span>Refresh</span>
           </button>
           <button
             onClick={() => {

@@ -151,7 +151,7 @@ export const SupportView = () => {
             Customer Support & Dispute Mediation
           </h1>
           <p className="text-xs text-[#8ba398] mt-0.5">
-            Full Prisma spec: inquiry tickets, internal notes, damage claims, and mediation settlements.
+            Manage support tickets, claims and disputes.
           </p>
         </div>
 

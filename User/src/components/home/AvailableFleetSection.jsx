@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { ArrowLeft, ArrowRight, Sparkles } from 'lucide-react';
 import VehicleCard from '../vehicle/VehicleCard';
+import { VehicleCardSkeleton } from '../common/SkeletonCard';
 
 export default function AvailableFleetSection({
   vehicles,
@@ -44,7 +45,7 @@ export default function AvailableFleetSection({
 
           <div className="catalog-controls">
             <button type="button" className="explore-view-all btn-view-all-custom" onClick={onViewAll}>
-              <span>View All ({vehicles.length})</span>
+              <span>{loading ? 'View All' : `View All (${vehicles.length})`}</span>
               <ArrowRight size={16} />
             </button>
             <div className="fleet-nav-buttons" aria-label="Fleet navigation">
@@ -59,9 +60,8 @@ export default function AvailableFleetSection({
         </div>
 
         {loading ? (
-          <div className="loading-state-box">
-            <div className="spinner" />
-            <p>Loading available fleet...</p>
+          <div className="vehicles-grid" role="status" aria-label="Loading available vehicles" aria-busy="true">
+            {Array.from({ length: 4 }, (_, index) => <VehicleCardSkeleton key={index} />)}
           </div>
         ) : (
           <div className="vehicles-grid" ref={carouselRef} role="region" aria-label="Featured vehicles" tabIndex={0}>

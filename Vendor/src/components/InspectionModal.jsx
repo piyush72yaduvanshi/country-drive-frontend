@@ -112,7 +112,7 @@ export default function InspectionModal({ booking, onClose, onConfirm, onConfirm
           {isPickup && (
             <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-900">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-              <p>Pickup requires all six real inspection photos and actual odometer/fuel readings. Handover is recorded only after the backend accepts the inspection.</p>
+              <p>Upload all six inspection photos and record the odometer and fuel readings to complete handover.</p>
             </div>
           )}
 

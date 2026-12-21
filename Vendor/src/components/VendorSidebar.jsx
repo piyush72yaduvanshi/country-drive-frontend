@@ -170,17 +170,14 @@ export default function VendorSidebar({
     <div className="flex h-full flex-col host-sidebar text-slate-800 select-none">
       {/* Brand Header */}
       <div className="flex h-16 items-center justify-between border-b border-orange-100 px-4">
-        <div className="flex items-center gap-3 overflow-hidden">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FF7900] shadow-sm">
-            <Car className="h-5 w-5 text-white" />
+        <div className="flex items-center gap-2 min-w-0 overflow-hidden">
+          <div className="flex h-9 w-10 shrink-0 items-center justify-center">
+            <img src="/uploads/logo/Glossy Orange, White, and Teal Swoosh.png" alt="" className="w-full h-full object-contain" />
           </div>
           {!collapsed && (
             <div className="min-w-0">
-              <span className="flex items-center gap-1.5 text-base font-bold tracking-tight text-slate-950 uppercase">
+              <span className="flex items-center gap-1 text-sm font-bold tracking-tight text-slate-950 uppercase">
                 Country<span className="text-[#FF7900]">Drive</span>
-                <span className="rounded bg-[#FFF3E8] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#FF7900]">
-                  Vendor
-                </span>
               </span>
               <p className="truncate text-[11px] font-medium text-slate-500">
                 Host dashboard
@@ -250,7 +247,7 @@ export default function VendorSidebar({
       </div>
 
       {/* Nav Links Container */}
-      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6 scrollbar-thin scrollbar-thumb-slate-800">
+      <div className="flex-1 overflow-y-auto px-3 py-3 space-y-4 scrollbar-thin scrollbar-thumb-slate-800">
         {navSections.map((section, sIdx) => (
           <div key={sIdx} className="space-y-1">
             {!collapsed && (
@@ -270,7 +267,7 @@ export default function VendorSidebar({
                   type="button"
                   onClick={() => handleNavClick(item)}
                   title={collapsed ? item.label : undefined}
-                  className={`host-nav-item group relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-medium transition-all ${
+                  className={`host-nav-item group relative flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium transition-colors ${
                     item.isAction
                       ? 'border border-dashed border-[#FF7900]/50 bg-orange-500/10 text-[#FF7900] hover:bg-orange-500/20 hover:border-[#FF7900]'
                       : isActive
@@ -354,7 +351,7 @@ export default function VendorSidebar({
       {/* Desktop Persistent Sidebar */}
       <aside
         className={`hidden lg:flex flex-col shrink-0 transition-all duration-300 ease-in-out border-r border-orange-100 ${
-          collapsed ? 'w-20' : 'w-68'
+          collapsed ? 'w-20' : 'w-[248px]'
         }`}
       >
         {sidebarContent}

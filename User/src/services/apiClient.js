@@ -185,7 +185,7 @@ export async function apiRequest(endpoint, {
   } catch (err) {
     if (err instanceof ApiError) throw err;
     throw new ApiError(
-      err?.message || 'Network request failed. Please check if the backend server is running.',
+      err?.message || 'Connection failed. Please try again.',
       0,
       'NETWORK_FAILURE',
       err

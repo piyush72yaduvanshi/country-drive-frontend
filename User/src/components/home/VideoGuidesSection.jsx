@@ -69,7 +69,15 @@ export default function VideoGuidesSection() {
           )}
         </header>
         {loading ? (
-          <p className="video-guides-empty" role="status">Loading video guides…</p>
+          <div className="video-guides-grid" role="status" aria-label="Loading video guides" aria-busy="true">
+            {Array.from({ length: 3 }, (_, index) => (
+              <article className="video-guide-card" key={index} aria-hidden="true">
+                <div className="cd-skeleton" style={{ aspectRatio: '16 / 9' }} />
+                <div className="cd-skeleton" style={{ width: '75%', height: 18, marginTop: 12 }} />
+                <div className="cd-skeleton" style={{ width: '90%', height: 12, marginTop: 8 }} />
+              </article>
+            ))}
+          </div>
         ) : guides.length ? (
           <div className="video-guides-grid" ref={carouselRef} onScroll={updateScrollButtons} tabIndex={0} aria-label="Video guides carousel">
             {guides.map((guide) => (

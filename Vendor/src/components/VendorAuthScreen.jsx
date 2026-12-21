@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   ArrowRight,
   Building2,
-  Car,
   CheckCircle2,
   Eye,
   EyeOff,
@@ -84,16 +83,14 @@ export default function VendorAuthScreen({ onAuthSuccess, sessionError = '', ini
     return true;
   };
 
-  const sendVerificationCode = async (targetPhone) => {
-    const result = await vendorApi.sendOtp(targetPhone);
-    setPhone(targetPhone.trim());
+  const sendVerificationCode = async (targetEmail) => {
+    setEmail(targetEmail);
     setOtp('');
     setMode('verify');
+    const result = await vendorApi.sendEmailVerification(targetEmail);
+    if (result?.deliveryMode === 'console') throw new Error('Email delivery is unavailable. Please contact support.');
     setCountdown(initialCountdown);
-    setSuccess('Verification code sent. Enter the 6-digit code to access your vendor account.');
-    if (import.meta.env.DEV && result?.debugOtp) {
-      setSuccess(`Development OTP: ${result.debugOtp}`);
-    }
+    setSuccess('Check your email for the 6-digit verification code.');
   };
 
   const handleLoginSubmit = async (event) => {
@@ -119,12 +116,11 @@ export default function VendorAuthScreen({ onAuthSuccess, sessionError = '', ini
         await vendorApi.logout();
         throw new Error('This account is not authorized to access the Vendor Panel.');
       }
-      if (!result.user.isPhoneVerified) {
-        const registeredPhone = result.user.phone;
-        if (!registeredPhone) {
-          throw new Error('Your registered mobile number is required to verify this account.');
-        }
-        await sendVerificationCode(registeredPhone);
+      if (!result.user.emailVerifiedAt) {
+        setEmail(result.user.email || identifier);
+        setOtp('');
+        setMode('verify');
+        setCountdown(initialCountdown);
         return;
       }
       setSuccess('Authentication successful. Loading your vendor workspace...');
@@ -144,7 +140,7 @@ export default function VendorAuthScreen({ onAuthSuccess, sessionError = '', ini
       return;
     }
     if (!validatePhone(phone)) return;
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       setError('Enter a valid email address.');
       return;
     }
@@ -170,7 +166,7 @@ export default function VendorAuthScreen({ onAuthSuccess, sessionError = '', ini
       if (!result?.token || !result.user) {
         throw new Error('Registration failed. Please check your details.');
       }
-      await sendVerificationCode(phone);
+      await sendVerificationCode(result.user.email || email.trim());
     } catch (requestError) {
       setError(requestError?.message || 'Registration failed. Please try again.');
     } finally {
@@ -188,16 +184,16 @@ export default function VendorAuthScreen({ onAuthSuccess, sessionError = '', ini
 
     try {
       setLoading(true);
-      await vendorApi.verifyOtp(phone, otp);
+      await vendorApi.verifyEmail(email, otp);
       const user = await vendorApi.getProfile();
       if (user?.role !== 'HOST') {
         await vendorApi.logout();
         throw new Error('This account is not authorized to access the Vendor Panel.');
       }
-      if (!user.isPhoneVerified) {
-        throw new Error('Phone verification is not complete. Please try again.');
+      if (!user.emailVerifiedAt) {
+        throw new Error('Email verification is not complete. Please try again.');
       }
-      setSuccess('Phone verified. Loading your vendor workspace...');
+      setSuccess('Email verified. Loading your vendor workspace...');
       await onAuthSuccess?.(user, localStorage.getItem('vendor_token'));
     } catch (requestError) {
       setError(requestError?.message || 'Could not verify the code. Please try again.');
@@ -209,18 +205,20 @@ export default function VendorAuthScreen({ onAuthSuccess, sessionError = '', ini
   const handleForgotPassword = async (event) => {
     event.preventDefault();
     clearAlerts();
-    if (!validatePhone(phone)) return;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError('Enter a valid email address.');
+      return;
+    }
 
     try {
       setLoading(true);
       if (!resetOtpSent) {
-        const result = await vendorApi.forgotPassword(phone.trim());
+        const result = await vendorApi.forgotPassword(email.trim());
+        if (result?.deliveryMode === 'console') throw new Error('Email delivery is unavailable. Please contact support.');
         setResetOtpSent(true);
         setCountdown(initialCountdown);
-        setSuccess('Password reset code sent to your registered phone.');
-        if (import.meta.env.DEV && result?.debugOtp) {
-          setSuccess(`Development reset OTP: ${result.debugOtp}`);
-        }
+        setSuccess('Password reset code sent to your registered email.');
+
         return;
       }
       if (!/^\d{6}$/.test(otp)) {
@@ -236,7 +234,7 @@ export default function VendorAuthScreen({ onAuthSuccess, sessionError = '', ini
         setError('Passwords do not match.');
         return;
       }
-      await vendorApi.resetPassword(phone.trim(), otp, password);
+      await vendorApi.resetPassword(email.trim(), otp, password);
       changeMode('login');
       setPassword('');
       setConfirmPassword('');
@@ -253,14 +251,14 @@ export default function VendorAuthScreen({ onAuthSuccess, sessionError = '', ini
     try {
       setLoading(true);
       if (mode === 'verify') {
-        await vendorApi.sendOtp(phone);
+        const result = await vendorApi.sendEmailVerification(email);
+        if (result?.deliveryMode === 'console') throw new Error('Email delivery is unavailable. Please contact support.');
         setSuccess('A new verification code has been sent.');
       } else {
-        const result = await vendorApi.forgotPassword(phone);
+        const result = await vendorApi.forgotPassword(email);
+        if (result?.deliveryMode === 'console') throw new Error('Email delivery is unavailable. Please contact support.');
         setSuccess('A new password reset code has been sent.');
-        if (import.meta.env.DEV && result?.debugOtp) {
-          setSuccess(`Development reset OTP: ${result.debugOtp}`);
-        }
+
       }
       setCountdown(initialCountdown);
     } catch (requestError) {
@@ -272,7 +270,7 @@ export default function VendorAuthScreen({ onAuthSuccess, sessionError = '', ini
 
   const fieldClass = 'w-full rounded-xl border border-slate-200 bg-white py-3 pl-11 pr-4 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100';
   const labelClass = 'mb-1.5 block text-sm font-semibold text-slate-700';
-  const primaryButtonClass = 'flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FFA742] via-[#FF7A00] to-[#E65C00] px-4 py-3 text-sm font-bold text-white shadow-lg shadow-orange-200 transition hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 disabled:cursor-not-allowed disabled:opacity-60';
+  const primaryButtonClass = 'flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FFA742] via-[#FF7A00] to-[#E65C00] px-4 py-2.5 text-sm font-bold text-white shadow-md shadow-orange-200 transition hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 disabled:cursor-not-allowed disabled:opacity-60';
 
   const renderPhoneField = (label = 'Mobile number') => (
     <div>
@@ -311,7 +309,7 @@ export default function VendorAuthScreen({ onAuthSuccess, sessionError = '', ini
         className={`${fieldClass} text-center font-mono text-lg tracking-[0.35em]`}
         aria-describedby="otp-help"
       />
-      <p id="otp-help" className="mt-2 text-xs text-slate-500">Code sent to {phone}.</p>
+      <p id="otp-help" className="mt-2 text-xs text-slate-500">Enter the code sent to {email}.</p>
     </div>
   );
 
@@ -361,8 +359,8 @@ export default function VendorAuthScreen({ onAuthSuccess, sessionError = '', ini
           </button>
         )}
         <header className="mb-7 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FFA742] to-[#E65C00] shadow-lg shadow-orange-200">
-            <Car aria-hidden="true" className="h-7 w-7 text-white" />
+          <div className="mx-auto mb-4 flex h-16 w-28 items-center justify-center">
+            <img src="/uploads/logo/Glossy Orange, White, and Teal Swoosh.png" alt="CountryDrive logo" className="w-full h-full object-contain" />
           </div>
           <div className="flex items-center justify-center gap-2">
             <h1 id="vendor-auth-title" className="text-2xl font-black tracking-tight text-slate-900">CountryDrive</h1>
@@ -421,7 +419,7 @@ export default function VendorAuthScreen({ onAuthSuccess, sessionError = '', ini
             </div>
             {renderPasswordField('Password', password, setPassword, 'current-password')}
             <div className="flex justify-end">
-              <button type="button" onClick={() => changeMode('forgot')} className="text-sm font-semibold text-orange-700 hover:text-orange-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500">
+              <button type="button" onClick={() => { setEmail(loginIdentifier); changeMode('forgot'); }} className="text-sm font-semibold text-orange-700 hover:text-orange-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500">
                 Forgot password?
               </button>
             </div>
@@ -467,8 +465,8 @@ export default function VendorAuthScreen({ onAuthSuccess, sessionError = '', ini
         {mode === 'verify' && (
           <form onSubmit={handleVerifySubmit} className="space-y-4">
             <div className="text-center">
-              <h2 className="text-lg font-bold text-slate-900">Verify your phone</h2>
-              <p className="mt-1 text-sm text-slate-500">Verify your number before accessing your vendor account.</p>
+              <h2 className="text-lg font-bold text-slate-900">Verify your email</h2>
+              <p className="mt-1 text-sm text-slate-500">Verify your email address before accessing your vendor account.</p>
             </div>
             {renderOtpField()}
             <button type="submit" disabled={loading} className={primaryButtonClass}>
@@ -489,9 +487,12 @@ export default function VendorAuthScreen({ onAuthSuccess, sessionError = '', ini
           <form onSubmit={handleForgotPassword} className="space-y-4">
             <div className="text-center">
               <h2 className="text-lg font-bold text-slate-900">Reset your password</h2>
-              <p className="mt-1 text-sm text-slate-500">We’ll send a one-time code to your registered phone.</p>
+              <p className="mt-1 text-sm text-slate-500">We’ll send a one-time code to your registered email.</p>
             </div>
-            {renderPhoneField('Registered mobile number')}
+            <div>
+              <label className={labelClass} htmlFor="vendor-reset-email">Registered email address</label>
+              <input id="vendor-reset-email" type="email" autoComplete="email" required readOnly={resetOtpSent} value={email} onChange={(event) => setEmail(event.target.value)} className={fieldClass} />
+            </div>
             {resetOtpSent && (
               <>
                 {renderOtpField()}

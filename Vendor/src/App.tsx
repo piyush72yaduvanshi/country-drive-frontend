@@ -1,5 +1,7 @@
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { getStoredToken, vendorApi, VENDOR_SESSION_EXPIRED } from './lib/api';
+import PageLoader from './components/PageLoader';
+import DashboardSkeleton from './components/DashboardSkeleton';
 import VendorAuthScreen from './components/VendorAuthScreen';
 import VendorSidebar from './components/VendorSidebar';
 import OverviewTab from './components/OverviewTab';
@@ -432,7 +434,7 @@ export default function VendorDashboard() {
 
       if (bookingsResult.error) {
         console.error('Failed to load vendor bookings:', bookingsResult.error);
-        setBookingsError(bookingsResult.error.message || 'Unable to load bookings. Please sync again.');
+        setBookingsError(bookingsResult.error.message || 'Unable to load bookings. Please try again.');
       } else if (bookingRows) {
         setBookingsError('');
         // The booking list endpoint omits vehicle media. Join the host's own
@@ -453,7 +455,7 @@ export default function VendorDashboard() {
         });
         setBookings(bookingsWithVehicleMedia.map(mapBackendBooking));
       } else {
-        const error = new Error('The server returned an unexpected bookings response.');
+        const error = new Error('Unable to load bookings. Please try again.');
         console.error(error);
         setBookingsError(error.message);
       }
@@ -565,7 +567,7 @@ export default function VendorDashboard() {
       }) : []);
     } catch (err: any) {
       console.error('Backend sync failed:', err);
-      setSyncError(err.message || 'Backend data could not be refreshed.');
+      setSyncError(err.message || 'Could not load your dashboard. Please try again.');
     } finally {
       syncInFlight.current = false;
       setLoading(false);
@@ -585,7 +587,7 @@ export default function VendorDashboard() {
         const session = await vendorApi.checkSession();
         if (!isSubscribed) return;
 
-        if (session?.user?.role === 'HOST' && session.user.isPhoneVerified) {
+        if (session?.user?.role === 'HOST' && session.user.emailVerifiedAt) {
           setIsAuthenticated(true);
           setCurrentHost(session.user);
           await loadBackendData();
@@ -644,8 +646,8 @@ export default function VendorDashboard() {
       await vendorApi.logout();
       throw new Error('This account is not authorized to access the Vendor Panel.');
     }
-    if (!user.isPhoneVerified) {
-      throw new Error('Verify your phone number before accessing the Vendor Panel.');
+    if (!user.emailVerifiedAt) {
+      throw new Error('Verify your email address before accessing the Vendor Panel.');
     }
     setAuthError('');
     setIsAuthenticated(true);
@@ -735,7 +737,7 @@ export default function VendorDashboard() {
       });
 
       if (!created?.id) {
-        throw new Error('Vehicle creation failed on backend server.');
+        throw new Error('Could not save the vehicle. Please try again.');
       }
 
       // 2. Upload and attach photos to the created vehicle
@@ -941,7 +943,7 @@ export default function VendorDashboard() {
         });
       }
 
-      setBannerNotice(`Vehicle specifications and compliance data updated and synchronized!`);
+      setBannerNotice(`Vehicle details updated.`);
       setTimeout(() => setBannerNotice(''), 5000);
 
       await loadBackendData();
@@ -969,7 +971,7 @@ export default function VendorDashboard() {
     await vendorApi.completeInspection(targetBooking.dbId, inspection);
     await loadBackendData();
     setSelectedBookingForInspection(null);
-    setBannerNotice('Return inspection saved by the backend.');
+    setBannerNotice('Return inspection saved.');
     setTimeout(() => setBannerNotice(''), 5000);
   };
 
@@ -981,7 +983,7 @@ export default function VendorDashboard() {
     await vendorApi.startPickupInspection(targetBooking.dbId, inspection);
     await loadBackendData();
     setSelectedBookingForInspection(null);
-    setBannerNotice('Pickup inspection saved by the backend.');
+    setBannerNotice('Pickup inspection saved.');
     setTimeout(() => setBannerNotice(''), 5000);
   };
 
@@ -1037,12 +1039,7 @@ export default function VendorDashboard() {
   if (authChecking) {
     return (
       <>
-        <div className="min-h-screen w-full bg-slate-950 flex flex-col items-center justify-center gap-3 text-slate-300 select-none">
-          <RefreshCw className="h-8 w-8 animate-spin text-[#FF7A00]" />
-          <p className="text-xs font-bold tracking-wider uppercase text-slate-500">
-            Verifying CountryDrive Partner Session...
-          </p>
-        </div>
+        <PageLoader message="Checking your host session..." />
         <CookieConsent />
       </>
     );
@@ -1137,12 +1134,6 @@ export default function VendorDashboard() {
 
           {/* Right Header CTAs & Status */}
           <div className="host-topbar-actions">
-            {/* Live Synchronized Pill */}
-            <div className={`hidden md:flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${syncError || bookingsError ? 'border-rose-200 bg-rose-50 text-rose-700' : refreshing ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700'}`}>
-              <span className={`h-1.5 w-1.5 rounded-full ${syncError || bookingsError ? 'bg-rose-500' : refreshing ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'}`} />
-              {syncError || bookingsError ? 'Sync issues' : refreshing ? 'Syncing' : 'Backend connected'}
-            </div>
-
             {/* Date Filter Dropdown */}
             <div className="host-date-filter">
               <Filter className="h-3.5 w-3.5 text-slate-400" />
@@ -1165,10 +1156,10 @@ export default function VendorDashboard() {
               onClick={() => loadBackendData()}
               disabled={refreshing}
               className="host-icon-button host-sync-button"
-              title="Sync live data with backend"
+              title="Refresh dashboard"
             >
               <RefreshCw className={`h-3.5 w-3.5 text-[#FF7A00] ${refreshing ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">{refreshing ? 'Syncing...' : 'Sync'}</span>
+              <span className="hidden sm:inline">{refreshing ? 'Refreshing...' : 'Refresh'}</span>
             </button>
 
             {/* Notifications Bell */}
@@ -1215,10 +1206,7 @@ export default function VendorDashboard() {
           <CookieConsent />
           <div className="max-w-7xl mx-auto">
             {loading ? (
-              <div className="flex h-96 flex-col items-center justify-center gap-3">
-                <RefreshCw className="h-8 w-8 animate-spin text-[#FF7A00]" />
-                <p className="text-sm font-semibold text-slate-600">Loading Vendor Fleet & Backend Data...</p>
-              </div>
+              <DashboardSkeleton activeTab={activeTab} />
             ) : (
               <section className="host-section min-w-0" key={activeTab}>
                 {syncError && <p role="alert" className="mb-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">{syncError}</p>}
