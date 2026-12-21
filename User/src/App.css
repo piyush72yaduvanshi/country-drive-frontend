@@ -4044,6 +4044,26 @@
   align-self: start;
 }
 
+@media (min-width: 993px) {
+  .cd-vehicle-detail-root {
+    overflow-x: clip;
+  }
+
+  .cd-detail-right-col {
+    position: sticky;
+    top: 84px;
+  }
+
+  .cd-sticky-booking-widget {
+    max-height: calc(100vh - 100px);
+    max-height: calc(100dvh - 100px);
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+  }
+}
+
 .cd-sticky-booking-widget {
   background: #FFFFFF;
   border: 1px solid #E2E8F0;

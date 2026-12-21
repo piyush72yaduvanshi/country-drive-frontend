@@ -44,6 +44,8 @@ const CATEGORY_TABS = [
   { id: 'ev', label: 'Electric EV', icon: Zap },
 ];
 
+const CAR_CATEGORIES = ['hatchback', 'sedan', 'suv', 'luxury', 'car'];
+
 const PRICE_PRESETS = [
   { label: 'Any', min: '', max: '' },
   { label: 'Under ₹100/hr', min: '', max: '100' },
@@ -70,7 +72,7 @@ export default function VehiclesPage() {
   const [searchQuery, setSearchQuery] = useState(searchParams.get('q') || '');
   const [category, setCategory] = useState(searchParams.get('category') || 'all');
   const [city, setCity] = useState(searchParams.get('city') || 'all');
-  const [fuel, setFuel] = useState('all');
+  const [fuel, setFuel] = useState(searchParams.get('fuel') || 'all');
   const [transmission, setTransmission] = useState('all');
   const [seats, setSeats] = useState('all');
   const [minPrice, setMinPrice] = useState('');
@@ -141,13 +143,16 @@ export default function VehiclesPage() {
 
   const { showToast } = useToast();
 
+  const apiCategory = category === 'bike' ? 'MOTORBIKE' : category === 'ev' || category === 'all' ? undefined : category.toUpperCase();
+  const apiFuel = fuel !== 'all' ? fuel.toUpperCase() : category === 'ev' ? 'EV' : undefined;
+
   const fetchFleet = async () => {
     try {
       setLoading(true);
       const res = await vehicleService.getVehicles({
         city: !isNearbyActive && city !== 'all' ? city : undefined,
-        category: category !== 'all' ? category.toUpperCase() : undefined,
-        fuelType: fuel !== 'all' ? fuel.toUpperCase() : undefined,
+        category: apiCategory,
+        fuelType: apiFuel,
         minPrice: minPrice !== '' ? minPrice : undefined,
         maxPrice: maxPrice !== '' ? maxPrice : undefined,
         sortBy: sortBy !== 'popular' ? sortBy : undefined,
@@ -184,8 +189,8 @@ export default function VehiclesPage() {
             lat: latitude,
             lng: longitude,
             radiusKm: 25,
-            category: category !== 'all' ? category.toUpperCase() : undefined,
-            fuelType: fuel !== 'all' ? fuel.toUpperCase() : undefined,
+            category: category === 'car' ? undefined : apiCategory,
+            fuelType: apiFuel,
             minPrice: minPrice !== '' ? minPrice : undefined,
             maxPrice: maxPrice !== '' ? maxPrice : undefined,
             sortBy: sortBy !== 'popular' ? sortBy : 'distance',
@@ -280,8 +285,14 @@ export default function VehiclesPage() {
 
         // Category filter
         if (category !== 'all') {
-          const cat = category.toLowerCase();
-          if (v.category?.toLowerCase() !== cat && v.type?.toLowerCase() !== cat) {
+          const vehicleCategory = (v.category || v.type || '').toLowerCase();
+          if (category === 'car') {
+            if (!CAR_CATEGORIES.includes(vehicleCategory)) return false;
+          } else if (category === 'bike') {
+            if (!['motorbike', 'bike'].includes(vehicleCategory)) return false;
+          } else if (category === 'ev') {
+            if (v.fuel?.toLowerCase() !== 'ev') return false;
+          } else if (vehicleCategory !== category) {
             return false;
           }
         }
