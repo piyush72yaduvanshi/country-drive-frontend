@@ -611,7 +611,7 @@ export default function BookingPage() {
         vehicleId: vehicle.id,
         startAt: new Date(startDateTime).toISOString(),
         endAt: new Date(endDateTime).toISOString(),
-        planType: 'PAY_AS_YOU_GO',
+        planType: authoritativeQuote?.subscriptionId ? 'SUBSCRIPTION' : 'PAY_AS_YOU_GO',
         couponCode: codeToSend || undefined,
         pickupLocationId: undefined, // pickup location is vehicle's registered city
         bookingType,
@@ -1684,6 +1684,51 @@ export default function BookingPage() {
                   )}
                 </div>
 
+                {/* Active Membership Benefit Banner */}
+                {quote.membershipBenefit && (
+                  <div
+                    style={{
+                      background: quote.membershipBenefit.eligible ? '#ECFDF5' : '#FFFBEB',
+                      border: `1px solid ${quote.membershipBenefit.eligible ? '#86EFAC' : '#FDE68A'}`,
+                      borderRadius: '12px',
+                      padding: '12px 16px',
+                      marginBottom: '16px',
+                      fontSize: '13px',
+                      color: quote.membershipBenefit.eligible ? '#166534' : '#92400E',
+                    }}
+                  >
+                    {quote.membershipBenefit.eligible ? (
+                      <>
+                        <div style={{ fontWeight: 700, marginBottom: '4px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <span>✓ {quote.membershipBenefit.planName} Membership Applied</span>
+                          <span>Save ₹{quote.membershipBenefit.totalSubscriptionDiscount}</span>
+                        </div>
+                        <div style={{ fontSize: '12px', color: '#15803D' }}>
+                          {quote.membershipBenefit.freeHoursApplied > 0 && (
+                            <span>
+                              {quote.membershipBenefit.freeHoursApplied} free hr{quote.membershipBenefit.freeHoursApplied > 1 ? 's' : ''} applied
+                              ({quote.membershipBenefit.remainingIncludedHours} free hrs available)
+                            </span>
+                          )}
+                          {quote.membershipBenefit.freeHoursApplied > 0 && quote.membershipBenefit.planDiscount > 0 && ' · '}
+                          {quote.membershipBenefit.planDiscount > 0 && (
+                            <span>
+                              {quote.membershipBenefit.discountType === 'PERCENTAGE'
+                                ? `${quote.membershipBenefit.discountValue}% extra discount (-₹${quote.membershipBenefit.planDiscount})`
+                                : `₹${quote.membershipBenefit.planDiscount} member discount`}
+                            </span>
+                          )}
+                        </div>
+                      </>
+                    ) : (
+                      <div>
+                        <strong>{quote.membershipBenefit.planName} Membership:</strong>{' '}
+                        {quote.membershipBenefit.ineligibleReason || 'Not eligible for this vehicle.'}
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {/* Itemized Table */}
                 <div className="booking-pricing-table" style={{ border: '1px solid #E2E8F0', borderRadius: '12px', overflow: 'hidden', marginBottom: '24px' }}>
                   <div className="booking-pricing-row booking-pricing-heading" style={{ display: 'flex', justifyContent: 'space-between', padding: '14px 18px', borderBottom: '1px solid #F1F5F9', background: '#F8FAFC', fontSize: '13px', fontWeight: 700, color: '#475569' }}>
@@ -1714,10 +1759,30 @@ export default function BookingPage() {
                   </div>
 
                   {quote.subscriptionDiscount > 0 && (
-                    <div className="booking-pricing-row" style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 18px', borderBottom: '1px solid #F1F5F9', fontSize: '14px', color: '#16A34A' }}>
-                      <span>Membership Discount</span>
-                      <strong>- ₹{quote.subscriptionDiscount}</strong>
-                    </div>
+                    quote.membershipBenefit?.freeHoursDiscount > 0 || quote.membershipBenefit?.planDiscount > 0 ? (
+                      <>
+                        {quote.membershipBenefit.freeHoursDiscount > 0 && (
+                          <div className="booking-pricing-row" style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 18px', borderBottom: '1px solid #F1F5F9', fontSize: '14px', color: '#16A34A' }}>
+                            <span>{quote.membershipBenefit.planName} Free Hours ({quote.membershipBenefit.freeHoursApplied} hrs)</span>
+                            <strong>- ₹{quote.membershipBenefit.freeHoursDiscount}</strong>
+                          </div>
+                        )}
+                        {quote.membershipBenefit.planDiscount > 0 && (
+                          <div className="booking-pricing-row" style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 18px', borderBottom: '1px solid #F1F5F9', fontSize: '14px', color: '#16A34A' }}>
+                            <span>
+                              {quote.membershipBenefit.planName} Discount
+                              {quote.membershipBenefit.discountType === 'PERCENTAGE' ? ` (${quote.membershipBenefit.discountValue}%)` : ''}
+                            </span>
+                            <strong>- ₹{quote.membershipBenefit.planDiscount}</strong>
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <div className="booking-pricing-row" style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 18px', borderBottom: '1px solid #F1F5F9', fontSize: '14px', color: '#16A34A' }}>
+                        <span>Membership Discount</span>
+                        <strong>- ₹{quote.subscriptionDiscount}</strong>
+                      </div>
+                    )
                   )}
 
                   {quote.discountAmount > 0 && (
@@ -2075,7 +2140,11 @@ export default function BookingPage() {
                 </div>
                 {quote.subscriptionDiscount > 0 && (
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', color: '#16A34A' }}>
-                    <span>Membership Discount</span>
+                    <span>
+                      {quote.membershipBenefit?.planName
+                        ? `${quote.membershipBenefit.planName} Benefit`
+                        : 'Membership Discount'}
+                    </span>
                     <span style={{ fontWeight: 600 }}>- ₹{quote.subscriptionDiscount}</span>
                   </div>
                 )}
