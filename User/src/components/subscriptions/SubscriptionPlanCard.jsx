@@ -19,6 +19,9 @@ export default function SubscriptionPlanCard({ plan, processing, onSubscribe }) 
       <ul className="subscription-plan-features">
         {getFeatures(plan).map((feature, index) => <li key={`${feature}-${index}`}><span className="subscription-check"><Check size={14} /></span><span>{feature}</span></li>)}
       </ul>
+      {(Number(plan.includedHours) > 0 || Number(plan.includedKm) > 0) && (
+        <p className="cd-membership-note">Included rental hours and kilometres are currently unavailable for redemption.</p>
+      )}
       <button type="button" onClick={() => onSubscribe(plan)} disabled={processing} className="subscription-plan-action"><span>{processing ? 'Opening payment…' : 'Choose this plan'}</span>{!processing && <ArrowRight size={17} />}</button>
     </article>
   );

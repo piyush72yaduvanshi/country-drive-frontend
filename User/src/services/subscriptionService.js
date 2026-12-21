@@ -1,5 +1,13 @@
 import { apiClient } from './apiClient';
 
+export function getMembershipStatus(subscription) {
+  const expiry = subscription?.currentPeriodEnd || subscription?.endsAt;
+  if (subscription?.status === 'ACTIVE' && expiry && new Date(expiry).getTime() <= Date.now()) {
+    return 'EXPIRED';
+  }
+  return subscription?.status;
+}
+
 export const subscriptionService = {
   /**
    * GET /api/v1/subscriptions/plans

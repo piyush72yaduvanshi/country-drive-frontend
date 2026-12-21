@@ -416,7 +416,7 @@ export const BannersView = () => {
                       e.target.onerror = null;
                       e.target.style.display = 'none';
                     }}
-                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    className={`w-full h-full ${b.position === 'HOME_HERO' ? 'object-contain' : 'object-cover transition-transform duration-300 group-hover:scale-105'}`}
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#0e1713] via-transparent to-black/30 pointer-events-none" />
 
@@ -637,13 +637,18 @@ export const BannersView = () => {
                     <span>Uploading image...</span>
                   </div>
                 )}
+                {position === 'HOME_HERO' && (
+                  <p className="mt-2 text-xs leading-relaxed text-[#8ba398]">
+                    The homepage displays the full image without added text. Use a wide banner (1600 ? 600 recommended) with readable artwork for mobile. The highest priority active banner appears first.
+                  </p>
+                )}
                 {/* Live Preview of Image */}
                 {imageUrl && (
                   <div className="mt-2 relative h-28 rounded-xl overflow-hidden border border-[#1c3229] bg-black/40">
                     <img
                       src={imageUrl}
                       alt="Banner Preview"
-                      className="w-full h-full object-cover"
+                      className={`w-full h-full ${position === 'HOME_HERO' ? 'object-contain' : 'object-cover'}`}
                       onError={(e) => {
                         e.target.style.display = 'none';
                       }}
@@ -678,7 +683,7 @@ export const BannersView = () => {
                     onChange={(e) => setPosition(e.target.value)}
                     className="w-full bg-[#121e19] border border-[#1c3229] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#00D26A]"
                   >
-                    <option value="HOME_HERO">HOME_HERO (Top Hero Slider)</option>
+                    <option value="HOME_HERO">HOME_HERO (Homepage hero image)</option>
                     <option value="HOME_CAROUSEL">HOME_CAROUSEL (Middle Carousel)</option>
                     <option value="SEARCH_PAGE">SEARCH_PAGE (Top of Fleet)</option>
                     <option value="OFFERS_PAGE">OFFERS_PAGE (Deals Page Banner)</option>
@@ -776,7 +781,7 @@ export const BannersView = () => {
               <img
                 src={inspectingBanner.imageUrl}
                 alt={inspectingBanner.title}
-                className="w-full h-full object-cover"
+                className={`w-full h-full ${inspectingBanner.position === 'HOME_HERO' ? 'object-contain' : 'object-cover'}`}
               />
               <div className="absolute top-3 left-3">
                 <span className={`px-2.5 py-1 rounded-lg border text-[11px] font-mono font-bold uppercase ${getPositionBadge(inspectingBanner.position)}`}>

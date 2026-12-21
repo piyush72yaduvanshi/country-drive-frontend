@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Crown, Calendar, Clock, MapPin, TrendingUp, AlertCircle, CheckCircle2, XCircle, RefreshCw } from 'lucide-react';
-import { subscriptionService } from '../services/subscriptionService';
+import { subscriptionService, getMembershipStatus } from '../services/subscriptionService';
 import { useToast } from '../context/ToastContext';
 
 export default function MySubscriptionCard() {
@@ -103,13 +103,14 @@ export default function MySubscriptionCard() {
 
   const {
     plan,
-    status,
     startedAt,
     currentPeriodStart,
     currentPeriodEnd,
     autoRenew,
     usage = [],
   } = subscription;
+
+  const status = getMembershipStatus(subscription);
 
   // Extract usage stats from latest usage period
   const latestUsage = usage && usage.length > 0 ? usage[0] : null;
@@ -198,8 +199,14 @@ export default function MySubscriptionCard() {
           <span>Auto-renew <strong>{autoRenew ? 'Enabled' : 'Disabled'}</strong></span>
           {(currentPeriodStart || startedAt) && <span>Started <strong>{new Date(currentPeriodStart || startedAt).toLocaleDateString('en-IN')}</strong></span>}
         </div>
+        {status === 'EXPIRED' && (
+          <div className="cd-membership-note" role="status">
+            Your membership period has ended. Any unused allowances are from the previous period.
+            <div><Link to="/subscriptions" className="account-primary-btn mt-3">Browse plans</Link></div>
+          </div>
+        )}
         {isActive && (includedHours > 0 || includedKm > 0) && (
-          <p className="cd-membership-note">These allowances are listed on your plan. The current checkout does not deduct included hours or kilometres from your trip charges.</p>
+          <p className="cd-membership-note">Included hours and kilometres are currently unavailable at checkout and return settlement. Any eligible plan discount is applied automatically.</p>
         )}
 
         {/* Usage Stats */}

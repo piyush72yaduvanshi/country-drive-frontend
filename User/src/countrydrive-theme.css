@@ -651,3 +651,37 @@ body { background: var(--cd-white); }
   .account-page .cd-wallet-actions > button svg { flex-shrink: 0; }
   .account-page #wallet-withdrawal-status { grid-column: 1 / -1; margin: 4px 0 0; }
 }
+
+.active-subscription-status.inactive span { background: #94a3b8; }
+
+/* Uploaded homepage hero banners retain the artwork's full aspect ratio. */
+.cd-uploaded-hero {
+  box-sizing: border-box;
+  padding-top: 76px;
+  background: var(--cd-light-orange);
+}
+.cd-uploaded-hero-frame {
+  position: relative;
+  width: 100%;
+  min-height: clamp(130px, 35vw, 480px);
+  overflow: hidden;
+  border-radius: 0;
+}
+.cd-uploaded-hero-frame:not(.is-ready) .cd-uploaded-hero-image {
+  position: absolute;
+  visibility: hidden;
+}
+.cd-uploaded-hero-frame.is-ready { min-height: 0; }
+.cd-uploaded-hero-frame a { display: block; }
+.cd-uploaded-hero-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 75vh;
+  object-fit: contain;
+}
+.cd-uploaded-hero + .booking-section { margin-top: 16px !important; }
+@media (max-width: 768px) {
+  .cd-uploaded-hero { padding-top: 62px; }
+  .cd-uploaded-hero + .booking-section { margin-top: 10px !important; }
+}
