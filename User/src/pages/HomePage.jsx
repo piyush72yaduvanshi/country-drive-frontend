@@ -25,11 +25,18 @@ export default function HomePage({ onOpenAppModal }) {
     document.getElementById('fleet-preview')?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const handleFindVehicles = () => {
-    const city = selectedLocation !== 'all' ? selectedLocation : '';
-    const category = selectedCategory !== 'all' ? selectedCategory : '';
-    navigate(`/vehicles?city=${city}&category=${category}`);
+  const openCategoryVehicles = (category, city = 'all') => {
+    const params = new URLSearchParams();
+    if (city !== 'all') params.set('city', city);
+    if (['hybrid', 'diesel', 'petrol'].includes(category)) {
+      params.set('fuel', category);
+    } else if (category !== 'all') {
+      params.set('category', category);
+    }
+    navigate({ pathname: '/vehicles', search: params.toString() });
   };
+
+  const handleFindVehicles = () => openCategoryVehicles(selectedCategory, selectedLocation);
 
   const handleViewAllVehicles = () => navigate('/vehicles');
   const handleBookVehicle = (vehicle) => navigate(`/booking/${vehicle.id}`);
@@ -51,7 +58,7 @@ export default function HomePage({ onOpenAppModal }) {
       />
 
       <VehicleCategories
-        onSelectCategory={handleSelectCategory}
+        onSelectCategory={openCategoryVehicles}
         onViewAll={handleViewAllVehicles}
       />
 
