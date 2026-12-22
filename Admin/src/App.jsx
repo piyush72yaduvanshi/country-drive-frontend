@@ -11,6 +11,7 @@ import { UsersKycView } from './components/UsersKycView.jsx';
 import { OwnersView } from './components/OwnersView.jsx';
 import { BannersView } from './components/BannersView.jsx';
 import { VideoGuidesView } from './components/VideoGuidesView.jsx';
+import { VehicleCategoriesView } from './components/VehicleCategoriesView.jsx';
 import { OffersView } from './components/OffersView.jsx';
 import { SubscriptionsView } from './components/SubscriptionsView.jsx';
 import { PricingSubscriptionsView } from './components/PricingSubscriptionsView.jsx';
@@ -217,6 +218,7 @@ export default function App() {
             <BannersView />
           )}
           {activeTab === 'video-guides' && <VideoGuidesView />}
+          {activeTab === 'vehicle-categories' && <VehicleCategoriesView />}
 
           {(activeTab === 'offers' || activeTab === 'coupons') && (
             <OffersView />

@@ -407,6 +407,11 @@ export const Sidebar = ({
             <span>Video Guides</span>
           </button>
 
+          <button onClick={() => handleTabClick('vehicle-categories')} className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 ${activeTab === 'vehicle-categories' ? 'btn-glossy btn-glossy-emerald' : 'text-[#8ba398] hover:text-white hover:bg-[#121e19]'}`}>
+            <Car size={18} />
+            <span>Vehicle Categories</span>
+          </button>
+
           {/* Subscriptions Hub (Matching backend 'subscriptions' module) */}
           <button
             onClick={() => handleTabClick('subscriptions')}

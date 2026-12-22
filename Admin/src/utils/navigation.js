@@ -6,6 +6,7 @@
 const VALID_TABS = [
   'dashboard',
   'vehicles',
+  'vehicle-categories',
   'bookings',
   'users',
   'customers',
